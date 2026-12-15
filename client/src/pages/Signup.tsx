@@ -6,10 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+// Signup for the Nhắn tin sub-app: a login name + password, NO email and NO
+// verification. The only thing blocked is a login name someone already uses.
 export default function Signup() {
   const { signup, user } = useAuth();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,59 +21,76 @@ export default function Signup() {
     setError(null);
     setBusy(true);
     try {
-      await signup(email, password, name || undefined);
+      await signup(username.trim(), password, displayName.trim() || username.trim());
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Signup failed");
+      setError(err instanceof Error ? err.message : "Tạo tài khoản chưa được, em thử lại nhé.");
     } finally {
       setBusy(false);
     }
   }
 
-  // Declarative, not `navigate()` straight after the await. The auth query's
-  // cache update and this component's re-render are not the same tick, so an
-  // imperative jump reaches the guarded route while `user` is still null, and
-  // <Protected> bounces it right back here — the user has signed up or logged
-  // in successfully and is looking at a login form. Rendering a Redirect once
-  // `user` actually exists waits for the state to arrive.
-  if (user) return <Redirect to="/dashboard" />;
+  if (user) return <Redirect to="/nhan-tin" />;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center p-6">
-      <Card>
+    <main className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
+      <Card className="rounded-3xl">
         <CardHeader>
-          <CardTitle>Create your account</CardTitle>
-          <CardDescription>It takes a few seconds.</CardDescription>
+          <CardTitle className="font-display text-2xl">Tạo tài khoản</CardTitle>
+          <CardDescription>Chỉ cần một tên đăng nhập và mật khẩu — không cần email.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={onSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
+              <Label htmlFor="username">Tên đăng nhập</Label>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="vd: banteo"
+                autoComplete="username"
+                minLength={3}
+                maxLength={20}
+                required
+              />
+              <p className="text-xs text-muted-foreground">3–20 ký tự: chữ, số, dấu chấm, gạch dưới, gạch ngang.</p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              <Label htmlFor="displayName">Tên hiển thị</Label>
+              <Input
+                id="displayName"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="vd: Bạn Tèo"
+                maxLength={40}
+              />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Mật khẩu</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                autoComplete="new-password"
                 minLength={8}
                 required
               />
+              <p className="text-xs text-muted-foreground">Ít nhất 8 ký tự.</p>
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full" disabled={busy}>
-              {busy ? "Creating…" : "Sign up"}
+            <Button type="submit" className="w-full rounded-full" disabled={busy}>
+              {busy ? "Đang tạo…" : "Tạo tài khoản"}
             </Button>
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
-            Already have an account?{" "}
-            <Link to="/login" className="underline">
-              Log in
+            Đã có tài khoản?{" "}
+            <Link to="/nhan-tin/dang-nhap">
+              <a className="font-semibold text-primary underline">Đăng nhập</a>
+            </Link>
+          </p>
+          <p className="mt-2 text-center text-sm">
+            <Link to="/">
+              <a className="text-muted-foreground underline">← Về menu</a>
             </Link>
           </p>
         </CardContent>

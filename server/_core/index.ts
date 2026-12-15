@@ -5,7 +5,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { trpcRequestGuards } from "./trpc-guards";
-import { trpcServer } from "@hono/trpc-server";
+import { trpcHandler } from "./trpc-handler";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveAppStorage } from "./storage";
@@ -39,7 +39,9 @@ app.use(
 );
 app.use(
   "/trpc/*",
-  trpcServer({
+  // Not trpcServer directly: since @hono/trpc-server 0.4.2 that drops the
+  // session cookie auth procedures set (see trpc-handler.ts).
+  trpcHandler({
     router: appRouter,
     createContext: (_opts, c) => createContext(c),
     maxBatchSize: TRPC_MAX_BATCH_SIZE,

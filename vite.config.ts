@@ -44,10 +44,13 @@ export default defineConfig({
     // and the failure is invisible from this repo. Naming the domains makes the
     // dependency explicit and survives the day the upstream stops rewriting.
     // Leading dot = that host and any subdomain (Vite's `isHostAllowed`).
+    // E2B's edge does NOT rewrite Host: this process sees `3000-{id}.e2b.app`,
+    // so an E2B sandbox needs its domain here or every preview is a 403.
     allowedHosts: [
       ".preview.teamily.run",
       ".preview.chainopera.run",
       ".proxy.daytona.works",
+      ".e2b.app",
     ],
     // fs.allow — the default is the workspace root, i.e. the WHOLE app tree, so
     // `/@fs/<app>/server/routers.ts` hands the server source (auth wiring, tRPC

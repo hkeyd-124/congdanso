@@ -1,44 +1,82 @@
 // ── AGENT-OWNED: tRPC API surface ────────────────────────────────────────────
-// Compose the app's procedures here. Keep them thin: validate input with zod,
-// call server/db.ts for data and server/services/* for external integrations.
-// Auth is provided by _core — do NOT reimplement sessions. Access levels:
-// publicProcedure (anyone) / protectedProcedure (ctx.user set) / adminProcedure.
+// The chat app's procedures. Thin: zod validates, server/db.ts does the data
+// work, _core provides auth + storage. Access levels: publicProcedure (anyone) /
+// protectedProcedure (ctx.user set) / adminProcedure.
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
 import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_core/auth";
 import { storageCommit, storageDeleteOwned, storageListByOwner, storagePutUrl, StorageError } from "./_core/storage";
+import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN, usernameToEmail } from "../shared/chat";
 import * as q from "./db";
 
-// Auth: login/logout are provider-agnostic (go through the AuthProvider).
-// signup is LOCAL-only (SSO signup happens at the IdP) — guard if you switch.
+// ── Auth ─────────────────────────────────────────────────────────────────────
+//
+// The app asks students to sign up with a LOGIN NAME, not an email — and there
+// is no email verification. The platform's `users` table keys on email, so the
+// login name becomes a synthetic address `<name>@hocsinh.local`; the UNIQUE
+// index on users.email (plus profiles.username) is what blocks a duplicate
+// login name. The tRPC input field is still called `email` because the shared
+// frontend auth hook (`_core/useAuth`) passes `{ email, password, name }` — its
+// VALUE is the login name.
+
 const authRouter = router({
   me: publicProcedure.query(({ ctx }) => ctx.user),
 
   signup: publicProcedure
-    .input(z.object({ email: z.email(), password: z.string().min(8), name: z.string().optional() }))
+    .input(
+      z.object({
+        email: z
+          .string()
+          .min(3)
+          .max(20)
+          .regex(USERNAME_PATTERN, "Tên đăng nhập chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang (3–20 ký tự)."),
+        password: z.string().min(8).max(100),
+        name: z.string().min(1).max(40).optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
+      const username = input.email.trim().toLowerCase();
+      const displayName = (input.name ?? username).trim();
+
+      // Give a clean message for a taken login name before hitting the users
+      // table, so the student hears "already in use" rather than a 500.
+      if (await q.getProfileByUsername(username)) {
+        throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã có bạn dùng rồi." });
+      }
+
+      let user;
       try {
-        const user = await registerLocalUser(input.email, input.password, input.name);
-        await authProvider().login(ctx.c, input.email, input.password); // set session cookie
-        return user;
-      } catch (e: unknown) {
-        // CONFLICT, not a 500: the request was well-formed, the address is just
-        // taken. registerLocalUser has already turned the driver's SQLSTATE
-        // 23505 into this type — never pattern-match a DB error message here,
-        // Drizzle hides it behind a "Failed query: <sql>" wrapper.
-        if (e instanceof EmailTakenError) throw new TRPCError({ code: "CONFLICT", message: e.message });
+        user = await registerLocalUser(usernameToEmail(username), input.password, displayName);
+      } catch (e) {
+        if (e instanceof EmailTakenError) {
+          throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã có bạn dùng rồi." });
+        }
         throw e;
       }
+
+      try {
+        await q.createProfile({ userId: user.id, username, displayName });
+      } catch (e) {
+        if (e instanceof q.UsernameTakenError) {
+          throw new TRPCError({ code: "CONFLICT", message: e.message });
+        }
+        throw e;
+      }
+
+      await authProvider().login(ctx.c, usernameToEmail(username), input.password);
+      return user;
     }),
 
   login: publicProcedure
-    .input(z.object({ email: z.email(), password: z.string() }))
+    .input(z.object({ email: z.string().min(3).max(60), password: z.string().min(1).max(100) }))
     .mutation(async ({ ctx, input }) => {
+      const raw = input.email.trim().toLowerCase();
+      const email = raw.includes("@") ? raw : usernameToEmail(raw);
       try {
-        return await authProvider().login(ctx.c, input.email, input.password);
+        return await authProvider().login(ctx.c, email, input.password);
       } catch (e) {
-        if (e instanceof AuthError) throw new TRPCError({ code: "UNAUTHORIZED", message: e.message });
+        if (e instanceof AuthError) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sai tên đăng nhập hoặc mật khẩu." });
         throw e;
       }
     }),
@@ -49,79 +87,169 @@ const authRouter = router({
   }),
 });
 
-// Example business router (items). Every procedure is owner-scoped via ctx.user.
-const itemsRouter = router({
-  list: protectedProcedure.query(({ ctx }) => q.listItemsByOwner(ctx.user.id)),
+// ── Profile ──────────────────────────────────────────────────────────────────
 
-  create: protectedProcedure
-    .input(z.object({ title: z.string().min(1), notes: z.string().optional(), coverUrl: z.string().optional() }))
-    .mutation(({ ctx, input }) => q.createItem({ ownerId: ctx.user.id, ...input })),
+const themeSchema = z.enum(CHAT_THEME_IDS).catch(DEFAULT_CHAT_THEME);
 
-  remove: protectedProcedure
-    .input(z.object({ id: z.uuid() }))
-    .mutation(({ ctx, input }) => q.deleteItem(input.id, ctx.user.id)),
+const profileRouter = router({
+  /** The signed-in student's chat card, or null until they sign up. */
+  me: protectedProcedure.query(({ ctx }) => q.getProfile(ctx.user.id)),
+
+  update: protectedProcedure
+    .input(z.object({ displayName: z.string().min(1).max(40).optional(), avatarKey: z.string().max(500).nullable().optional(), theme: themeSchema.optional() }))
+    .mutation(async ({ ctx, input }) => {
+      return q.updateProfile(ctx.user.id, input);
+    }),
+
+  byPublicId: protectedProcedure
+    .input(z.object({ publicId: z.string().regex(PUBLIC_ID_PATTERN, "Mã phải gồm đúng 5 chữ số.") }))
+    .query(async ({ ctx, input }) => {
+      const found = await q.getProfileByPublicId(input.publicId);
+      if (!found) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy bạn nào có mã này." });
+      if (found.userId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "Đây chính là mã của em mà." });
+      return found;
+    }),
+
+  search: protectedProcedure
+    .input(z.object({ query: z.string().min(1).max(60), limit: z.number().int().min(1).max(50).default(30) }))
+    .query(({ ctx, input }) => q.searchProfiles(ctx.user.id, input.query.trim(), input.limit)),
+
+  discover: protectedProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(50).default(30) }))
+    .query(({ ctx, input }) => q.listAllProfiles(ctx.user.id, input.limit)),
 });
 
-// Sanitize a caller-supplied filename down to a safe key BASENAME: take the
-// last path segment (so "/../shared/report.pdf" can't steer the rest of the
-// key), keep only [A-Za-z0-9._-], strip leading dots (so a survivor of "." or
-// ".." can't slip through as a bare segment), and fall back to a fixed constant
-// when nothing survives. Exported so it can be unit-tested directly.
-//
-// The stem and the extension are sanitized SEPARATELY, and that split is the
-// whole point. Sanitizing the basename as one string used to destroy the
-// extension of any file whose stem was entirely non-ASCII: the allowlist below
-// deleted every CJK character in "风景.png", leaving ".png", and the leading-dot
-// strip — there to kill "." / ".." / dotfiles — then ate the extension
-// separator, because by that point it was the only dot left. The object landed
-// in storage as "<uuid>-png". Splitting first means the leading-dot rule only
-// ever sees the stem, where a leading dot really is a dotfile prefix.
+// ── Contacts ─────────────────────────────────────────────────────────────────
+
+const contactsRouter = router({
+  list: protectedProcedure.query(({ ctx }) => q.listContacts(ctx.user.id)),
+
+  add: protectedProcedure
+    .input(z.object({ contactUserId: z.uuid() }))
+    .mutation(({ ctx, input }) => q.addContact(ctx.user.id, input.contactUserId)),
+
+  remove: protectedProcedure
+    .input(z.object({ contactUserId: z.uuid() }))
+    .mutation(({ ctx, input }) => q.removeContact(ctx.user.id, input.contactUserId)),
+});
+
+// ── Chat ─────────────────────────────────────────────────────────────────────
+
+const chatRouter = router({
+  list: protectedProcedure.query(({ ctx }) => q.listConversations(ctx.user.id)),
+
+  get: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      const conv = await q.getConversation(input.id, ctx.user.id);
+      if (!conv) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy cuộc trò chuyện." });
+      return conv;
+    }),
+
+  openDm: protectedProcedure
+    .input(z.object({ userId: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      if (input.userId === ctx.user.id) throw new TRPCError({ code: "BAD_REQUEST", message: "Em không thể nhắn với chính mình." });
+      const other = await q.getProfile(input.userId);
+      if (!other) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy bạn này." });
+      return { conversationId: await q.openDirectConversation(ctx.user.id, input.userId) };
+    }),
+
+  createGroup: protectedProcedure
+    .input(z.object({ title: z.string().min(1).max(60), memberIds: z.array(z.uuid()).max(100) }))
+    .mutation(({ ctx, input }) =>
+      q.createGroupConversation(ctx.user.id, input.title.trim(), input.memberIds),
+    ),
+
+  messages: protectedProcedure
+    .input(z.object({ id: z.uuid(), limit: z.number().int().min(1).max(200).default(50), before: z.date().optional() }))
+    .query(async ({ ctx, input }) => {
+      if (!(await q.isMember(input.id, ctx.user.id))) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Em không ở trong cuộc trò chuyện này." });
+      }
+      return q.listMessages(input.id, { limit: input.limit, before: input.before });
+    }),
+
+  send: protectedProcedure
+    .input(z.object({ id: z.uuid(), body: z.string().min(1).max(5000), imageKey: z.string().max(500).nullable().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!(await q.isMember(input.id, ctx.user.id))) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Em không ở trong cuộc trò chuyện này." });
+      }
+      const body = input.body.trim();
+      if (!body && !input.imageKey) throw new TRPCError({ code: "BAD_REQUEST", message: "Tin nhắn trống." });
+      return q.sendMessage({ conversationId: input.id, senderId: ctx.user.id, body, imageKey: input.imageKey ?? null });
+    }),
+
+  markRead: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      if (!(await q.isMember(input.id, ctx.user.id))) return { ok: true };
+      await q.markRead(input.id, ctx.user.id);
+      return { ok: true };
+    }),
+
+  unread: protectedProcedure.query(({ ctx }) => q.countUnread(ctx.user.id)),
+
+  addMembers: protectedProcedure
+    .input(z.object({ id: z.uuid(), userIds: z.array(z.uuid()).max(100) }))
+    .mutation(async ({ ctx, input }) => {
+      const conv = await q.getConversation(input.id, ctx.user.id);
+      if (!conv) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy cuộc trò chuyện." });
+      if (conv.kind !== "group") throw new TRPCError({ code: "BAD_REQUEST", message: "Chỉ nhóm mới thêm được thành viên." });
+      await q.addMembers(input.id, input.userIds);
+      return { ok: true };
+    }),
+
+  setTheme: protectedProcedure
+    .input(z.object({ id: z.uuid(), theme: themeSchema }))
+    .mutation(async ({ ctx, input }) => {
+      if (!(await q.isMember(input.id, ctx.user.id))) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Em không ở trong cuộc trò chuyện này." });
+      }
+      await q.setConversationTheme(input.id, input.theme);
+      return { ok: true };
+    }),
+
+  rename: protectedProcedure
+    .input(z.object({ id: z.uuid(), title: z.string().min(1).max(60) }))
+    .mutation(async ({ ctx, input }) => {
+      const conv = await q.getConversation(input.id, ctx.user.id);
+      if (!conv) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy cuộc trò chuyện." });
+      if (conv.kind !== "group") throw new TRPCError({ code: "BAD_REQUEST", message: "Chỉ nhóm mới đổi được tên." });
+      await q.renameGroup(input.id, input.title.trim());
+      return { ok: true };
+    }),
+});
+
+// ── Files (avatars + message images) ─────────────────────────────────────────
+// Same three-step protocol as the template example: uploadUrl → browser PUT →
+// commit. The client then stores the returned key (avatarKey / message imageKey)
+// and serves the bytes from /app-storage/<key>.
+
 export function sanitizeBasename(name: string): string {
-  // Split on "\\" too: it cannot steer a path segment (the key joins on "/"),
-  // but a Windows path would otherwise fold its directories into the stem.
   const last = name.split(/[/\\]/).pop() ?? "";
-  // `> 0`, not `>= 0`: in ".gitignore" the dot is a dotfile prefix, not an
-  // extension separator, so the whole name is the stem.
   const dot = last.lastIndexOf(".");
   const rawStem = dot > 0 ? last.slice(0, dot) : last;
   const rawExt = dot > 0 ? last.slice(dot + 1) : "";
-  const stem =
-    rawStem.replace(/[^A-Za-z0-9._-]/g, "").replace(/^\.+/, "") || "upload";
-  // No dots or separators in an extension, and capped — the key is
-  // `${uuid}-${basename}`, so a long tail buys nothing.
+  const stem = rawStem.replace(/[^A-Za-z0-9._-]/g, "").replace(/^\.+/, "") || "upload";
   const ext = rawExt.replace(/[^A-Za-z0-9]/g, "").slice(0, 10);
   return ext ? `${stem}.${ext}` : stem;
 }
 
-// Example file-upload router. The three-step protocol matters: the browser PUTs
-// straight to object storage, so the server only learns the upload succeeded when
-// the client calls `commit`. Skipping commit leaves an unindexed orphan object —
-// never a row pointing at nothing.
-//
-//   1. uploadUrl  → signed PUT URL + the key to commit later
-//   2. browser    → PUT the bytes to uploadUrl
-//   3. commit     → index it (size/type are read back from storage)
 const filesRouter = router({
   uploadUrl: protectedProcedure
-    .input(z.object({ name: z.string().min(1), contentType: z.string().min(1) }))
+    .input(z.object({ name: z.string().min(1).max(200), contentType: z.string().min(1).max(100) }))
     .mutation(async ({ ctx, input }) => {
-      // The uuid prefix makes the key unguessable ONLY if the rest of the key
-      // isn't attacker-controlled — sanitizeBasename strips the client-supplied
-      // `name` down to a safe basename first, so it can't steer path segments
-      // (e.g. "/../report.pdf") into someone else's key.
       const key = `${crypto.randomUUID()}-${sanitizeBasename(input.name)}`;
       try {
-        const { uploadUrl, publicPath } = await storagePutUrl(key, input.contentType, {
-          ownerId: ctx.user.id,
-        });
+        const { uploadUrl, publicPath } = await storagePutUrl(key, input.contentType, { ownerId: ctx.user.id });
         return { key, uploadUrl, publicPath };
       } catch (e) {
         if (e instanceof StorageError && e.code === "failed") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message:
-              "upload rejected by storage — check contentType is on the platform's whitelist " +
-              "(see AGENT.md: png/jpeg/gif/webp/avif, pdf, text/plain, csv, json, mpeg/wav audio, mp4/webm video)",
+            message: "Ảnh này không được hỗ trợ — hãy dùng ảnh PNG/JPEG/GIF/WebP.",
           });
         }
         throw e;
@@ -129,16 +257,16 @@ const filesRouter = router({
     }),
 
   commit: protectedProcedure
-    .input(z.object({ key: z.string().min(1), name: z.string().min(1) }))
+    .input(z.object({ key: z.string().min(1).max(500), name: z.string().min(1).max(200) }))
     .mutation(async ({ ctx, input }) => {
       try {
         return await storageCommit(input.key, { ownerId: ctx.user.id, name: input.name });
       } catch (e) {
         if (e instanceof StorageError && e.code === "not_found") {
-          throw new TRPCError({ code: "NOT_FOUND", message: "upload not found — did the PUT succeed?" });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Ảnh chưa được tải lên." });
         }
         if (e instanceof StorageError && e.code === "forbidden") {
-          throw new TRPCError({ code: "FORBIDDEN", message: "that key belongs to another user" });
+          throw new TRPCError({ code: "FORBIDDEN", message: "Ảnh này không thuộc về em." });
         }
         throw e;
       }
@@ -147,13 +275,13 @@ const filesRouter = router({
   list: protectedProcedure.query(({ ctx }) => storageListByOwner(ctx.user.id)),
 
   remove: protectedProcedure
-    .input(z.object({ key: z.string().min(1) }))
+    .input(z.object({ key: z.string().min(1).max(500) }))
     .mutation(async ({ ctx, input }) => {
       try {
         return await storageDeleteOwned(ctx.user.id, input.key);
       } catch (e) {
         if (e instanceof StorageError && e.code === "forbidden") {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "malformed key" });
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Không xoá được ảnh này." });
         }
         throw e;
       }
@@ -162,7 +290,9 @@ const filesRouter = router({
 
 export const appRouter = router({
   auth: authRouter,
-  items: itemsRouter,
+  profile: profileRouter,
+  contacts: contactsRouter,
+  chat: chatRouter,
   files: filesRouter,
 });
 

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Xưởng Sáng Tạo — Tạo sản phẩm số của em</title>
+  <meta name="description" content="Ứng dụng miễn phí giúp học sinh tạo sản phẩm số: viết văn bản, chụp và chỉnh ảnh, vẽ tranh, làm nhạc. Không cần đăng nhập.">
+  <meta name="theme-color" content="#FFF9F0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&amp;family=Be+Vietnam+Pro:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-welcome">
+
+  <!-- ===================== MÀN HÌNH CHÀO MỪNG ===================== -->
+  <section class="welcome" id="welcome" aria-labelledby="welcomeTitle">
+    <div class="welcome__grid">
+      <div class="welcome__art">
+        <div class="welcome__frame">
+          <img src="images/hero.png" alt="Ba bạn học sinh đang vẽ, chụp ảnh và làm nhạc cùng nhau trên máy tính bảng" width="1200" height="896">
+        </div>
+        <span class="wchip wchip--a">Văn bản</span>
+        <span class="wchip wchip--b">Hình ảnh</span>
+        <span class="wchip wchip--c">Tranh vẽ</span>
+        <span class="wchip wchip--d">Âm thanh</span>
+      </div>
+
+      <div class="welcome__copy">
+        <p class="eyebrow">Dành cho học sinh</p>
+        <h1 id="welcomeTitle">Xưởng sáng tạo <span class="hl">của em</span></h1>
+        <p class="lead">Viết, chụp, vẽ và làm nhạc ngay trên trình duyệt. Không cần đăng nhập, không cần cài thêm gì.</p>
+
+        <button class="btn btn--primary btn--big" id="btnStart" type="button">
+          Bắt đầu sáng tạo
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13"/><path d="M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <ul class="welcome__list">
+          <li><span class="dot dot--teal"></span><b>Văn bản</b> — gõ bài, chèn ảnh, chỉnh ảnh</li>
+          <li><span class="dot dot--coral"></span><b>Hình ảnh</b> — chụp bằng camera rồi chỉnh sửa</li>
+          <li><span class="dot dot--sky"></span><b>Tranh vẽ</b> — bảng vẽ cọ, màu, hình khối</li>
+          <li><span class="dot dot--amber"></span><b>Âm thanh</b> — làm nhạc với Chrome Music Lab</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ỨNG DỤNG ===================== -->
+  <div class="app" id="app" hidden>
+
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 4.8L19 9l-3.4 3.6L16.4 18 12 15.4 7.6 18l.8-5.4L5 9l4.8-1.2z"/></svg>
+        </span>
+        <span class="brand__name">Xưởng Sáng Tạo</span>
+      </div>
+
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Bốn loại sản phẩm số">
+        <button class="tab is-active" type="button" role="tab" id="tab-text" data-tab="text" aria-selected="true" aria-controls="panel-text">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 17h5"/></svg>
+          <span>Văn bản</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-photo" data-tab="photo" aria-selected="false" aria-controls="panel-photo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/></svg>
+          <span>Hình ảnh</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-paint" data-tab="paint" aria-selected="false" aria-controls="panel-paint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.4-.3-.4-.5-.9-.5-1.4 0-1.1.9-2 2-2h2a4 4 0 0 0 4-4c0-3.9-4-7.2-9-7.2z"/><circle cx="8.6" cy="10.6" r="1.1"/><circle cx="12" cy="7.6" r="1.1"/><circle cx="15.4" cy="10.2" r="1.1"/></svg>
+          <span>Tranh vẽ</span>
+        </button>
+        <button class="tab" type="button" role="tab" id="tab-music" data-tab="music" aria-selected="false" aria-controls="panel-music">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.5" cy="17.5" r="2.6"/><circle cx="16.5" cy="15.5" r="2.6"/></svg>
+          <span>Âm thanh</span>
+        </button>
+      </nav>
+    </header>
+
+    <main class="main">
+
+      <!-- ============ TAB 1: VĂN BẢN ============ -->
+      <section class="panel" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+        <div class="panel__head">
+          <div>
+            <h2>Văn bản</h2>
+            <p>Gõ chữ, chèn ảnh và chỉnh sửa ảnh ngay trong bài của em.</p>
+          </div>
+          <span class="badge badge--teal">Tự lưu trên máy</span>
+        </div>
+
+        <div class="toolbar" id="textToolbar" role="toolbar" aria-label="Công cụ soạn thảo">
+          <button class="tbtn" type="button" data-cmd="bold" title="In đậm" aria-label="In đậm"><b>B</b></button>
+          <button class="tbtn" type="button" data-cmd="italic" title="In nghiêng" aria-label="In nghiêng"><i>I</i></button>
+          <button class="tbtn" type="button" data-cmd="underline" title="Gạch chân" aria-label="Gạch chân"><u>U</u></button>
+          <span class="toolbar__sep" aria-hidden="true"></span>
+          <button class="tbtn tbtn--wide" type="button" data-block="h2">Tiêu đề lớn</button>
+          <button class="tbtn tbtn--wide" type="button" data-block="h3">Tiêu đề nhỏ</button>
+          <button class="tbtn tbtn--wide" type="button" data-block="p">Đoạn văn</button>
+          <span class="toolbar__sep" aria-hidden="true"></span>
+          <button class="tbtn tbtn--wide" type="button" data-cmd="insertUnorderedList">• Danh sách</button>
+          <span class="toolbar__sep" aria-hidden="true"></span>
+          <button class="btn btn--soft btn--sm" type="button" id="btnTextImage">Chèn ảnh</button>
+          <button class="btn btn--ghost btn--sm" type="button" id="btnTextPrint">In / Lưu PDF</button>
+          <input type="file" id="textImageFile" accept="image/*" hidden>
+        </div>
+
+        <div class="editor-wrap">
+          <div class="editor" id="textEditor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung bài viết" data-placeholder="Bắt đầu viết ở đây…" spellcheck="true"></div>
+
+          <div class="img-bar" id="imgBar" hidden>
+            <span class="img-bar__label">Ảnh đang chọn</span>
+            <button class="btn btn--soft btn--sm" type="button" id="imgEdit">Chỉnh sửa ảnh</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="imgSmaller" aria-label="Thu nhỏ ảnh">Nhỏ hơn</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="imgBigger" aria-label="Phóng to ảnh">Lớn hơn</button>
+            <button class="btn btn--danger btn--sm" type="button" id="imgRemove">Xoá ảnh</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 2: HÌNH ẢNH ============ -->
+      <section class="panel" id="panel-photo" role="tabpanel" aria-labelledby="tab-photo" hidden>
+        <div class="panel__head">
+          <div>
+            <h2>Hình ảnh</h2>
+            <p>Chụp ảnh trực tiếp bằng camera của máy rồi chỉnh sửa lại cho đẹp.</p>
+          </div>
+          <span class="badge badge--coral">Cần cho phép camera</span>
+        </div>
+
+        <div class="photo-layout">
+          <div class="cam-card">
+            <div class="cam-stage" id="camStage">
+              <video id="camVideo" playsinline autoplay muted aria-label="Khung hình camera"></video>
+              <div class="cam-grid" aria-hidden="true"></div>
+
+              <div class="cam-off" id="camOff">
+                <div class="cam-off__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/></svg>
+                </div>
+                <p id="camOffText">Bấm nút bên dưới để bật camera.</p>
+                <button class="btn btn--primary btn--sm" type="button" id="btnCamOn">Bật camera</button>
+                <button class="btn btn--ghost btn--sm" type="button" id="btnCamPick">Chọn ảnh có sẵn</button>
+              </div>
+
+              <div class="cam-review" id="camReview" hidden>
+                <img id="reviewImg" alt="Ảnh vừa chụp">
+                <div class="cam-review__actions">
+                  <button class="btn btn--ghost btn--sm" type="button" id="btnRetake">Chụp lại</button>
+                  <button class="btn btn--soft btn--sm" type="button" id="btnReviewEdit">Chỉnh sửa</button>
+                  <button class="btn btn--primary btn--sm" type="button" id="btnReviewSave">Tải ảnh</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="cam-actions">
+              <button class="shutter" type="button" id="btnShoot" aria-label="Chụp ảnh">
+                <span class="shutter__ring"></span>
+              </button>
+              <button class="btn btn--ghost btn--sm" type="button" id="btnFlipCam">Đổi camera</button>
+            </div>
+            <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
+          </div>
+
+          <div class="gallery">
+            <div class="gallery__head">
+              <h3>Thư viện ảnh</h3>
+              <span class="gallery__count" id="galleryCount">0 ảnh</span>
+            </div>
+            <div class="gallery__grid" id="galleryGrid"></div>
+            <p class="gallery__empty" id="galleryEmpty">Chưa có ảnh nào. Em chụp thử một tấm nhé!</p>
+            <p class="hint">Ảnh được lưu ngay trên máy này, không gửi lên mạng.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ TAB 3: TRANH VẼ ============ -->
+      <section class="panel" id="panel-paint" role="tabpanel" aria-labelledby="tab-paint" hidden>
+        <div class="panel__head">
+          <div>
+            <h2>Tranh vẽ</h2>
+            <p>Vẽ bằng cọ, tẩy, đường thẳng và hình khối — giống ứng dụng Paint.</p>
+          </div>
+          <span class="badge badge--sky">Vẽ bằng ngón tay hoặc bút cảm ứng</span>
+        </div>
+
+        <div class="paint-tools">
+          <div class="ptools" role="group" aria-label="Công cụ vẽ">
+            <button class="ptool is-on" type="button" data-tool="brush" title="Cọ vẽ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c3 0 4-1.6 4-4 2.2-.4 3.6-1.6 3.6-3.6L20 4.2 19 3.2 10.4 12.5C8.4 12.5 7 14 6.7 16 4.6 16.2 3.4 17.6 3 20z"/></svg>
+              <span>Cọ</span>
+            </button>
+            <button class="ptool" type="button" data-tool="eraser" title="Tẩy">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20h12"/><path d="M15.5 4.5l4 4L10 18H6l-2.5-2.5z"/></svg>
+              <span>Tẩy</span>
+            </button>
+            <button class="ptool" type="button" data-tool="line" title="Đường thẳng">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 20L20 4"/></svg>
+              <span>Thẳng</span>
+            </button>
+            <button class="ptool" type="button" data-tool="rect" title="Hình chữ nhật">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+              <span>Chữ nhật</span>
+            </button>
+            <button class="ptool" type="button" data-tool="circle" title="Hình tròn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg>
+              <span>Tròn</span>
+            </button>
+            <button class="ptool" type="button" data-tool="fill" title="Tô kín nền">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l7-7 8 8-7 7z"/><path d="M19 17c0 1.7 1 2.5 1 3a1.5 1.5 0 0 1-3 0c0-.5 1-1.3 1-3z"/></svg>
+              <span>Tô nền</span>
+            </button>
+          </div>
+
+          <div class="ppalette" role="group" aria-label="Màu vẽ">
+            <button class="swatch is-on" type="button" data-color="#1F2A37" style="--sw:#1F2A37" aria-label="Màu đen"></button>
+            <button class="swatch" type="button" data-color="#E4572E" style="--sw:#E4572E" aria-label="Màu đỏ cam"></button>
+            <button class="swatch" type="button" data-color="#F2B705" style="--sw:#F2B705" aria-label="Màu vàng"></button>
+            <button class="swatch" type="button" data-color="#0E7C6B" style="--sw:#0E7C6B" aria-label="Màu xanh lá"></button>
+            <button class="swatch" type="button" data-color="#2D7FF9" style="--sw:#2D7FF9" aria-label="Màu xanh dương"></button>
+            <button class="swatch" type="button" data-color="#8E44AD" style="--sw:#8E44AD" aria-label="Màu tím"></button>
+            <button class="swatch" type="button" data-color="#F06292" style="--sw:#F06292" aria-label="Màu hồng"></button>
+            <button class="swatch" type="button" data-color="#8D6E63" style="--sw:#8D6E63" aria-label="Màu nâu"></button>
+            <label class="swatch swatch--pick" title="Chọn màu khác">
+              <input type="color" id="paintColor" value="#1F2A37" aria-label="Chọn màu khác">
+            </label>
+          </div>
+
+          <label class="psize" for="paintSize">
+            <span>Cỡ cọ</span>
+            <input type="range" id="paintSize" min="2" max="64" value="14">
+            <span class="psize__dot" id="paintSizeDot" aria-hidden="true"></span>
+          </label>
+
+          <div class="paint-actions">
+            <button class="btn btn--ghost btn--sm" type="button" id="btnUndo">↺ Hoàn tác</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="btnClear">Xoá hết</button>
+            <button class="btn btn--primary btn--sm" type="button" id="btnSavePng">Lưu tranh PNG</button>
+          </div>
+        </div>
+
+        <div class="paint-frame" id="paintFrame">
+          <canvas id="paintCanvas" width="1200" height="800" aria-label="Bảng vẽ"></canvas>
+          <canvas id="paintPreview" width="1200" height="800" aria-hidden="true"></canvas>
+        </div>
+      </section>
+
+      <!-- ============ TAB 4: ÂM THANH ============ -->
+      <section class="panel" id="panel-music" role="tabpanel" aria-labelledby="tab-music" hidden>
+        <div class="panel__head">
+          <div>
+            <h2>Âm thanh</h2>
+            <p>Làm nhạc cùng Chrome Music Lab — chọn một thí nghiệm rồi bấm nút Play bên trong.</p>
+          </div>
+          <span class="badge badge--amber">Cần bật âm lượng</span>
+        </div>
+
+        <div class="music-chips" id="musicChips" role="group" aria-label="Chọn thí nghiệm âm thanh"></div>
+
+        <div class="music-frame">
+          <iframe id="musicFrame" title="Chrome Music Lab" allow="autoplay; fullscreen; microphone; midi" referrerpolicy="no-referrer"></iframe>
+        </div>
+
+        <div class="music-foot">
+          <p class="hint">Nếu khung nhạc không hiện hoặc không phát tiếng, em mở riêng trong tab mới nhé.</p>
+          <a class="btn btn--ghost btn--sm" id="musicOpen" href="https://musiclab.chromeexperiments.com/Song-Maker/" target="_blank" rel="noopener">Mở trong tab mới ↗</a>
+        </div>
+      </section>
+
+      <p class="footnote">Mọi thứ em làm được lưu ngay trên trình duyệt của máy này. Không có tài khoản, không gửi dữ liệu đi đâu.</p>
+    </main>
+  </div>
+
+  <!-- ===================== MODAL: XEM ẢNH TRONG THƯ VIỆN ===================== -->
+  <div class="modal" id="photoView" role="dialog" aria-modal="true" aria-labelledby="pvTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card">
+      <div class="modal__head">
+        <h3 id="pvTitle">Ảnh trong thư viện</h3>
+        <button class="iconbtn" type="button" data-close aria-label="Đóng">✕</button>
+      </div>
+      <div class="pv-body"><img id="pvImg" alt="Ảnh xem lớn"></div>
+      <div class="modal__foot">
+        <button class="btn btn--danger btn--sm" type="button" id="pvDelete">Xoá ảnh</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="pvSave">Tải về</button>
+        <button class="btn btn--primary btn--sm" type="button" id="pvEdit">Chỉnh sửa ảnh</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: TRÌNH CHỈNH SỬA ẢNH ===================== -->
+  <div class="modal" id="imgEditor" role="dialog" aria-modal="true" aria-labelledby="ieTitle" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__card modal__card--wide">
+      <div class="modal__head">
+        <h3 id="ieTitle">Chỉnh sửa hình ảnh</h3>
+        <button class="iconbtn" type="button" data-close aria-label="Đóng">✕</button>
+      </div>
+
+      <div class="ie-body">
+        <div class="ie-stage">
+          <div class="ie-wrap" id="ieWrap">
+            <canvas id="ieCanvas"></canvas>
+            <div class="ie-crop" id="ieCropLayer">
+              <div class="ie-crop__box" id="ieCropBox"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ie-panel">
+          <div class="ie-group">
+            <span class="ie-label">Xoay và lật</span>
+            <div class="ie-row">
+              <button class="chipbtn" type="button" id="ieRotL">⟲ Xoay trái</button>
+              <button class="chipbtn" type="button" id="ieRotR">⟳ Xoay phải</button>
+              <button class="chipbtn" type="button" id="ieFlipH">⇋ Lật ngang</button>
+              <button class="chipbtn" type="button" id="ieFlipV">⇅ Lật dọc</button>
+            </div>
+          </div>
+
+          <div class="ie-group">
+            <span class="ie-label">Tông màu</span>
+            <div class="ie-row" id="iePresets">
+              <button class="chipbtn is-on" type="button" data-preset="none">Gốc</button>
+              <button class="chipbtn" type="button" data-preset="warm">Ấm áp</button>
+              <button class="chipbtn" type="button" data-preset="cool">Lạnh</button>
+              <button class="chipbtn" type="button" data-preset="mono">Đen trắng</button>
+              <button class="chipbtn" type="button" data-preset="vivid">Rực rỡ</button>
+              <button class="chipbtn" type="button" data-preset="soft">Dịu nhẹ</button>
+            </div>
+          </div>
+
+          <div class="ie-group">
+            <span class="ie-label">Điều chỉnh</span>
+            <label class="slider" for="ieBright"><span>Độ sáng</span><input type="range" id="ieBright" min="50" max="170" value="100"></label>
+            <label class="slider" for="ieContrast"><span>Tương phản</span><input type="range" id="ieContrast" min="50" max="170" value="100"></label>
+            <label class="slider" for="ieSat"><span>Màu sắc</span><input type="range" id="ieSat" min="0" max="180" value="100"></label>
+          </div>
+
+          <div class="ie-group">
+            <span class="ie-label">Cắt ảnh</span>
+            <div class="ie-row">
+              <button class="chipbtn" type="button" data-aspect="1:1">Vuông 1:1</button>
+              <button class="chipbtn" type="button" data-aspect="4:3">4:3</button>
+              <button class="chipbtn" type="button" data-aspect="16:9">16:9</button>
+              <button class="chipbtn" type="button" data-aspect="free">Tự do</button>
+            </div>
+            <p class="ie-hint">Kéo trên ảnh để chọn vùng, rồi bấm “Cắt vùng chọn”.</p>
+            <div class="ie-row">
+              <button class="btn btn--soft btn--sm" type="button" id="ieCropApply">Cắt vùng chọn</button>
+              <button class="btn btn--ghost btn--sm" type="button" id="ieCropReset">Bỏ vùng chọn</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal__foot">
+        <button class="btn btn--ghost btn--sm" type="button" id="ieReset">Làm lại từ đầu</button>
+        <button class="btn btn--ghost btn--sm" type="button" id="ieCancel" data-close>Huỷ</button>
+        <button class="btn btn--primary btn--sm" type="button" id="ieApply">Dùng ảnh này</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

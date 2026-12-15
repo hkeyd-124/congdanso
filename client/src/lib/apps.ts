@@ -1,0 +1,40 @@
+// The SINGLE place the home menu reads its entries. To add a new sub-app,
+// add one object here — the menu, the card grid and the route all follow.
+
+export type AppEntry = {
+  /** Stable id, also used as the React key. */
+  slug: string;
+  /** Big friendly title on the card. */
+  title: string;
+  /** One line under the title. */
+  subtitle: string;
+  /** Where the card leads (a route registered in App.tsx). */
+  route: string;
+  /** A single emoji shown as the card's icon. */
+  emoji: string;
+  /** Card accent colour (background of the icon chip). */
+  color: string;
+  /** Whether this sub-app asks for a login before use. */
+  needsAccount: boolean;
+};
+
+export const APPS: AppEntry[] = [
+  {
+    slug: "san-pham-so",
+    title: "Sản phẩm số",
+    subtitle: "Viết văn bản, chụp ảnh, vẽ tranh, làm nhạc",
+    route: "/san-pham-so",
+    emoji: "🎨",
+    color: "#FF7A59",
+    needsAccount: false,
+  },
+  {
+    slug: "nhan-tin",
+    title: "Nhắn tin",
+    subtitle: "Trò chuyện với bạn bè trong lớp",
+    route: "/nhan-tin",
+    emoji: "💬",
+    color: "#0E9C86",
+    needsAccount: true,
+  },
+];

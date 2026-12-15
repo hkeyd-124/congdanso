@@ -1,53 +1,51 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Tailwind v4 is CSS-first: no tailwind.config / postcss / autoprefixer.
-   Dark mode is class-based (add `dark` on <html>/<body>); shadcn/ui token set. */
+/* Tailwind v4 is CSS-first. Dark mode stays class-based; this app is LIGHT-only
+   for school children, so .dark mirrors the light palette (never a dark UI). */
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.5rem;
-  --background: hsl(0 0% 100%);
-  --foreground: hsl(222.2 84% 4.9%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222.2 84% 4.9%);
-  --primary: hsl(222.2 47.4% 11.2%);
-  --primary-foreground: hsl(210 40% 98%);
-  --secondary: hsl(210 40% 96.1%);
-  --secondary-foreground: hsl(222.2 47.4% 11.2%);
-  --muted: hsl(210 40% 96.1%);
-  --muted-foreground: hsl(215.4 16.3% 46.9%);
-  --accent: hsl(210 40% 96.1%);
-  --accent-foreground: hsl(222.2 47.4% 11.2%);
-  --destructive: hsl(0 84.2% 60.2%);
-  --destructive-foreground: hsl(210 40% 98%);
-  --border: hsl(214.3 31.8% 91.4%);
-  --input: hsl(214.3 31.8% 91.4%);
-  --ring: hsl(222.2 84% 4.9%);
+  --radius: 1rem;
+  --background: #fff9f0;
+  --foreground: #2b2320;
+  --card: #ffffff;
+  --card-foreground: #2b2320;
+  --primary: #ff7a59;
+  --primary-foreground: #ffffff;
+  --secondary: #0e9c86;
+  --secondary-foreground: #ffffff;
+  --muted: #f6ede1;
+  --muted-foreground: #8a7a6d;
+  --accent: #ffe7da;
+  --accent-foreground: #8a3d24;
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+  --border: #f0e4d4;
+  --input: #f0e4d4;
+  --ring: #ff7a59;
 }
 
 .dark {
-  --background: hsl(222.2 84% 4.9%);
-  --foreground: hsl(210 40% 98%);
-  --card: hsl(222.2 84% 4.9%);
-  --card-foreground: hsl(210 40% 98%);
-  --primary: hsl(210 40% 98%);
-  --primary-foreground: hsl(222.2 47.4% 11.2%);
-  --secondary: hsl(217.2 32.6% 17.5%);
-  --secondary-foreground: hsl(210 40% 98%);
-  --muted: hsl(217.2 32.6% 17.5%);
-  --muted-foreground: hsl(215 20.2% 65.1%);
-  --accent: hsl(217.2 32.6% 17.5%);
-  --accent-foreground: hsl(210 40% 98%);
-  --destructive: hsl(0 62.8% 30.6%);
-  --destructive-foreground: hsl(210 40% 98%);
-  --border: hsl(217.2 32.6% 17.5%);
-  --input: hsl(217.2 32.6% 17.5%);
-  --ring: hsl(212.7 26.8% 83.9%);
+  --background: #fff9f0;
+  --foreground: #2b2320;
+  --card: #ffffff;
+  --card-foreground: #2b2320;
+  --primary: #ff7a59;
+  --primary-foreground: #ffffff;
+  --secondary: #0e9c86;
+  --secondary-foreground: #ffffff;
+  --muted: #f6ede1;
+  --muted-foreground: #8a7a6d;
+  --accent: #ffe7da;
+  --accent-foreground: #8a3d24;
+  --destructive: #e5484d;
+  --destructive-foreground: #ffffff;
+  --border: #f0e4d4;
+  --input: #f0e4d4;
+  --ring: #ff7a59;
 }
 
-/* Map design tokens to Tailwind's theme so utilities (bg-primary, border-border,
-   rounded-lg, …) resolve. @theme inline references the vars above unwrapped. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -66,17 +64,29 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
 }
 
 @layer base {
   * {
     @apply border-border;
   }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
+    font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
   }
 }

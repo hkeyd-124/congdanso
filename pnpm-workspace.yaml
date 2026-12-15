@@ -1,0 +1,14 @@
+# pnpm 10+ blocks dependency build scripts by default; esbuild needs its build
+# step (its native binary, used by Vite/@tailwindcss). Explicitly allow it.
+# (pnpm 11 moved this out of package.json's "pnpm" field into this file.)
+allowBuilds:
+  esbuild: true
+
+# Security floors for transitive deps (Dependabot). drizzle-kit still pulls
+# esbuild 0.18 via @esbuild-kit (GHSA-67mh-4wv8-2f99); the rest are minimums.
+overrides:
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0
+  nanoid@<3.3.18: ^3.3.18
+  postcss@<8.5.23: ^8.5.23
+  shell-quote@<1.11.0: ^1.11.0
+  source-map-js@<1.2.2: ^1.2.2

@@ -1,0 +1,47 @@
+# Routine dependency updates, so known-vulnerable versions are fixed a few at a
+# time instead of piling up into dozens of alerts (PR #9 cleared 56 at once).
+# Security updates stay on regardless; this adds scheduled version updates.
+version: 2
+updates:
+  # pnpm projects use the "npm" ecosystem; Dependabot reads pnpm-lock.yaml.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    # Only propose a version once it has been public for 14 days. A hijacked
+    # release is usually caught and pulled within days, and fresh releases are
+    # the ones most likely to break (oxlint 1.95.0 added a lint rule that
+    # failed CI 8 days after release). Security updates are not delayed.
+    cooldown:
+      default-days: 14
+    groups:
+      # The @trpc/* packages release in lockstep and @trpc/react-query requires
+      # its peers at exactly its own version, so they move together, majors
+      # included. Listed first: a dependency joins the first group it matches.
+      trpc:
+        patterns: ["@trpc/*"]
+      # One PR for all non-breaking bumps; majors still arrive one per PR so
+      # each can be reviewed on its own.
+      minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # @types/node tracks the runtime's Node major (Dockerfile and CI both use
+      # Node 22). Newer majors would type-check APIs the runtime doesn't have.
+      # Bump this together with the Dockerfile and CI node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    commit-message:
+      prefix: "chore(deps)"
+
+  # Keeps the actions used in .github/workflows current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    # Same reasoning as above: an action runs inside CI with the repo token.
+    cooldown:
+      default-days: 14
+    commit-message:
+      prefix: "chore(ci)"

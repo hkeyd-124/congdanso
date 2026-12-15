@@ -449,6 +449,19 @@ export async function sendMessage(input: {
   };
 }
 
+/**
+ * Delete one message. Only its sender may delete it — the WHERE clause carries
+ * the permission check, so a student can never remove someone else's message.
+ * Returns true when a row was actually removed.
+ */
+export async function deleteMessage(messageId: string, userId: string): Promise<boolean> {
+  const removed = await db
+    .delete(messages)
+    .where(and(eq(messages.id, messageId), eq(messages.senderId, userId)))
+    .returning({ id: messages.id });
+  return removed.length > 0;
+}
+
 /** Mark everything currently in the thread as read for this student. */
 export async function markRead(conversationId: string, userId: string): Promise<void> {
   await db

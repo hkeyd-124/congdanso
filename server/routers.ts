@@ -181,6 +181,14 @@ const chatRouter = router({
       return q.sendMessage({ conversationId: input.id, senderId: ctx.user.id, body, imageKey: input.imageKey ?? null });
     }),
 
+  deleteMessage: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const ok = await q.deleteMessage(input.id, ctx.user.id);
+      if (!ok) throw new TRPCError({ code: "FORBIDDEN", message: "Em chỉ xoá được tin nhắn của mình." });
+      return { ok: true };
+    }),
+
   markRead: protectedProcedure
     .input(z.object({ id: z.uuid() }))
     .mutation(async ({ ctx, input }) => {

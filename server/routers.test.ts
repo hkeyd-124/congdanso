@@ -49,6 +49,7 @@ vi.mock("./db", () => ({
   getConversation: vi.fn(),
   listMessages: vi.fn(),
   sendMessage: vi.fn(),
+  deleteMessage: vi.fn(),
   markRead: vi.fn(),
   countUnread: vi.fn(),
   searchProfiles: vi.fn(),
@@ -178,6 +179,27 @@ describe("profile.byPublicId", () => {
     const err = await caller.profile.byPublicId({ publicId: "abc" }).catch((e) => e);
     expect(err).toBeInstanceOf(TRPCError);
     expect((err as TRPCError).code).toBe("BAD_REQUEST");
+  });
+});
+
+// ── chat.deleteMessage ───────────────────────────────────────────────────────
+describe("chat.deleteMessage", () => {
+  it("deletes a message the student sent", async () => {
+    vi.mocked(db.deleteMessage).mockResolvedValueOnce(true);
+    const caller = makeCaller(user());
+    const res = await caller.chat.deleteMessage({ id: "11111111-1111-4111-8111-111111111111" });
+    expect(res.ok).toBe(true);
+    expect(db.deleteMessage).toHaveBeenCalledWith("11111111-1111-4111-8111-111111111111", "user-1");
+  });
+
+  it("refuses to delete someone else's message with FORBIDDEN", async () => {
+    vi.mocked(db.deleteMessage).mockResolvedValueOnce(false);
+    const caller = makeCaller(user());
+    const err = await caller.chat
+      .deleteMessage({ id: "11111111-1111-4111-8111-111111111111" })
+      .catch((e) => e);
+    expect(err).toBeInstanceOf(TRPCError);
+    expect((err as TRPCError).code).toBe("FORBIDDEN");
   });
 });
 

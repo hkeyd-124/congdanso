@@ -409,14 +409,14 @@ export default function ChatHome() {
                 </p>
               </div>
             )}
-            <div className="space-y-2">
+            <div className="space-y-3">
               {visibleThreads.map((t) => {
                 const name =
                   t.kind === "dm" ? (t.peer?.displayName ?? "Bạn") : (t.title ?? "Nhóm");
                 const avatarKey = t.kind === "dm" ? t.peer?.avatarKey : null;
                 return (
                   <Link key={t.id} to={`/nhan-tin/chat/${t.id}`}>
-                    <a className="flex items-center gap-3 rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-3 transition-colors hover:border-[var(--chat-accent)]">
+                    <a className="flex items-center gap-3 rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-[var(--chat-accent)]">
                       <Avatar name={name} avatarKey={avatarKey} size={44} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">

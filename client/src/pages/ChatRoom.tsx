@@ -62,6 +62,12 @@ export default function ChatRoom() {
     { query: memberSearch.trim(), limit: 10 },
     { enabled: memberSearch.trim().length > 0 },
   );
+  const memberIdQuery = memberSearch.trim();
+  const memberIsId = /^[0-9]{5}$/.test(memberIdQuery);
+  const memberById = trpc.profile.byPublicId.useQuery(
+    { publicId: memberIdQuery },
+    { enabled: memberIsId, retry: false },
+  );
 
   // Mark the thread read whenever new messages arrive while it is open.
   useEffect(() => {
@@ -236,9 +242,42 @@ export default function ChatRoom() {
           <Input
             value={memberSearch}
             onChange={(e) => setMemberSearch(e.target.value)}
-            placeholder="Hoặc tìm bằng tên / ID..."
+            placeholder="Nhập ID 5 số hoặc tên để thêm..."
+            inputMode="text"
             className="mb-2 rounded-full"
           />
+          {memberIsId && (
+            <div className="mb-2">
+              {memberById.isFetching && (
+                <p className="text-sm text-[var(--chat-ink-soft)]">Đang tìm…</p>
+              )}
+              {memberById.error && (
+                <p className="text-sm text-destructive">{memberById.error.message}</p>
+              )}
+              {memberById.data && (
+                <div className="flex items-center gap-2 rounded-xl border border-[var(--chat-line)] px-2 py-1.5 text-sm">
+                  <Avatar name={memberById.data.displayName} avatarKey={memberById.data.avatarKey} size={26} />
+                  <span className="min-w-0 flex-1 truncate">{memberById.data.displayName}</span>
+                  <span className="text-xs text-[var(--chat-ink-soft)]">ID {memberById.data.publicId}</span>
+                  {memberIds.has(memberById.data.userId) ? (
+                    <span className="text-xs text-[var(--chat-ink-soft)]">Đã ở trong nhóm</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        addMembers.mutate({ id, userIds: [], publicIds: [memberById.data!.publicId] });
+                        setMemberSearch("");
+                      }}
+                      className="rounded-full px-2 py-0.5 text-xs font-semibold"
+                      style={{ backgroundColor: "var(--chat-accent)", color: "var(--chat-accent-ink)" }}
+                    >
+                      + Thêm
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
           <div className="mb-2 space-y-1">
             {memberSearchQ.data?.map((p) => {
               const on = memberPick.includes(p.userId);
@@ -266,7 +305,7 @@ export default function ChatRoom() {
             className="rounded-full"
             disabled={memberPick.length === 0 || addMembers.isPending}
             onClick={() => {
-              addMembers.mutate({ id, userIds: memberPick });
+              addMembers.mutate({ id, userIds: memberPick, publicIds: [] });
               setMemberPick([]);
               setMemberSearch("");
               setShowMembers(false);

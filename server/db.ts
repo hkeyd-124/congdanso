@@ -107,25 +107,46 @@ export async function updateProfile(
 // ── Contacts ─────────────────────────────────────────────────────────────────
 
 export async function listContacts(userId: string): Promise<PublicProfile[]> {
+  // Friendship is mutual: a row in EITHER direction puts the other student in
+  // both lists. `addContact` writes both rows, and this OR also covers rows
+  // written before that change.
   const rows = await db
     .select(profileColumns)
     .from(contacts)
-    .innerJoin(profiles, eq(profiles.userId, contacts.contactUserId))
-    .where(eq(contacts.userId, userId))
+    .innerJoin(
+      profiles,
+      or(
+        and(eq(contacts.userId, userId), eq(profiles.userId, contacts.contactUserId)),
+        and(eq(contacts.contactUserId, userId), eq(profiles.userId, contacts.userId)),
+      ),
+    )
+    .where(or(eq(contacts.userId, userId), eq(contacts.contactUserId, userId)))
     .orderBy(asc(profiles.displayName));
-  return rows;
+  const seen = new Set<string>();
+  return rows.filter((r) => (seen.has(r.userId) ? false : (seen.add(r.userId), true)));
 }
 
-/** Add a contact. Idempotent: adding twice is not an error, it is a no-op. */
+/** Add a contact. Idempotent, and mutual: both students end up in each other's list. */
 export async function addContact(userId: string, contactUserId: string): Promise<void> {
   if (userId === contactUserId) return;
-  await db.insert(contacts).values({ userId, contactUserId }).onConflictDoNothing();
+  await db
+    .insert(contacts)
+    .values([
+      { userId, contactUserId },
+      { userId: contactUserId, contactUserId: userId },
+    ])
+    .onConflictDoNothing();
 }
 
 export async function removeContact(userId: string, contactUserId: string): Promise<void> {
   await db
     .delete(contacts)
-    .where(and(eq(contacts.userId, userId), eq(contacts.contactUserId, contactUserId)));
+    .where(
+      or(
+        and(eq(contacts.userId, userId), eq(contacts.contactUserId, contactUserId)),
+        and(eq(contacts.userId, contactUserId), eq(contacts.contactUserId, userId)),
+      ),
+    );
 }
 
 // ── Conversations ────────────────────────────────────────────────────────────
@@ -499,7 +520,11 @@ export async function searchProfiles(userId: string, query: string, limit: numbe
     .where(
       and(
         ne(profiles.userId, userId),
-        or(sql`${profiles.displayName} ILIKE ${like}`, sql`${profiles.username} ILIKE ${like}`),
+        or(
+          sql`${profiles.displayName} ILIKE ${like}`,
+          sql`${profiles.username} ILIKE ${like}`,
+          sql`${profiles.publicId} ILIKE ${like}`,
+        ),
       ),
     )
     .orderBy(asc(profiles.displayName))

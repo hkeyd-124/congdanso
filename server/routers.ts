@@ -200,13 +200,28 @@ const chatRouter = router({
   unread: protectedProcedure.query(({ ctx }) => q.countUnread(ctx.user.id)),
 
   addMembers: protectedProcedure
-    .input(z.object({ id: z.uuid(), userIds: z.array(z.uuid()).max(100) }))
+    .input(
+      z.object({
+        id: z.uuid(),
+        userIds: z.array(z.uuid()).max(100).default([]),
+        publicIds: z.array(z.string().regex(PUBLIC_ID_PATTERN)).max(100).default([]),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const conv = await q.getConversation(input.id, ctx.user.id);
       if (!conv) throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy cuộc trò chuyện." });
       if (conv.kind !== "group") throw new TRPCError({ code: "BAD_REQUEST", message: "Chỉ nhóm mới thêm được thành viên." });
-      await q.addMembers(input.id, input.userIds);
-      return { ok: true };
+      // A 5-digit ID is enough to add someone — no friendship needed.
+      const resolved: string[] = [...input.userIds];
+      for (const pid of input.publicIds) {
+        const found = await q.getProfileByPublicId(pid);
+        if (found) resolved.push(found.userId);
+      }
+      if (resolved.length === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy bạn nào có ID này." });
+      }
+      await q.addMembers(input.id, resolved);
+      return { ok: true, added: resolved.length };
     }),
 
   setTheme: protectedProcedure

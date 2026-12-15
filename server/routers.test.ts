@@ -203,6 +203,28 @@ describe("chat.deleteMessage", () => {
   });
 });
 
+// ── chat.addMembers ──────────────────────────────────────────────────────────
+describe("chat.addMembers", () => {
+  const gid = "11111111-1111-4111-8111-111111111111";
+  it("adds a student by 5-digit ID even when they are not a friend", async () => {
+    vi.mocked(db.getConversation).mockResolvedValueOnce({ id: gid, kind: "group" } as never);
+    vi.mocked(db.getProfileByPublicId).mockResolvedValueOnce({ userId: "u-9" } as never);
+    const caller = makeCaller(user());
+    const res = await caller.chat.addMembers({ id: gid, userIds: [], publicIds: ["12345"] });
+    expect(res.ok).toBe(true);
+    expect(db.addMembers).toHaveBeenCalledWith(gid, ["u-9"]);
+  });
+
+  it("maps an unknown ID to NOT_FOUND", async () => {
+    vi.mocked(db.getConversation).mockResolvedValueOnce({ id: gid, kind: "group" } as never);
+    vi.mocked(db.getProfileByPublicId).mockResolvedValueOnce(null);
+    const caller = makeCaller(user());
+    const err = await caller.chat.addMembers({ id: gid, userIds: [], publicIds: ["12345"] }).catch((e) => e);
+    expect(err).toBeInstanceOf(TRPCError);
+    expect((err as TRPCError).code).toBe("NOT_FOUND");
+  });
+});
+
 // ── chat.openDm ──────────────────────────────────────────────────────────────
 describe("chat.openDm", () => {
   it("refuses to message yourself", async () => {

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Khu học tập của em</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="72%">
+      <stop offset="0" stop-color="#5cc4ff"/>
+      <stop offset="0.45" stop-color="#1a8ae8"/>
+      <stop offset="1" stop-color="#004a9e"/>
+    </radialGradient>
+    <linearGradient id="capTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d8f1ff"/>
+    </linearGradient>
+    <linearGradient id="capBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fdcff"/>
+      <stop offset="1" stop-color="#2f8fe0"/>
+    </linearGradient>
+    <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#cfeaff"/>
+    </linearGradient>
+    <linearGradient id="pageR" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#bfe2ff"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7fd0ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#0a5fc0" stop-opacity="0.15"/>
+    </linearGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge>
+        <feMergeNode in="b"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#00306e" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- background squircle -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- decorative tech accents -->
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" opacity="0.5">
+    <!-- top-left app tile with bulb -->
+    <rect x="52" y="52" width="66" height="66" rx="18" stroke-width="5" opacity="0.85"/>
+    <circle cx="85" cy="80" r="11" stroke-width="5"/>
+    <path d="M80 96h10" stroke-width="5"/>
+    <!-- top-right outline cap -->
+    <path d="M392 62l40 16-40 16-40-16z" stroke-width="5"/>
+    <path d="M372 86v14c0 8 9 14 20 14s20-6 20-14V86" stroke-width="5"/>
+    <!-- plus signs -->
+    <path d="M120 150h20M130 140v20" stroke-width="5"/>
+    <path d="M430 300h18M439 291v18" stroke-width="5"/>
+    <path d="M66 330h18M75 321v18" stroke-width="5"/>
+    <!-- L corners -->
+    <path d="M60 200v-22h22" stroke-width="5"/>
+    <path d="M452 200v-22h-22" stroke-width="5"/>
+    <path d="M60 300v22h22" stroke-width="5"/>
+    <path d="M452 300v22h-22" stroke-width="5"/>
+    <!-- vertical bars -->
+    <path d="M150 96v26" stroke-width="6"/>
+    <path d="M170 104v18" stroke-width="6"/>
+    <path d="M352 120v22" stroke-width="6"/>
+    <path d="M372 112v30" stroke-width="6"/>
+    <path d="M96 250v20" stroke-width="6"/>
+    <path d="M416 250v20" stroke-width="6"/>
+  </g>
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="196" cy="70" r="5"/>
+    <circle cx="330" cy="66" r="5"/>
+    <circle cx="470" cy="150" r="5"/>
+    <circle cx="44" cy="150" r="5"/>
+    <circle cx="140" cy="420" r="5"/>
+    <circle cx="380" cy="420" r="5"/>
+    <circle cx="256" cy="470" r="5"/>
+  </g>
+
+  <!-- top-center lightbulb -->
+  <g filter="url(#glow)" opacity="0.9">
+    <circle cx="256" cy="78" r="20" fill="#ffffff"/>
+    <rect x="245" y="96" width="22" height="12" rx="4" fill="#ffffff"/>
+    <path d="M250 78a6 6 0 0 1 12 0" fill="none" stroke="#1a8ae8" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <!-- pedestal -->
+  <g filter="url(#soft)">
+    <rect x="150" y="392" width="212" height="30" rx="10" fill="url(#base)" stroke="#ffffff" stroke-opacity="0.75" stroke-width="4"/>
+  </g>
+
+  <!-- open book -->
+  <g filter="url(#soft)">
+    <path d="M256 330 L118 300 L118 366 L256 400 Z" fill="url(#pageL)"/>
+    <path d="M256 330 L394 300 L394 366 L256 400 Z" fill="url(#pageR)"/>
+    <path d="M256 330 L256 400" stroke="#7fbdf0" stroke-width="5" stroke-linecap="round"/>
+    <path d="M150 322 L232 340 M150 344 L232 362" stroke="#9fd0f5" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+    <path d="M362 322 L280 340 M362 344 L280 362" stroke="#9fd0f5" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+  </g>
+
+  <!-- graduation cap -->
+  <g filter="url(#soft)">
+    <path d="M256 140 L392 205 L256 270 L120 205 Z" fill="url(#capTop)"/>
+    <path d="M120 205 L256 270 L392 205 L392 232 L256 297 L120 232 Z" fill="url(#capBody)"/>
+    <path d="M256 140 L392 205 L256 270 L120 205 Z" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" opacity="0.9"/>
+    <!-- tassel -->
+    <path d="M392 205 L392 268" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="392" cy="276" r="10" fill="#ffffff"/>
+  </g>
+</svg>

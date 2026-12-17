@@ -94,7 +94,7 @@ export default function TrinhChieuNap() {
         // parallel (6 at a time) so a photo finishes in a few seconds instead
         // of one round trip per part.
         const CHUNK = 88 * 1024;
-        const PARALLEL = 6;
+        const PARALLEL = 12;
         const partCount = Math.max(1, Math.ceil(file.size / CHUNK));
         const { uploadId } = await uploadClient.slideshow.beginUpload.mutate({
           sessionId: guest.sessionId,

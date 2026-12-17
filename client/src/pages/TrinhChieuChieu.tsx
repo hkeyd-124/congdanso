@@ -98,6 +98,22 @@ export default function TrinhChieuChieu() {
   const [copied, setCopied] = useState(false);
   const [chromeVisible, setChromeVisible] = useState(true);
   const hideTimer = useRef<number | null>(null);
+  // Single-photo view: click a photo to fill the screen with it, X top-left to leave.
+  const [viewingId, setViewingId] = useState<string | null>(null);
+  const viewing = viewingId ? images.find((i) => i.id === viewingId) ?? null : null;
+
+  useEffect(() => {
+    if (viewingId && !images.some((i) => i.id === viewingId)) setViewingId(null);
+  }, [images, viewingId]);
+
+  useEffect(() => {
+    if (!viewing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setViewingId(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewing]);
 
   useEffect(() => {
     if (!toast) return;
@@ -252,16 +268,21 @@ export default function TrinhChieuChieu() {
                 <img
                   src={`/app-storage/${img.key}`}
                   alt={img.name}
-                  className="max-h-full max-w-full object-contain"
+                  className="max-h-full max-w-full cursor-zoom-in object-contain"
                   draggable={false}
+                  onClick={() => setViewingId(img.id)}
+                  data-testid="host-image-open"
                 />
                 <button
                   type="button"
-                  onClick={() => onRemove(img.id, img.name)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void onRemove(img.id, img.name);
+                  }}
                   disabled={busyId === img.id}
                   aria-label={`Xoá ảnh ${img.name}`}
                   title="Xoá ảnh"
-                  className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/60 text-white opacity-70 shadow-lg transition-opacity hover:bg-red-500 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
+                  className="pointer-events-none absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/60 text-white opacity-0 shadow-lg transition-opacity hover:bg-red-500 hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 disabled:opacity-40"
                   data-testid="host-image-remove"
                 >
                   <X className="h-6 w-6" />
@@ -336,6 +357,31 @@ export default function TrinhChieuChieu() {
           </button>
         </div>
       </div>
+
+      {/* Single-photo view — fills the screen; X top-left leaves it. */}
+      {viewing && (
+        <div
+          className="absolute inset-0 z-30 flex items-center justify-center bg-white p-3"
+          data-testid="host-viewer"
+        >
+          <img
+            src={`/app-storage/${viewing.key}`}
+            alt={viewing.name}
+            className="max-h-full max-w-full object-contain"
+            draggable={false}
+          />
+          <button
+            type="button"
+            onClick={() => setViewingId(null)}
+            aria-label="Thoát xem từng hình"
+            title="Thoát xem từng hình"
+            data-testid="host-viewer-close"
+            className="absolute left-3 top-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-slate-200 bg-white/90 text-slate-700 shadow-lg backdrop-blur hover:bg-slate-100"
+          >
+            <X className="h-6 w-6" />
+          </button>
+        </div>
+      )}
 
       {/* Toast */}
       {toast && (

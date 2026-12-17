@@ -22,27 +22,42 @@ export type GuestSession = { sessionId: string; code: string };
 export type UploadEntry = { name: string; at: number; code: string };
 
 const HOST_KEY = "trinh_chieu_anh.host.v1";
-const HOSTS_KEY = "trinh_chieu_anh.hosts.v2";
 const GUEST_KEY = "trinh_chieu_anh.guest.v1";
 const HISTORY_KEY = "trinh_chieu_anh.history.v1";
 
-function readJson<T>(key: string): T | null {
+function readJson<T>(key: string, storage: Storage | null = null): T | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = (storage ?? window.localStorage).getItem(key);
     return raw ? (JSON.parse(raw) as T) : null;
   } catch {
     return null;
   }
 }
 
-function writeJson(key: string, value: unknown): void {
+function writeJson(key: string, value: unknown, storage: Storage | null = null): void {
   if (typeof window === "undefined") return;
   try {
-    if (value === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, JSON.stringify(value));
+    const s = storage ?? window.localStorage;
+    if (value === null) s.removeItem(key);
+    else s.setItem(key, JSON.stringify(value));
   } catch {
-    // A full or blocked localStorage must not break the page.
+    // A full or blocked storage must not break the page.
+  }
+}
+
+/**
+ * The host's room lives in sessionStorage, which is per TAB: two tabs of the
+ * same browser each open their own room with their own code and hostToken and
+ * never see each other's. (localStorage is shared by every tab, which is what
+ * made a second tab pick up the first tab's room.)
+ */
+function tabStorage(): Storage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
   }
 }
 
@@ -52,32 +67,26 @@ function isHostSession(s: unknown): s is HostSession {
 }
 
 /**
- * The one room this browser operates.
+ * The one room this TAB operates.
  *
- * Each person who opens the link gets their own room, with its own 4-digit
- * code and its own hostToken, kept only in their own browser. Two people
- * opening the same link never share a room and never see each other's code.
- * The old multi-room list is read once so a room opened before this change is
- * kept.
+ * Each tab that opens the link gets its own room, with its own 4-digit code
+ * and its own hostToken, kept in that tab's sessionStorage. Two tabs of the
+ * same browser — and two different people — never share a room and never see
+ * each other's code.
  */
 export function loadHostSession(): HostSession | null {
-  const single = readJson<HostSession>(HOST_KEY);
-  if (isHostSession(single)) return single;
-  const list = readJson<HostSession[]>(HOSTS_KEY);
-  const first = Array.isArray(list) ? list.find(isHostSession) : undefined;
-  return first ?? null;
+  const single = readJson<HostSession>(HOST_KEY, tabStorage());
+  return isHostSession(single) ? single : null;
 }
 
-/** Remember this browser's room. */
+/** Remember this tab's room. */
 export function saveHostSession(s: HostSession): void {
-  writeJson(HOST_KEY, { ...s, openedAt: s.openedAt ?? Date.now() });
-  writeJson(HOSTS_KEY, null);
+  writeJson(HOST_KEY, { ...s, openedAt: s.openedAt ?? Date.now() }, tabStorage());
 }
 
-/** Forget this browser's room. */
+/** Forget this tab's room. */
 export function clearHostSession(): void {
-  writeJson(HOST_KEY, null);
-  writeJson(HOSTS_KEY, null);
+  writeJson(HOST_KEY, null, tabStorage());
 }
 
 export function loadGuestSession(): GuestSession | null {

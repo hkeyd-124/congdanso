@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "wouter";
+import { useLocation } from "wouter";
 import { trpc } from "@/_core/trpc";
 import { computeGrid, loadHostSession, saveHostSession, clearHostSession, safeZipName } from "@/lib/slideshow";
 import { buildZip, fetchBytes } from "@/lib/zip";
-import { X, Download, Copy, Check, RefreshCw, Maximize2 } from "lucide-react";
+import { X, Download, Copy, Check, RefreshCw, ArrowLeft } from "lucide-react";
 
 // ── Luồng Chiếu — the operator's screen ─────────────────────────────────────
 //
@@ -18,6 +18,7 @@ const POLL_MS = 1500;
 const CODE_FONT = "'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif";
 
 export default function TrinhChieuChieu() {
+  const [, navigate] = useLocation();
   const [host, setHost] = useState(() => loadHostSession());
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -150,8 +151,8 @@ export default function TrinhChieuChieu() {
     }
     clearHostSession();
     setHost(null);
-    setToast("Đã đóng phòng chiếu và xoá hết ảnh.");
-    void openSession();
+    // Closing the room ends this flow: go back to the role picker.
+    navigate("/trinh-chieu-anh");
   }
 
   async function onDownloadAll() {
@@ -271,12 +272,25 @@ export default function TrinhChieuChieu() {
         )}
       </div>
 
-      {/* Operator bar — floats top-right, steps aside while photos are on screen. */}
+      {/* Operator bar — back arrow top-left, code/download/close top-right. */}
       <div
-        className={`pointer-events-none absolute right-0 top-0 z-20 flex w-full items-start justify-end p-3 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex w-full items-start justify-between gap-2 p-3 transition-opacity duration-300 ${
           chromeVisible ? "opacity-100" : "opacity-0"
         }`}
       >
+        <button
+          type="button"
+          onClick={() => navigate("/trinh-chieu-anh")}
+          aria-label="Quay lại"
+          title="Quay lại (phòng vẫn mở)"
+          data-testid="host-back"
+          className={`pointer-events-auto flex h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white/90 text-slate-700 shadow-lg backdrop-blur hover:bg-slate-100 ${
+            chromeVisible ? "" : "pointer-events-none"
+          }`}
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+
         <div
           className={`pointer-events-auto flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-2 py-1.5 shadow-lg backdrop-blur ${
             chromeVisible ? "" : "pointer-events-none"
@@ -309,18 +323,6 @@ export default function TrinhChieuChieu() {
             {downloading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             <span className="hidden sm:inline">Tải tất cả ({images.length})</span>
           </button>
-
-          <Link to="/trinh-chieu-anh">
-            <a
-              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-500 hover:bg-slate-100"
-              title="Toàn màn hình"
-              data-testid="host-fullscreen"
-            >
-              <Maximize2 className="h-4 w-4" />
-            </a>
-          </Link>
-
-          <span className="h-6 w-px bg-slate-200" />
 
           <button
             type="button"

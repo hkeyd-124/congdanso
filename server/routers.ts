@@ -443,7 +443,7 @@ const slideshowRouter = router({
         name: z.string().min(1).max(200),
         contentType: z.string().min(1).max(100),
         size: z.number().int().min(1).max(SLIDE_MAX_UPLOAD_BYTES),
-        partCount: z.number().int().min(1).max(100),
+        partCount: z.number().int().min(1).max(1000),
       }),
     )
     .mutation(async ({ input }) => {
@@ -480,7 +480,7 @@ const slideshowRouter = router({
       z.object({
         sessionId: z.uuid(),
         uploadId: z.uuid(),
-        idx: z.number().int().min(0).max(99),
+        idx: z.number().int().min(0).max(999),
         data: z.string().min(1).max(4_000_000),
       }),
     )

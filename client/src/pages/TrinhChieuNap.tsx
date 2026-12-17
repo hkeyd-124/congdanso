@@ -91,7 +91,9 @@ export default function TrinhChieuNap() {
       try {
         // The bucket refuses browser PUTs (no CORS), so the file goes through
         // the server: begin → parts → finish.
-        const CHUNK = 600 * 1024;
+        // The tRPC body cap is 128 KB, so each base64 part must stay well under
+        // it: 60 KB of bytes → ~80 KB of base64 + JSON envelope.
+        const CHUNK = 60 * 1024;
         const partCount = Math.max(1, Math.ceil(file.size / CHUNK));
         const { uploadId } = await beginM.mutateAsync({
           sessionId: guest.sessionId,
@@ -146,11 +148,6 @@ export default function TrinhChieuNap() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-white px-5">
         <div className="w-full max-w-sm">
-          <Link to="/trinh-chieu-anh">
-            <a className="absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">
-              ← Quay lại
-            </a>
-          </Link>
           <h1
             className="text-center text-3xl font-bold tracking-tight text-slate-900"
             style={{ fontFamily: "'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif" }}
@@ -178,15 +175,26 @@ export default function TrinhChieuNap() {
                 {joinError}
               </p>
             )}
-            <button
-              type="submit"
-              disabled={busy || codeInput.length !== 4}
-              data-testid="guest-join-submit"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
-            >
-              <LogIn className="h-5 w-5" />
-              Vào phòng
-            </button>
+            <div className="flex items-center gap-2">
+              <Link to="/trinh-chieu-anh">
+                <a
+                  className="flex h-12 items-center justify-center gap-1.5 rounded-2xl px-4 text-base font-semibold text-slate-500 hover:bg-slate-100"
+                  data-testid="guest-back"
+                >
+                  ← Quay lại
+                </a>
+              </Link>
+              <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden="true" />
+              <button
+                type="submit"
+                disabled={busy || codeInput.length !== 4}
+                data-testid="guest-join-submit"
+                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-900 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+              >
+                <LogIn className="h-5 w-5" />
+                Vào phòng
+              </button>
+            </div>
           </form>
         </div>
       </main>

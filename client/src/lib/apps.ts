@@ -37,4 +37,13 @@ export const APPS: AppEntry[] = [
     color: "#0E9C86",
     needsAccount: true,
   },
+  {
+    slug: "trinh-chieu-anh",
+    title: "Trình chiếu ảnh",
+    subtitle: "Cả lớp gửi ảnh lên màn hình lớn trong vài giây",
+    route: "/trinh-chieu-anh",
+    emoji: "📽️",
+    color: "#3B6FE0",
+    needsAccount: false,
+  },
 ];

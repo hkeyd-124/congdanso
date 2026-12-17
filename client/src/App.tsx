@@ -7,6 +7,9 @@ import Signup from "./pages/Signup";
 import ChatHome from "./pages/ChatHome";
 import ChatRoom from "./pages/ChatRoom";
 import ChatProfile from "./pages/ChatProfile";
+import TrinhChieuAnh from "./pages/TrinhChieuAnh";
+import TrinhChieuChieu from "./pages/TrinhChieuChieu";
+import TrinhChieuNap from "./pages/TrinhChieuNap";
 
 // Routes. The home menu is public; only the Nhắn tin sub-app is guarded.
 export default function App() {
@@ -14,6 +17,11 @@ export default function App() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/san-pham-so" component={SanPhamSo} />
+
+      {/* Trình chiếu ảnh: two flows that share one 4-digit code. */}
+      <Route path="/trinh-chieu-anh/chieu" component={TrinhChieuChieu} />
+      <Route path="/trinh-chieu-anh/nap" component={TrinhChieuNap} />
+      <Route path="/trinh-chieu-anh" component={TrinhChieuAnh} />
 
       {/* _core/Protected redirects here; send the student to the chat login. */}
       <Route path="/login">

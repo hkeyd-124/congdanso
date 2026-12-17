@@ -3,10 +3,19 @@
 // work, _core provides auth + storage. Access levels: publicProcedure (anyone) /
 // protectedProcedure (ctx.user set) / adminProcedure.
 import { z } from "zod";
+import { timingSafeEqual } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
 import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_core/auth";
-import { storageCommit, storageDeleteOwned, storageListByOwner, storagePutUrl, StorageError } from "./_core/storage";
+import {
+  storageCommit,
+  storageDeleteAnonymous,
+  storageDeleteOwned,
+  storageListByOwner,
+  storagePutUrl,
+  StorageError,
+} from "./_core/storage";
+import { putSlideObject, SLIDE_IMAGE_TYPES, SLIDE_MAX_UPLOAD_BYTES } from "./slide-storage";
 import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN, usernameToEmail } from "../shared/chat";
 import * as q from "./db";
 
@@ -311,12 +320,272 @@ const filesRouter = router({
     }),
 });
 
+// ── Slideshow (Trình chiếu ảnh) ──────────────────────────────────────────────
+//
+// Two flows share ONE session, and neither of them has an account:
+//   • the projector (host) opens a session and gets a 4-digit `code` to show on
+//     screen, plus a `hostToken` it keeps in its own browser;
+//   • a phone joins with that code and sends photos.
+//
+// So every procedure here is a publicProcedure, and the permission check is the
+// CAPABILITY the caller holds — the code to join, the hostToken to delete a
+// photo or close the session. Nothing is owner-scoped, because there is no
+// owner: that is the whole point of a guest being able to send a photo.
+
+const SLIDE_CODE_PATTERN = /^\d{4}$/;
+const SLIDE_MAX_IMAGES = 200;
+
+/** Constant-time compare of two secrets that may differ in length. */
+function sameSecret(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** Resolve a session the caller claims to operate, or refuse. */
+async function requireHost(sessionId: string, hostToken: string) {
+  const session = await q.getSlideSession(sessionId);
+  if (!session || !sameSecret(session.hostToken, hostToken)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Phiên chiếu này không còn mở, hoặc mã điều khiển không đúng.",
+    });
+  }
+  return session;
+}
+
+/**
+ * Best-effort removal of one stored object.
+ *
+ * The database row is already gone by the time this runs, so the photo is out
+ * of the show either way. An object left behind is visible in the platform's
+ * storage panel and can be removed there — never fail the user's action over
+ * cleanup.
+ */
+async function deleteStoredQuietly(key: string): Promise<void> {
+  try {
+    await storageDeleteAnonymous(key);
+  } catch {
+    // Intentionally ignored — see above.
+  }
+}
+
+/**
+ * Drop sessions nobody has touched for 12 hours, with their photos.
+ *
+ * A session is meant to be closed by hand, but a browser tab that is simply
+ * shut leaves the row behind forever — and its photos with it. Sweeping on
+ * every new session keeps the table (and the 4-digit code space) from filling
+ * up with abandoned rooms.
+ */
+async function sweepStaleSessions(): Promise<void> {
+  try {
+    const stale = await q.listStaleSlideSessions(12);
+    for (const session of stale) {
+      await q.deleteSlideSession(session.id);
+      for (const key of session.keys) await deleteStoredQuietly(key);
+    }
+  } catch {
+    // Best effort: a failed sweep must never stop a teacher opening a session.
+  }
+}
+
+const slideshowRouter = router({
+  /** Open a session. Returns the code to show, and the host's own secret. */
+  open: publicProcedure.mutation(async () => {
+    await sweepStaleSessions();
+    try {
+      const session = await q.createSlideSession();
+      return { sessionId: session.id, code: session.code, hostToken: session.hostToken };
+    } catch (e) {
+      if (e instanceof q.SessionCodeExhaustedError) {
+        throw new TRPCError({ code: "CONFLICT", message: e.message });
+      }
+      throw e;
+    }
+  }),
+
+  /** Join a session with the 4-digit code shown on the projector. */
+  join: publicProcedure
+    .input(z.object({ code: z.string().regex(SLIDE_CODE_PATTERN, "Mã gồm đúng 4 chữ số.") }))
+    .mutation(async ({ input }) => {
+      const session = await q.getSlideSessionByCode(input.code);
+      if (!session) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Không tìm thấy phiên chiếu nào có mã này.",
+        });
+      }
+      return { sessionId: session.id, code: session.code };
+    }),
+
+  /** Everything on screen right now. Both flows poll this. */
+  state: publicProcedure
+    .input(z.object({ sessionId: z.uuid() }))
+    .query(async ({ input }) => {
+      const session = await q.getSlideSession(input.sessionId);
+      if (!session) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Phiên chiếu đã đóng." });
+      }
+      const images = await q.listSlideImages(session.id, SLIDE_MAX_IMAGES);
+      return { code: session.code, images };
+    }),
+
+  /**
+   * Start an upload. The browser cannot PUT to the bucket itself (the bucket
+   * answers no CORS preflight), so the photo travels through the server in
+   * small base64 parts: begin → uploadChunk × N → finish.
+   */
+  beginUpload: publicProcedure
+    .input(
+      z.object({
+        sessionId: z.uuid(),
+        name: z.string().min(1).max(200),
+        contentType: z.string().min(1).max(100),
+        size: z.number().int().min(1).max(SLIDE_MAX_UPLOAD_BYTES),
+        partCount: z.number().int().min(1).max(100),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const session = await q.getSlideSession(input.sessionId);
+      if (!session) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Phiên chiếu đã đóng." });
+      }
+      if (!(SLIDE_IMAGE_TYPES as readonly string[]).includes(input.contentType)) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Chỉ gửi được ảnh PNG, JPEG, GIF, WebP hoặc AVIF.",
+        });
+      }
+      const existing = await q.listSlideImages(session.id, SLIDE_MAX_IMAGES);
+      if (existing.length >= SLIDE_MAX_IMAGES) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Phiên chiếu đã đủ ${SLIDE_MAX_IMAGES} ảnh.`,
+        });
+      }
+      const upload = await q.createSlideUpload({
+        sessionId: session.id,
+        name: input.name,
+        contentType: input.contentType,
+        size: input.size,
+        partCount: input.partCount,
+      });
+      return { uploadId: upload.id };
+    }),
+
+  /** One base64 part of an upload in flight. */
+  uploadChunk: publicProcedure
+    .input(
+      z.object({
+        sessionId: z.uuid(),
+        uploadId: z.uuid(),
+        idx: z.number().int().min(0).max(99),
+        data: z.string().min(1).max(4_000_000),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const upload = await q.getSlideUpload(input.sessionId, input.uploadId);
+      if (!upload) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Lần tải ảnh này đã hết hạn." });
+      }
+      if (input.idx >= upload.partCount) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Phần ảnh không hợp lệ." });
+      }
+      await q.putSlideUploadChunk(upload.id, input.idx, input.data);
+      return { ok: true };
+    }),
+
+  /** Assemble the parts, PUT the bytes to storage from the server, and record it. */
+  finishUpload: publicProcedure
+    .input(z.object({ sessionId: z.uuid(), uploadId: z.uuid() }))
+    .mutation(async ({ input }) => {
+      const session = await q.getSlideSession(input.sessionId);
+      if (!session) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Phiên chiếu đã đóng." });
+      }
+      const upload = await q.getSlideUpload(session.id, input.uploadId);
+      if (!upload) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Lần tải ảnh này đã hết hạn." });
+      }
+      const chunks = await q.takeSlideUploadChunks(upload.id);
+      if (!chunks || chunks.length !== upload.partCount) {
+        throw new TRPCError({ code: "CONFLICT", message: "Ảnh chưa tải lên đủ, em thử lại nhé." });
+      }
+      const bytes = Buffer.concat(chunks.map((c) => Buffer.from(c, "base64")));
+      if (bytes.length === 0 || bytes.length > SLIDE_MAX_UPLOAD_BYTES) {
+        await q.deleteSlideUpload(upload.id);
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Ảnh quá lớn hoặc rỗng." });
+      }
+      const relKey = `${crypto.randomUUID()}-${sanitizeBasename(upload.name)}`;
+      let record;
+      try {
+        record = await putSlideObject(relKey, upload.contentType, bytes);
+      } catch (e) {
+        await q.deleteSlideUpload(upload.id);
+        if (e instanceof StorageError) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "Ảnh này không được hỗ trợ — hãy dùng ảnh PNG/JPEG/GIF/WebP.",
+          });
+        }
+        throw e;
+      }
+      const image = await q.addSlideImage({
+        sessionId: session.id,
+        key: record.key,
+        name: upload.name,
+        size: record.size,
+        contentType: record.contentType,
+      });
+      await q.touchSlideSession(session.id);
+      await q.deleteSlideUpload(upload.id);
+      return image;
+    }),
+
+  /** Take one photo off the screen. Host only. */
+  removeImage: publicProcedure
+    .input(
+      z.object({
+        sessionId: z.uuid(),
+        hostToken: z.string().min(1).max(200),
+        imageId: z.uuid(),
+      }),
+    )
+    .mutation(async ({ input }) => {
+      const session = await requireHost(input.sessionId, input.hostToken);
+      const image = await q.getSlideImage(session.id, input.imageId);
+      if (!image) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Ảnh này không còn trong phiên chiếu." });
+      }
+      await q.deleteSlideImage(session.id, input.imageId);
+      await deleteStoredQuietly(image.key);
+      return { ok: true };
+    }),
+
+  /**
+   * Close the session and erase everything it holds — every photo, every row.
+   * Host only, and irreversible: the code stops working immediately.
+   */
+  close: publicProcedure
+    .input(z.object({ sessionId: z.uuid(), hostToken: z.string().min(1).max(200) }))
+    .mutation(async ({ input }) => {
+      const session = await requireHost(input.sessionId, input.hostToken);
+      const images = await q.listSlideImages(session.id, SLIDE_MAX_IMAGES);
+      // Rows first (cascade removes the image rows), then the objects.
+      await q.deleteSlideSession(session.id);
+      for (const image of images) await deleteStoredQuietly(image.key);
+      return { ok: true, removed: images.length };
+    }),
+});
+
 export const appRouter = router({
   auth: authRouter,
   profile: profileRouter,
   contacts: contactsRouter,
   chat: chatRouter,
   files: filesRouter,
+  slideshow: slideshowRouter,
 });
 
 export type AppRouter = typeof appRouter;

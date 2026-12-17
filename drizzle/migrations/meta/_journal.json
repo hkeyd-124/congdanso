@@ -8,6 +8,20 @@
       "when": 1797358605116,
       "tag": "0000_warm_sage",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797522940159,
+      "tag": "0001_common_stingray",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797523580116,
+      "tag": "0002_absurd_ultimo",
+      "breakpoints": true
     }
   ]
 }

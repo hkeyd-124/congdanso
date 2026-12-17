@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, timestamp, index, uniqueIndex, bigint } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, timestamp, index, uniqueIndex, bigint, integer } from "drizzle-orm/pg-core";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // SYSTEM TABLE — managed by the scaffold. The Agent MUST NOT redefine or drop
@@ -163,4 +163,91 @@ export const contacts = pgTable(
     uniqueIndex("contacts_unique").on(t.userId, t.contactUserId),
     index("contacts_user_idx").on(t.userId),
   ],
+);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUSINESS TABLES — app "Trình chiếu ảnh" (instant photo slideshow).
+//
+// A classroom projector session. Two CAPABILITIES guard it, and neither is an
+// identity — the whole point is that a student or a guest can send a photo from
+// their phone without an account:
+//   • `code`      — 4 digits, shown on the projector. Lets a phone JOIN and send.
+//   • `hostToken` — a long random secret kept only in the operator's browser.
+//                   Required to delete an image or close the session.
+// So every procedure that touches these tables is a publicProcedure guarded by
+// one of the two, and no row here is owner-scoped.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** One projector session. Deleted (with its images) when the operator closes it. */
+export const slideSessions = pgTable(
+  "slide_sessions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** Exactly 4 digits. UNIQUE, so two live sessions can never share a code. */
+    code: text("code").notNull().unique(),
+    /** Operator capability. Never sent to an uploader. */
+    hostToken: text("host_token").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    /** Bumped on every upload; drives the sweep of abandoned sessions. */
+    lastActivityAt: timestamp("last_activity_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("slide_sessions_activity_idx").on(t.lastActivityAt)],
+);
+
+/** One photo sent to a session. `key` is a storage key, not a URL. */
+export const slideImages = pgTable(
+  "slide_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => slideSessions.id, { onDelete: "cascade" }),
+    /** Storage key, served at /app-storage/<key>. */
+    key: text("key").notNull().unique(),
+    name: text("name").notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    contentType: text("content_type"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("slide_images_session_idx").on(t.sessionId, t.createdAt)],
+);
+
+/**
+ * A photo being uploaded, before it is a `slide_images` row.
+ *
+ * The browser cannot PUT straight to object storage (the bucket answers no CORS
+ * preflight), so the bytes travel through the server in small tRPC parts and
+ * are assembled here. The row is removed as soon as the object has landed in
+ * storage and the `slide_images` row exists.
+ */
+export const slideUploads = pgTable(
+  "slide_uploads",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    sessionId: uuid("session_id")
+      .notNull()
+      .references(() => slideSessions.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    /** How many parts the client said it will send. */
+    partCount: integer("part_count").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("slide_uploads_session_idx").on(t.sessionId)],
+);
+
+/** One base64 part of an in-flight upload. `idx` runs 0..partCount-1 in order. */
+export const slideUploadChunks = pgTable(
+  "slide_upload_chunks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    uploadId: uuid("upload_id")
+      .notNull()
+      .references(() => slideUploads.id, { onDelete: "cascade" }),
+    idx: integer("idx").notNull(),
+    data: text("data").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("slide_upload_chunks_unique").on(t.uploadId, t.idx)],
 );

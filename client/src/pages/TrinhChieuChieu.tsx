@@ -1,0 +1,385 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "wouter";
+import { trpc } from "@/_core/trpc";
+import { computeGrid, loadHostSession, saveHostSession, clearHostSession, safeZipName } from "@/lib/slideshow";
+import { buildZip, fetchBytes } from "@/lib/zip";
+import { X, Download, Copy, Check, RefreshCw, Maximize2 } from "lucide-react";
+
+// ── Luồng Chiếu — the operator's screen ─────────────────────────────────────
+//
+// A white stage that holds photos and nothing else. Everything the operator
+// touches (the code, download-all, close) sits in a slim bar that stays out of
+// the way and hides itself while a session is running with images on screen.
+//
+// The session id and its hostToken live in this browser's localStorage — that
+// token is the only thing that may delete a photo or close the room.
+
+const POLL_MS = 1500;
+const CODE_FONT = "'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif";
+
+export default function TrinhChieuChieu() {
+  const [host, setHost] = useState(() => loadHostSession());
+  const [opening, setOpening] = useState(false);
+  const [openError, setOpenError] = useState<string | null>(null);
+
+  const openM = trpc.slideshow.open.useMutation();
+  const stateQ = trpc.slideshow.state.useQuery(
+    { sessionId: host?.sessionId ?? "00000000-0000-4000-8000-000000000000" },
+    {
+      enabled: !!host,
+      refetchInterval: POLL_MS,
+      retry: false,
+      // A closed session answers NOT_FOUND; stop asking until we open another.
+      retryOnMount: false,
+    },
+  );
+
+  const openSession = useCallback(async () => {
+    setOpening(true);
+    setOpenError(null);
+    try {
+      const res = await openM.mutateAsync();
+      const next = { sessionId: res.sessionId, hostToken: res.hostToken, code: res.code };
+      saveHostSession(next);
+      setHost(next);
+    } catch (e) {
+      setOpenError(e instanceof Error ? e.message : "Không mở được phòng chiếu.");
+    } finally {
+      setOpening(false);
+    }
+  }, [openM]);
+
+  // First visit with no saved room: make one. A saved room the server no longer
+  // knows (it was closed elsewhere, or swept after 12h idle) is dropped the same way.
+  const bootstrapped = useRef(false);
+  useEffect(() => {
+    if (bootstrapped.current) return;
+    bootstrapped.current = true;
+    if (!host) void openSession();
+  }, [host, openSession]);
+
+  const sessionGone = !!stateQ.error;
+  useEffect(() => {
+    if (sessionGone && host) {
+      clearHostSession();
+      setHost(null);
+      void openSession();
+    }
+  }, [sessionGone, host, openSession]);
+
+  const images = stateQ.data?.images ?? [];
+  const code = stateQ.data?.code ?? host?.code ?? "····";
+
+  // ── Layout: as many columns as make every photo as large as possible ──────
+  const stageRef = useRef<HTMLDivElement>(null);
+  const [stage, setStage] = useState({ w: 1280, h: 720 });
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => setStage({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const grid = useMemo(() => computeGrid(images.length || 1, stage.w || 1, stage.h || 1), [images.length, stage.w, stage.h]);
+
+  // ── Operator actions ──────────────────────────────────────────────────────
+  const utils = trpc.useUtils();
+  const removeM = trpc.slideshow.removeImage.useMutation();
+  const closeM = trpc.slideshow.close.useMutation();
+
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [chromeVisible, setChromeVisible] = useState(true);
+  const hideTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // With photos on screen the bar steps out of the way; touching the screen
+  // brings it back for a few seconds. Hovering it keeps it there.
+  useEffect(() => {
+    if (images.length === 0) {
+      setChromeVisible(true);
+      return;
+    }
+    const wake = () => {
+      setChromeVisible(true);
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      hideTimer.current = window.setTimeout(() => setChromeVisible(false), 4000);
+    };
+    wake();
+    window.addEventListener("pointermove", wake);
+    window.addEventListener("pointerdown", wake);
+    return () => {
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("pointerdown", wake);
+      if (hideTimer.current) window.clearTimeout(hideTimer.current);
+    };
+  }, [images.length]);
+
+  async function onRemove(imageId: string, name: string) {
+    if (!host) return;
+    setBusyId(imageId);
+    try {
+      await removeM.mutateAsync({ sessionId: host.sessionId, hostToken: host.hostToken, imageId });
+      await utils.slideshow.state.invalidate({ sessionId: host.sessionId });
+      setToast(`Đã xoá ảnh "${name}".`);
+    } catch (e) {
+      setToast(e instanceof Error ? e.message : "Không xoá được ảnh.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function onClose() {
+    if (!host) return;
+    setConfirmClose(false);
+    try {
+      await closeM.mutateAsync({ sessionId: host.sessionId, hostToken: host.hostToken });
+    } catch {
+      // Even if the server no longer knows the room, this browser is done with it.
+    }
+    clearHostSession();
+    setHost(null);
+    setToast("Đã đóng phòng chiếu và xoá hết ảnh.");
+    void openSession();
+  }
+
+  async function onDownloadAll() {
+    if (images.length === 0) return;
+    setDownloading(true);
+    try {
+      const entries = [];
+      for (let i = 0; i < images.length; i++) {
+        const img = images[i];
+        try {
+          const bytes = await fetchBytes(`/app-storage/${img.key}`);
+          entries.push({ name: safeZipName(i, img.name, null), data: bytes });
+        } catch {
+          // One missing object must not sink the whole download.
+        }
+      }
+      if (entries.length === 0) {
+        setToast("Không tải được ảnh nào.");
+        return;
+      }
+      const blob = buildZip(entries);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `trinh-chieu-${code}-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
+  async function onCopyCode() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setToast("Không sao chép được mã.");
+    }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  if (!host || opening) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-white">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-slate-200 border-t-slate-700" />
+          <p className="text-base text-slate-500">Đang mở phòng chiếu…</p>
+          {openError && <p className="mt-3 max-w-xs text-sm text-red-500">{openError}</p>}
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="relative h-screen w-screen overflow-hidden bg-white text-slate-900">
+      {/* The stage — white, and nothing on it but the photos. */}
+      <div ref={stageRef} className="absolute inset-0 flex items-center justify-center bg-white">
+        {images.length === 0 ? (
+          images.length === 0 && !stateQ.isLoading ? (
+            <div className="flex flex-col items-center gap-4 px-6 text-center">
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-400">Mã vào phòng</p>
+              <p
+                data-testid="host-code"
+                className="text-[clamp(4rem,15vw,10rem)] font-bold leading-none tracking-[0.18em] text-slate-900"
+                style={{ fontFamily: CODE_FONT }}
+              >
+                {code}
+              </p>
+              <p className="max-w-md text-base text-slate-500">
+                Cả lớp nhập mã này ở Luồng Nạp để gửi ảnh lên. Ảnh gửi tới sẽ hiện ngay tại đây.
+              </p>
+            </div>
+          ) : (
+            <p className="text-base text-slate-400">Đang tải phòng chiếu…</p>
+          )
+        ) : (
+          <div
+            className="grid h-full w-full place-items-center gap-2 p-2"
+            style={{
+              gridTemplateColumns: `repeat(${grid.cols}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))`,
+            }}
+            data-testid="host-grid"
+            data-cols={grid.cols}
+            data-rows={grid.rows}
+          >
+            {images.map((img) => (
+              <figure
+                key={img.id}
+                className="group relative m-0 flex h-full min-h-0 w-full min-w-0 items-center justify-center"
+                data-testid="host-image"
+              >
+                <img
+                  src={`/app-storage/${img.key}`}
+                  alt={img.name}
+                  className="max-h-full max-w-full object-contain"
+                  draggable={false}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemove(img.id, img.name)}
+                  disabled={busyId === img.id}
+                  aria-label={`Xoá ảnh ${img.name}`}
+                  title="Xoá ảnh"
+                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/70 text-white opacity-0 transition-opacity hover:bg-red-500 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
+                  data-testid="host-image-remove"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </figure>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Operator bar — floats top-right, steps aside while photos are on screen. */}
+      <div
+        className={`pointer-events-none absolute right-0 top-0 z-20 flex w-full items-start justify-end p-3 transition-opacity duration-300 ${
+          chromeVisible ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <div
+          className={`pointer-events-auto flex items-center gap-2 rounded-2xl border border-slate-200 bg-white/90 px-2 py-1.5 shadow-lg backdrop-blur ${
+            chromeVisible ? "" : "pointer-events-none"
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onCopyCode}
+            className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            title="Sao chép mã"
+            data-testid="host-copy-code"
+          >
+            <span className="text-xs font-medium uppercase tracking-wider text-slate-400">Mã</span>
+            <span className="font-bold tracking-[0.15em]" style={{ fontFamily: CODE_FONT }}>
+              {code}
+            </span>
+            {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4 text-slate-400" />}
+          </button>
+
+          <span className="h-6 w-px bg-slate-200" />
+
+          <button
+            type="button"
+            onClick={onDownloadAll}
+            disabled={images.length === 0 || downloading}
+            className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+            title="Tải tất cả ảnh (zip)"
+            data-testid="host-download-all"
+          >
+            {downloading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span className="hidden sm:inline">Tải tất cả ({images.length})</span>
+          </button>
+
+          <Link to="/trinh-chieu-anh">
+            <a
+              className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+              title="Toàn màn hình"
+              data-testid="host-fullscreen"
+            >
+              <Maximize2 className="h-4 w-4" />
+            </a>
+          </Link>
+
+          <span className="h-6 w-px bg-slate-200" />
+
+          <button
+            type="button"
+            onClick={() => setConfirmClose(true)}
+            aria-label="Đóng phòng chiếu"
+            title="Đóng phòng chiếu"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-red-50 hover:text-red-600"
+            data-testid="host-close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Toast */}
+      {toast && (
+        <div className="pointer-events-none absolute bottom-5 left-1/2 z-30 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-lg">
+          {toast}
+        </div>
+      )}
+
+      {/* Close confirmation */}
+      {confirmClose && (
+        <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="close-title"
+            className="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl"
+            data-testid="close-dialog"
+          >
+            <h2 id="close-title" className="font-display text-xl font-bold text-slate-900">
+              Đóng phòng chiếu?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              Toàn bộ ảnh đã gửi và lịch sử của phòng này sẽ bị xoá vĩnh viễn. Mã{" "}
+              <strong className="text-slate-800">{code}</strong> sẽ hết hiệu lực ngay.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmClose(false)}
+                className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100"
+                data-testid="close-cancel"
+              >
+                Huỷ
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600"
+                data-testid="close-confirm"
+              >
+                Đóng và xoá hết
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

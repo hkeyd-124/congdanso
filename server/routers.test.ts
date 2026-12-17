@@ -18,9 +18,12 @@ vi.mock("./_core/auth", () => {
 
 vi.mock("./_core/storage", () => ({
   storageCommit: vi.fn(),
+  storageDeleteAnonymous: vi.fn(),
   storageDeleteOwned: vi.fn(),
   storageListByOwner: vi.fn(),
   storagePutUrl: vi.fn(),
+  storageUploadToken: vi.fn(() => "token-1"),
+  verifyStorageUploadToken: vi.fn(() => true),
   StorageError: class StorageError extends Error {
     code: string;
     constructor(message: string, code: string) {
@@ -55,6 +58,17 @@ vi.mock("./db", () => ({
   searchProfiles: vi.fn(),
   listAllProfiles: vi.fn(),
   needsOnboarding: vi.fn(),
+  createSlideSession: vi.fn(),
+  getSlideSession: vi.fn(),
+  getSlideSessionByCode: vi.fn(),
+  listSlideImages: vi.fn(),
+  addSlideImage: vi.fn(),
+  getSlideImage: vi.fn(),
+  deleteSlideImage: vi.fn(),
+  touchSlideSession: vi.fn(),
+  deleteSlideSession: vi.fn(),
+  listStaleSlideSessions: vi.fn(),
+  SessionCodeExhaustedError: class SessionCodeExhaustedError extends Error {},
   UsernameTakenError: class UsernameTakenError extends Error {},
   PublicIdExhaustedError: class PublicIdExhaustedError extends Error {},
 }));

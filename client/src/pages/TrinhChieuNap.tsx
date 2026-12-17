@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
+import { trpc } from "@/_core/trpc";
+import {
+  ALLOWED_IMAGE_TYPES,
+  clearGuestSession,
+  formatClock,
+  loadGuestSession,
+  loadHistory,
+  pushHistory,
+  saveGuestSession,
+  type GuestSession,
+  type UploadEntry,
+} from "@/lib/slideshow";
+import { LogIn, Plus, Camera } from "lucide-react";
+
+// ── Luồng Nạp — the uploader's page (a student on a phone) ──────────────────
+//
+// Deliberately almost empty: one big plus in the middle, and one line telling
+// the student what they have sent. Joining takes a 4-digit code, which is the
+// only thing that connects this page to the operator's screen.
+
+const POLL_MS = 2500;
+
+export default function TrinhChieuNap() {
+  const [guest, setGuest] = useState<GuestSession | null>(() => loadGuestSession());
+  const [history, setHistory] = useState<UploadEntry[]>(() => loadHistory());
+  const [codeInput, setCodeInput] = useState("");
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+
+  const joinM = trpc.slideshow.join.useMutation();
+  const beginM = trpc.slideshow.beginUpload.useMutation();
+  const chunkM = trpc.slideshow.uploadChunk.useMutation();
+  const finishM = trpc.slideshow.finishUpload.useMutation();
+  const utils = trpc.useUtils();
+
+  // While joined, poll the session so a closed room is noticed right away.
+  const stateQ = trpc.slideshow.state.useQuery(
+    { sessionId: guest?.sessionId ?? "00000000-0000-4000-8000-000000000000" },
+    { enabled: !!guest, refetchInterval: POLL_MS, retry: false, retryOnMount: false },
+  );
+
+  useEffect(() => {
+    if (guest && stateQ.error) {
+      // The operator closed the room: the code no longer works.
+      clearGuestSession();
+      setGuest(null);
+      setJoinError("Phòng chiếu đã đóng. Hãy nhập mã mới nếu thầy/cô mở phòng khác.");
+    }
+  }, [guest, stateQ.error]);
+
+  async function onJoin(e: React.FormEvent) {
+    e.preventDefault();
+    const code = codeInput.trim();
+    if (!/^\d{4}$/.test(code)) {
+      setJoinError("Mã vào phòng gồm đúng 4 chữ số.");
+      return;
+    }
+    setJoinError(null);
+    setBusy(true);
+    try {
+      const res = await joinM.mutateAsync({ code });
+      const next = { sessionId: res.sessionId, code: res.code };
+      saveGuestSession(next);
+      setGuest(next);
+      setCodeInput("");
+    } catch (err) {
+      setJoinError(err instanceof Error ? err.message : "Không vào được phòng chiếu.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleFiles(files: FileList | File[]) {
+    if (!guest) return;
+    setUploadError(null);
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    setBusy(true);
+    let ok = 0;
+    let lastError: string | null = null;
+    for (const file of list) {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        lastError = "Chỉ gửi được ảnh PNG, JPEG, GIF, WebP hoặc AVIF.";
+        continue;
+      }
+      try {
+        // The bucket refuses browser PUTs (no CORS), so the file goes through
+        // the server: begin → parts → finish.
+        const CHUNK = 600 * 1024;
+        const partCount = Math.max(1, Math.ceil(file.size / CHUNK));
+        const { uploadId } = await beginM.mutateAsync({
+          sessionId: guest.sessionId,
+          name: file.name || "anh.png",
+          contentType: file.type,
+          size: file.size,
+          partCount,
+        });
+        for (let i = 0; i < partCount; i++) {
+          const slice = file.slice(i * CHUNK, (i + 1) * CHUNK);
+          const buf = new Uint8Array(await slice.arrayBuffer());
+          let bin = "";
+          for (let j = 0; j < buf.length; j += 0x8000) {
+            bin += String.fromCharCode(...buf.subarray(j, j + 0x8000));
+          }
+          await chunkM.mutateAsync({
+            sessionId: guest.sessionId,
+            uploadId,
+            idx: i,
+            data: btoa(bin),
+          });
+        }
+        await finishM.mutateAsync({ sessionId: guest.sessionId, uploadId });
+        ok++;
+        setHistory(pushHistory({ name: file.name || "anh", at: Date.now(), code: guest.code }));
+      } catch (err) {
+        lastError = err instanceof Error ? err.message : "Ảnh chưa tải lên được, em thử lại nhé.";
+      }
+    }
+    if (ok > 0) {
+      await utils.slideshow.state.invalidate({ sessionId: guest.sessionId });
+      if (lastError) setUploadError(lastError);
+    } else if (lastError) {
+      setUploadError(lastError);
+    }
+    setBusy(false);
+  }
+
+  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    if (e.target.files) void handleFiles(e.target.files);
+    e.target.value = "";
+  }
+
+  function onLeave() {
+    clearGuestSession();
+    setGuest(null);
+    setUploadError(null);
+  }
+
+  // ── Not joined yet: the code form ─────────────────────────────────────────
+  if (!guest) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-white px-5">
+        <div className="w-full max-w-sm">
+          <Link to="/trinh-chieu-anh">
+            <a className="absolute left-5 top-5 rounded-full px-3 py-1.5 text-sm font-semibold text-slate-500 hover:bg-slate-100">
+              ← Quay lại
+            </a>
+          </Link>
+          <h1
+            className="text-center text-3xl font-bold tracking-tight text-slate-900"
+            style={{ fontFamily: "'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif" }}
+          >
+            Gửi ảnh lên màn hình
+          </h1>
+          <p className="mt-2 text-center text-sm text-slate-500">
+            Nhập mã 4 số đang hiện trên màn hình lớn.
+          </p>
+          <form onSubmit={onJoin} className="mt-6 space-y-3">
+            <input
+              value={codeInput}
+              onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoFocus
+              placeholder="0000"
+              aria-label="Mã vào phòng"
+              data-testid="guest-code-input"
+              className="h-16 w-full rounded-2xl border-2 border-slate-200 bg-white text-center text-4xl font-bold tracking-[0.4em] text-slate-900 outline-none focus:border-slate-900"
+              style={{ fontFamily: "'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif" }}
+            />
+            {joinError && (
+              <p className="text-center text-sm text-red-500" data-testid="guest-join-error">
+                {joinError}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={busy || codeInput.length !== 4}
+              data-testid="guest-join-submit"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+            >
+              <LogIn className="h-5 w-5" />
+              Vào phòng
+            </button>
+          </form>
+        </div>
+      </main>
+    );
+  }
+
+  // ── Joined: one plus in the middle, one line of history ───────────────────
+  return (
+    <main className="relative flex min-h-screen flex-col bg-white">
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+        multiple
+        className="hidden"
+        data-testid="guest-file-input"
+        onChange={onPick}
+      />
+
+      <header className="flex items-center justify-between px-4 py-3">
+        <button
+          type="button"
+          onClick={onLeave}
+          className="rounded-full px-3 py-1.5 text-sm font-semibold text-slate-500 hover:bg-slate-100"
+          data-testid="guest-leave"
+        >
+          ← Đổi mã
+        </button>
+        <span
+          className="rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold text-slate-600"
+          data-testid="guest-room-code"
+        >
+          Phòng <span className="tracking-[0.15em]">{guest.code}</span>
+        </span>
+      </header>
+
+      <div className="flex flex-1 items-center justify-center px-6">
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={busy}
+          aria-label="Chọn ảnh để gửi"
+          data-testid="guest-plus"
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            if (e.dataTransfer.files) void handleFiles(e.dataTransfer.files);
+          }}
+          className={`flex h-56 w-56 items-center justify-center rounded-[3rem] border-2 border-dashed transition-colors ${
+            dragging ? "border-slate-900 bg-slate-50" : "border-slate-300 hover:border-slate-500 hover:bg-slate-50"
+          } disabled:opacity-50 sm:h-64 sm:w-64`}
+        >
+          {busy ? (
+            <div className="h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-slate-800" />
+          ) : (
+            <Plus className="h-28 w-28 text-slate-400" strokeWidth={1.5} data-testid="guest-plus-icon" />
+          )}
+        </button>
+      </div>
+
+      {uploadError && (
+        <p className="px-6 text-center text-sm text-red-500" data-testid="guest-upload-error">
+          {uploadError}
+        </p>
+      )}
+
+      <footer className="px-6 pb-8 pt-4 text-center">
+        {history.length === 0 ? (
+          <p className="text-sm text-slate-400">Bấm dấu cộng để chọn ảnh gửi lên màn hình.</p>
+        ) : (
+          <p className="text-sm text-slate-500" data-testid="guest-history">
+            <Camera className="mr-1.5 inline h-4 w-4" />
+            Lần gần nhất: {history[0].name} · {formatClock(history[0].at)}
+            {history.length > 1 ? ` · đã gửi ${history.length} ảnh` : ""}
+          </p>
+        )}
+      </footer>
+    </main>
+  );
+}

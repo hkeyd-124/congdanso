@@ -2,10 +2,20 @@
 // All chat queries live here so the procedures in routers.ts stay thin. Every
 // function that touches a student's own rows takes their `userId` and filters by
 // it — the WHERE clause is the permission check, not the router.
-import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { db } from "./_core/db";
 import { isUniqueViolation } from "./_core/db-errors";
-import { contacts, conversationMembers, conversations, messages, profiles } from "../drizzle/schema";
+import {
+  contacts,
+  conversationMembers,
+  conversations,
+  messages,
+  profiles,
+  slideImages,
+  slideSessions,
+  slideUploadChunks,
+  slideUploads,
+} from "../drizzle/schema";
 
 /** A student's public card — never carries an email or a password hash. */
 export type PublicProfile = {
@@ -550,4 +560,257 @@ export async function needsOnboarding(userId: string): Promise<boolean> {
     .where(and(eq(profiles.userId, userId), isNull(profiles.avatarKey)))
     .limit(1);
   return !row;
+}
+
+// ── Slideshow (Trình chiếu ảnh) ──────────────────────────────────────────────
+//
+// No identity anywhere: a session is guarded by its 4-digit `code` (to join and
+// send) and by `hostToken` (to delete an image or close the session). The
+// queries below therefore take those capabilities as arguments instead of a
+// userId, and the WHERE clause is still the permission check.
+
+/** A photo sent to a session. Never carries the storage key's owner. */
+export type SlideImage = {
+  id: string;
+  key: string;
+  name: string;
+  size: number;
+  createdAt: Date;
+};
+
+export type SlideSession = {
+  id: string;
+  code: string;
+  hostToken: string;
+  createdAt: Date;
+  lastActivityAt: Date;
+};
+
+/** Raised when every 4-digit code is taken (practically unreachable). */
+export class SessionCodeExhaustedError extends Error {}
+
+const slideImageColumns = {
+  id: slideImages.id,
+  key: slideImages.key,
+  name: slideImages.name,
+  size: slideImages.size,
+  createdAt: slideImages.createdAt,
+};
+
+/**
+ * Open a session with a fresh 4-digit code.
+ *
+ * The code is drawn at random and the UNIQUE index on `code` is what enforces
+ * uniqueness: a collision makes the INSERT fail and we draw again. That is a
+ * bounded retry rather than a read-then-write, so two operators opening a
+ * session in the same instant cannot end up sharing a code — the database
+ * decides, not a check we did a moment earlier.
+ */
+export async function createSlideSession(): Promise<SlideSession> {
+  // Two UUIDs of entropy: this token is the ONLY thing that can delete an image
+  // or close the session, and it never leaves the operator's browser.
+  const hostToken = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const code = String(1000 + Math.floor(Math.random() * 9000));
+    try {
+      const [row] = await db.insert(slideSessions).values({ code, hostToken }).returning();
+      return row;
+    } catch (e) {
+      if (!isUniqueViolation(e)) throw e;
+    }
+  }
+  throw new SessionCodeExhaustedError("Hết mã trống, thầy/cô thử lại giúp em nhé.");
+}
+
+/** Look a session up by the code shown on the projector. */
+export async function getSlideSessionByCode(code: string): Promise<SlideSession | null> {
+  const [row] = await db.select().from(slideSessions).where(eq(slideSessions.code, code)).limit(1);
+  return row ?? null;
+}
+
+/** Look a session up by id. */
+export async function getSlideSession(id: string): Promise<SlideSession | null> {
+  const [row] = await db.select().from(slideSessions).where(eq(slideSessions.id, id)).limit(1);
+  return row ?? null;
+}
+
+/** Every photo in a session, oldest first — the order they were sent in. */
+export async function listSlideImages(sessionId: string, limit = 200): Promise<SlideImage[]> {
+  return db
+    .select(slideImageColumns)
+    .from(slideImages)
+    .where(eq(slideImages.sessionId, sessionId))
+    .orderBy(asc(slideImages.createdAt))
+    .limit(Math.max(1, Math.min(limit, 200)));
+}
+
+/** Record a photo that has already landed in object storage. */
+export async function addSlideImage(input: {
+  sessionId: string;
+  key: string;
+  name: string;
+  size: number;
+  contentType: string | null;
+}): Promise<SlideImage> {
+  const [row] = await db
+    .insert(slideImages)
+    .values({
+      sessionId: input.sessionId,
+      key: input.key,
+      name: input.name,
+      size: input.size,
+      contentType: input.contentType,
+    })
+    .returning(slideImageColumns);
+  return row;
+}
+
+/** One photo, but only when it really belongs to `sessionId`. */
+export async function getSlideImage(sessionId: string, imageId: string): Promise<SlideImage | null> {
+  const [row] = await db
+    .select(slideImageColumns)
+    .from(slideImages)
+    .where(and(eq(slideImages.id, imageId), eq(slideImages.sessionId, sessionId)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Remove one photo row. Returns false when it was not in that session. */
+export async function deleteSlideImage(sessionId: string, imageId: string): Promise<boolean> {
+  const removed = await db
+    .delete(slideImages)
+    .where(and(eq(slideImages.id, imageId), eq(slideImages.sessionId, sessionId)))
+    .returning({ id: slideImages.id });
+  return removed.length > 0;
+}
+
+/** Mark a session as still in use, so the sweep leaves it alone. */
+export async function touchSlideSession(sessionId: string): Promise<void> {
+  await db.update(slideSessions).set({ lastActivityAt: new Date() }).where(eq(slideSessions.id, sessionId));
+}
+
+/** Delete a session. Its photos go with it (ON DELETE CASCADE). */
+export async function deleteSlideSession(sessionId: string): Promise<boolean> {
+  const removed = await db
+    .delete(slideSessions)
+    .where(eq(slideSessions.id, sessionId))
+    .returning({ id: slideSessions.id });
+  return removed.length > 0;
+}
+
+/**
+ * Sessions nobody has touched for `olderThanHours`, with their photo keys.
+ *
+ * A projector session is meant to be closed by hand, but a browser tab that is
+ * simply shut leaves the row behind forever — and its photos with it. The
+ * router sweeps these on every new session so the table cannot grow without
+ * bound, and deletes the storage objects before the rows.
+ */
+export async function listStaleSlideSessions(
+  olderThanHours = 12,
+): Promise<{ id: string; keys: string[] }[]> {
+  const cutoff = new Date(Date.now() - olderThanHours * 60 * 60 * 1000);
+  const stale = await db
+    .select({ id: slideSessions.id })
+    .from(slideSessions)
+    .where(lt(slideSessions.lastActivityAt, cutoff))
+    .limit(50);
+  if (stale.length === 0) return [];
+  const ids = stale.map((s) => s.id);
+  const rows = await db
+    .select({ sessionId: slideImages.sessionId, key: slideImages.key })
+    .from(slideImages)
+    .where(inArray(slideImages.sessionId, ids));
+  return stale.map((s) => ({
+    id: s.id,
+    keys: rows.filter((r) => r.sessionId === s.id).map((r) => r.key),
+  }));
+}
+
+// ── In-flight uploads (the browser cannot PUT to the bucket itself) ───────────
+
+export type SlideUpload = {
+  id: string;
+  sessionId: string;
+  name: string;
+  contentType: string;
+  size: number;
+  partCount: number;
+};
+
+/** Start an upload. The bytes arrive in parts, each a small tRPC call. */
+export async function createSlideUpload(input: {
+  sessionId: string;
+  name: string;
+  contentType: string;
+  size: number;
+  partCount: number;
+}): Promise<SlideUpload> {
+  const [row] = await db
+    .insert(slideUploads)
+    .values({
+      sessionId: input.sessionId,
+      name: input.name,
+      contentType: input.contentType,
+      size: input.size,
+      partCount: input.partCount,
+    })
+    .returning({
+      id: slideUploads.id,
+      sessionId: slideUploads.sessionId,
+      name: slideUploads.name,
+      contentType: slideUploads.contentType,
+      size: slideUploads.size,
+      partCount: slideUploads.partCount,
+    });
+  return row;
+}
+
+/** One upload, only when it belongs to `sessionId`. */
+export async function getSlideUpload(sessionId: string, uploadId: string): Promise<SlideUpload | null> {
+  const [row] = await db
+    .select({
+      id: slideUploads.id,
+      sessionId: slideUploads.sessionId,
+      name: slideUploads.name,
+      contentType: slideUploads.contentType,
+      size: slideUploads.size,
+      partCount: slideUploads.partCount,
+    })
+    .from(slideUploads)
+    .where(and(eq(slideUploads.id, uploadId), eq(slideUploads.sessionId, sessionId)))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Store one base64 part. Re-sending the same index just replaces it. */
+export async function putSlideUploadChunk(uploadId: string, idx: number, data: string): Promise<void> {
+  await db
+    .insert(slideUploadChunks)
+    .values({ uploadId, idx, data })
+    .onConflictDoUpdate({ target: [slideUploadChunks.uploadId, slideUploadChunks.idx], set: { data } });
+}
+
+/**
+ * Hand the parts over, read out in full and in order, then delete them.
+ *
+ * Returns null when the parts are not all there yet — the caller maps that to
+ * a "try again" message rather than assembling a half file.
+ */
+export async function takeSlideUploadChunks(uploadId: string): Promise<string[] | null> {
+  const rows = await db
+    .select({ idx: slideUploadChunks.idx, data: slideUploadChunks.data })
+    .from(slideUploadChunks)
+    .where(eq(slideUploadChunks.uploadId, uploadId))
+    .orderBy(asc(slideUploadChunks.idx));
+  if (rows.length === 0) return null;
+  const ordered = rows.map((r) => r.data);
+  if (ordered.some((d) => d.length === 0)) return null;
+  await db.delete(slideUploadChunks).where(eq(slideUploadChunks.uploadId, uploadId));
+  return ordered;
+}
+
+/** Drop an in-flight upload and any parts it accumulated. */
+export async function deleteSlideUpload(uploadId: string): Promise<void> {
+  await db.delete(slideUploads).where(eq(slideUploads.id, uploadId));
 }

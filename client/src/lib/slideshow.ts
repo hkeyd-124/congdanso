@@ -52,51 +52,32 @@ function isHostSession(s: unknown): s is HostSession {
 }
 
 /**
- * Every room this browser operates, most recently opened first.
+ * The one room this browser operates.
  *
- * One device can run several rooms at once (several classes, several
- * projectors), each with its own 4-digit code and its own hostToken. The old
- * single-room key is read once so a room opened before this change is kept.
+ * Each person who opens the link gets their own room, with its own 4-digit
+ * code and its own hostToken, kept only in their own browser. Two people
+ * opening the same link never share a room and never see each other's code.
+ * The old multi-room list is read once so a room opened before this change is
+ * kept.
  */
-export function loadHostSessions(): HostSession[] {
+export function loadHostSession(): HostSession | null {
+  const single = readJson<HostSession>(HOST_KEY);
+  if (isHostSession(single)) return single;
   const list = readJson<HostSession[]>(HOSTS_KEY);
-  const out: HostSession[] = Array.isArray(list) ? list.filter(isHostSession) : [];
-  const legacy = readJson<HostSession>(HOST_KEY);
-  if (isHostSession(legacy) && !out.some((h) => h.sessionId === legacy.sessionId)) {
-    out.push(legacy);
-  }
-  return out;
+  const first = Array.isArray(list) ? list.find(isHostSession) : undefined;
+  return first ?? null;
 }
 
-/** The room to show by default: the one named in the URL, else the newest. */
-export function loadHostSession(sessionId?: string | null): HostSession | null {
-  const all = loadHostSessions();
-  if (sessionId) {
-    const hit = all.find((h) => h.sessionId === sessionId);
-    if (hit) return hit;
-  }
-  return all[0] ?? null;
-}
-
-/** Add or refresh a room; it becomes the most recent one. */
+/** Remember this browser's room. */
 export function saveHostSession(s: HostSession): void {
-  const next = [
-    { ...s, openedAt: s.openedAt ?? Date.now() },
-    ...loadHostSessions().filter((h) => h.sessionId !== s.sessionId),
-  ];
-  writeJson(HOSTS_KEY, next);
-  writeJson(HOST_KEY, null);
+  writeJson(HOST_KEY, { ...s, openedAt: s.openedAt ?? Date.now() });
+  writeJson(HOSTS_KEY, null);
 }
 
-/** Forget one room (or every room when no id is given). */
-export function clearHostSession(sessionId?: string): void {
-  if (!sessionId) {
-    writeJson(HOSTS_KEY, null);
-    writeJson(HOST_KEY, null);
-    return;
-  }
-  writeJson(HOSTS_KEY, loadHostSessions().filter((h) => h.sessionId !== sessionId));
+/** Forget this browser's room. */
+export function clearHostSession(): void {
   writeJson(HOST_KEY, null);
+  writeJson(HOSTS_KEY, null);
 }
 
 export function loadGuestSession(): GuestSession | null {

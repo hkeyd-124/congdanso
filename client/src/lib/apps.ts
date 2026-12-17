@@ -40,7 +40,7 @@ export const APPS: AppEntry[] = [
   {
     slug: "trinh-chieu-anh",
     title: "Trình chiếu ảnh",
-    subtitle: "Cả lớp gửi ảnh lên màn hình lớn trong vài giây",
+    subtitle: "Chia sẻ hình ảnh với mọi người một cách đơn giản",
     route: "/trinh-chieu-anh",
     emoji: "📽️",
     color: "#3B6FE0",

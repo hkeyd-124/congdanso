@@ -20,7 +20,8 @@ export default function TrinhChieuAnh() {
             Trình chiếu ảnh
           </p>
           <h1 className="font-display text-3xl font-extrabold leading-tight text-foreground sm:text-4xl">
-            Cả lớp gửi ảnh lên một màn hình chung, trong vài giây.
+            Chia sẻ hình ảnh với mọi người 
+một cách đơn giản
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-base text-muted-foreground">
             Một bên mở phòng chiếu và đọc mã 4 số. Cả lớp nhập mã đó để gửi ảnh lên màn hình lớn.

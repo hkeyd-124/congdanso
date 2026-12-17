@@ -90,3 +90,20 @@
     font-family: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif;
   }
 }
+
+/* Giao diện Nhắn tin không tự phóng to trên điện thoại:
+   khoá trang theo bề rộng màn hình để không sinh thanh cuộn ngang,
+   và không để trình duyệt tự phóng cỡ chữ. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+.app-shell {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
+}

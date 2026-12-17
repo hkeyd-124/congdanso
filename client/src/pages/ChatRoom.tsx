@@ -408,7 +408,7 @@ export default function ChatRoom() {
           onChange={(e) => setText(e.target.value)}
           placeholder="Nhập tin nhắn..."
           maxLength={5000}
-          className="rounded-full"
+          className="rounded-full text-base"
         />
         <Button type="submit" className="rounded-full" disabled={send.isPending || !text.trim()}>
           Gửi

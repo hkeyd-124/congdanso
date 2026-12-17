@@ -28,7 +28,7 @@ export function ChatShell({
   } as CSSProperties;
 
   return (
-    <div className={`flex h-full flex-col ${className}`} style={style}>
+    <div className={`app-shell flex h-full flex-col ${className}`} style={style}>
       {children}
     </div>
   );

@@ -201,7 +201,7 @@ export default function ChatHome() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Tìm bằng ID (5 số) hoặc tên..."
                 inputMode="text"
-                className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--chat-ink-soft)]"
+                className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-[var(--chat-ink-soft)]"
               />
               {query && (
                 <button
@@ -490,7 +490,7 @@ export default function ChatHome() {
               onChange={(e) => setGroupName(e.target.value)}
               placeholder="vd: Nhóm học Toán"
               maxLength={60}
-              className="mb-4 w-full rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] px-4 py-2.5 text-sm outline-none"
+              className="mb-4 w-full rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] px-4 py-2.5 text-base outline-none"
             />
 
             <p className="mb-2 text-sm font-semibold">Chọn nhanh từ bạn bè</p>
@@ -530,7 +530,7 @@ export default function ChatHome() {
               value={groupSearch}
               onChange={(e) => setGroupSearch(e.target.value)}
               placeholder="Tìm bằng ID hoặc tên..."
-              className="mb-2 w-full rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] px-4 py-2.5 text-sm outline-none"
+              className="mb-2 w-full rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] px-4 py-2.5 text-base outline-none"
             />
             <div className="mb-4 max-h-40 space-y-2 overflow-y-auto">
               {groupSearchQ.data?.map((p) => {

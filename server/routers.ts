@@ -40,7 +40,7 @@ const authRouter = router({
           .min(3)
           .max(20)
           .regex(USERNAME_PATTERN, "Tên đăng nhập chỉ gồm chữ, số, dấu chấm, gạch dưới, gạch ngang (3–20 ký tự)."),
-        password: z.string().min(8).max(100),
+        password: z.string().min(6).max(100),
         name: z.string().min(1).max(40).optional(),
       }),
     )

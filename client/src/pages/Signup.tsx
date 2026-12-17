@@ -46,7 +46,7 @@ export default function Signup() {
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="vd: banteo"
+                placeholder="vd: HuyenMy1611"
                 autoComplete="username"
                 minLength={3}
                 maxLength={20}
@@ -60,7 +60,7 @@ export default function Signup() {
                 id="displayName"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="vd: Bạn Tèo"
+                placeholder="vd: Huyền My"
                 maxLength={40}
               />
             </div>
@@ -72,10 +72,10 @@ export default function Signup() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
-                minLength={8}
+                minLength={6}
                 required
               />
-              <p className="text-xs text-muted-foreground">Ít nhất 8 ký tự.</p>
+              <p className="text-xs text-muted-foreground">Ít nhất 6 ký tự.</p>
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full rounded-full" disabled={busy}>

@@ -30,12 +30,17 @@ export default function TrinhChieuChieu() {
   const [host, setHost] = useState(() => loadHostSession());
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
+  // True from the moment the operator confirms closing until we have left the
+  // page. Without it, clearing the room makes the effects below think this
+  // browser has no room yet and open a fresh one before the navigation lands.
+  const [closing, setClosing] = useState(false);
+  const closingRef = useRef(false);
 
   const openM = trpc.slideshow.open.useMutation();
   const stateQ = trpc.slideshow.state.useQuery(
     { sessionId: host?.sessionId ?? "00000000-0000-4000-8000-000000000000" },
     {
-      enabled: !!host,
+      enabled: !!host && !closing,
       refetchInterval: POLL_MS,
       retry: false,
       // A closed session answers NOT_FOUND; stop asking until we open another.
@@ -65,17 +70,18 @@ export default function TrinhChieuChieu() {
   useEffect(() => {
     if (bootstrapped.current) return;
     bootstrapped.current = true;
-    if (!host) void openSession();
+    if (!host && !closingRef.current) void openSession();
   }, [host, openSession]);
 
   const sessionGone = !!stateQ.error;
   useEffect(() => {
+    if (closingRef.current || closing) return;
     if (sessionGone && host) {
       clearHostSession();
       setHost(null);
       void openSession();
     }
-  }, [sessionGone, host, openSession]);
+  }, [sessionGone, host, openSession, closing]);
 
   const images = stateQ.data?.images ?? [];
   const code = stateQ.data?.code ?? host?.code ?? "····";
@@ -169,6 +175,9 @@ export default function TrinhChieuChieu() {
   async function onClose() {
     if (!host) return;
     setConfirmClose(false);
+    // Stop polling and stop the auto-open effects before the room is cleared.
+    closingRef.current = true;
+    setClosing(true);
     try {
       await closeM.mutateAsync({ sessionId: host.sessionId, hostToken: host.hostToken });
     } catch {
@@ -223,6 +232,14 @@ export default function TrinhChieuChieu() {
   }
 
   // ── Render ───────────────────────────────────────────────────────────────
+  if (closing) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-white">
+        <p className="text-base text-slate-500">Đang đóng phòng chiếu…</p>
+      </main>
+    );
+  }
+
   if (!host || opening) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-white">

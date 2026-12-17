@@ -13,15 +13,20 @@ import {
   type GuestSession,
   type UploadEntry,
 } from "@/lib/slideshow";
-import { LogIn, Plus, Camera } from "lucide-react";
+import { LogIn, Plus, Camera, X, Send } from "lucide-react";
 
 // ── Luồng Nạp — the uploader's page (a student on a phone) ──────────────────
 //
 // Deliberately almost empty: one big plus in the middle, and one line telling
 // the student what they have sent. Joining takes a 4-digit code, which is the
 // only thing that connects this page to the operator's screen.
+//
+// Picked photos wait in a small tray first: the student sees them, can drop one
+// picked by mistake, and only then presses Gửi.
 
 const POLL_MS = 2500;
+
+type Pending = { id: string; file: File; url: string };
 
 export default function TrinhChieuNap() {
   const [guest, setGuest] = useState<GuestSession | null>(() => loadGuestSession());
@@ -32,6 +37,7 @@ export default function TrinhChieuNap() {
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [pending, setPending] = useState<Pending[]>([]);
 
   const joinM = trpc.slideshow.join.useMutation();
   const utils = trpc.useUtils();
@@ -73,25 +79,50 @@ export default function TrinhChieuNap() {
     }
   }
 
-  async function handleFiles(files: FileList | File[]) {
-    if (!guest) return;
+  function queueFiles(files: FileList | File[]) {
     setUploadError(null);
     const list = Array.from(files);
     if (list.length === 0) return;
+    const accepted: Pending[] = [];
+    let rejected = false;
+    for (const file of list) {
+      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+        rejected = true;
+        continue;
+      }
+      accepted.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        file,
+        url: URL.createObjectURL(file),
+      });
+    }
+    if (rejected) setUploadError("Chỉ gửi được ảnh PNG, JPEG, GIF, WebP hoặc AVIF.");
+    if (accepted.length > 0) setPending((prev) => [...prev, ...accepted]);
+  }
+
+  function dropPending(id: string) {
+    setPending((prev) => {
+      const hit = prev.find((p) => p.id === id);
+      if (hit) URL.revokeObjectURL(hit.url);
+      return prev.filter((p) => p.id !== id);
+    });
+  }
+
+  async function sendPending() {
+    if (!guest || pending.length === 0) return;
+    setUploadError(null);
     setBusy(true);
     let ok = 0;
     let lastError: string | null = null;
-    for (const file of list) {
-      if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        lastError = "Chỉ gửi được ảnh PNG, JPEG, GIF, WebP hoặc AVIF.";
-        continue;
-      }
+    const sentIds: string[] = [];
+    for (const item of pending) {
+      const file = item.file;
       try {
         // The bucket refuses browser PUTs (no CORS), so the file goes through
         // the server: begin → parts → finish.
         // The tRPC body cap is 128 KB, so each base64 part must stay under it:
         // 88 KB of bytes → ~117 KB of base64 + JSON envelope. Parts go up in
-        // parallel (6 at a time) so a photo finishes in a few seconds instead
+        // parallel (12 at a time) so a photo finishes in a few seconds instead
         // of one round trip per part.
         const CHUNK = 88 * 1024;
         const PARALLEL = 12;
@@ -126,11 +157,17 @@ export default function TrinhChieuNap() {
         }
         await uploadClient.slideshow.finishUpload.mutate({ sessionId: guest.sessionId, uploadId });
         ok++;
+        sentIds.push(item.id);
         setHistory(pushHistory({ name: file.name || "anh", at: Date.now(), code: guest.code }));
       } catch (err) {
         lastError = err instanceof Error ? err.message : "Ảnh chưa tải lên được, em thử lại nhé.";
       }
     }
+    // Sent photos leave the tray; a failed one stays so it can be retried.
+    setPending((prev) => {
+      for (const p of prev) if (sentIds.includes(p.id)) URL.revokeObjectURL(p.url);
+      return prev.filter((p) => !sentIds.includes(p.id));
+    });
     if (ok > 0) {
       await utils.slideshow.state.invalidate({ sessionId: guest.sessionId });
       if (lastError) setUploadError(lastError);
@@ -141,17 +178,19 @@ export default function TrinhChieuNap() {
   }
 
   function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    if (e.target.files) void handleFiles(e.target.files);
+    if (e.target.files) queueFiles(e.target.files);
     e.target.value = "";
   }
 
   function onLeave() {
+    for (const p of pending) URL.revokeObjectURL(p.url);
+    setPending([]);
     clearGuestSession();
     setGuest(null);
     setUploadError(null);
   }
 
-  // ── Not joined yet: the code form ─────────────────────────────────────────
+  // ── Not joined yet: the code form ────────────────────────────────────────
   if (!guest) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-white px-5">
@@ -209,7 +248,9 @@ export default function TrinhChieuNap() {
     );
   }
 
-  // ── Joined: one plus in the middle, one line of history ───────────────────
+  const roomHistory = history.filter((h) => h.code === guest.code);
+
+  // ── Joined: one plus in the middle, one line of history ──────────────────
   return (
     <main className="relative flex min-h-screen flex-col bg-white">
       <input
@@ -254,7 +295,7 @@ export default function TrinhChieuNap() {
           onDrop={(e) => {
             e.preventDefault();
             setDragging(false);
-            if (e.dataTransfer.files) void handleFiles(e.dataTransfer.files);
+            if (e.dataTransfer.files) queueFiles(e.dataTransfer.files);
           }}
           className={`flex h-56 w-56 items-center justify-center rounded-[3rem] border-2 border-dashed transition-colors ${
             dragging ? "border-slate-900 bg-slate-50" : "border-slate-300 hover:border-slate-500 hover:bg-slate-50"
@@ -268,6 +309,49 @@ export default function TrinhChieuNap() {
         </button>
       </div>
 
+      {pending.length > 0 && (
+        <section className="mx-auto w-full max-w-2xl px-4 pb-2" data-testid="guest-pending">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {pending.map((p) => (
+              <div
+                key={p.id}
+                className="relative h-24 w-24 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
+                data-testid="guest-pending-item"
+              >
+                <img src={p.url} alt={p.file.name} className="h-full w-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => dropPending(p.id)}
+                  disabled={busy}
+                  aria-label={`Bỏ ảnh ${p.file.name}`}
+                  title="Bỏ ảnh này"
+                  data-testid="guest-pending-remove"
+                  className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900/70 text-white hover:bg-red-500 disabled:opacity-40"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => void sendPending()}
+              disabled={busy}
+              data-testid="guest-send"
+              className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 text-base font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+            >
+              {busy ? (
+                <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              ) : (
+                <Send className="h-5 w-5" />
+              )}
+              Gửi {pending.length} ảnh
+            </button>
+          </div>
+        </section>
+      )}
+
       {uploadError && (
         <p className="px-6 text-center text-sm text-red-500" data-testid="guest-upload-error">
           {uploadError}
@@ -275,13 +359,13 @@ export default function TrinhChieuNap() {
       )}
 
       <footer className="px-6 pb-8 pt-4 text-center">
-        {history.length === 0 ? (
+        {roomHistory.length === 0 ? (
           <p className="text-sm text-slate-400">Bấm dấu cộng để chọn ảnh gửi lên màn hình.</p>
         ) : (
           <p className="text-sm text-slate-500" data-testid="guest-history">
             <Camera className="mr-1.5 inline h-4 w-4" />
-            Lần gần nhất: {history[0].name} · {formatClock(history[0].at)}
-            {history.length > 1 ? ` · đã gửi ${history.length} ảnh` : ""}
+            Lần gần nhất: {roomHistory[0].name} · {formatClock(roomHistory[0].at)}
+            {roomHistory.length > 1 ? ` · đã gửi ${roomHistory.length} ảnh` : ""}
           </p>
         )}
       </footer>

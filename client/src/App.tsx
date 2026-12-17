@@ -19,6 +19,7 @@ export default function App() {
       <Route path="/san-pham-so" component={SanPhamSo} />
 
       {/* Trình chiếu ảnh: two flows that share one 4-digit code. */}
+      <Route path="/trinh-chieu-anh/chieu/:sessionId" component={TrinhChieuChieu} />
       <Route path="/trinh-chieu-anh/chieu" component={TrinhChieuChieu} />
       <Route path="/trinh-chieu-anh/nap" component={TrinhChieuNap} />
       <Route path="/trinh-chieu-anh" component={TrinhChieuAnh} />

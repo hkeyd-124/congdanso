@@ -1,25 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/_core/trpc";
-import { computeGrid, loadHostSession, saveHostSession, clearHostSession, safeZipName } from "@/lib/slideshow";
+import {
+  computeGrid,
+  loadHostSession,
+  loadHostSessions,
+  saveHostSession,
+  clearHostSession,
+  safeZipName,
+} from "@/lib/slideshow";
 import { buildZip, fetchBytes } from "@/lib/zip";
-import { X, Download, Copy, Check, RefreshCw, ArrowLeft } from "lucide-react";
+import { X, Download, Copy, Check, RefreshCw, ArrowLeft, Plus, Layers } from "lucide-react";
 
-// ── Luồng Chiếu — the operator's screen ─────────────────────────────────────
+// ── Luồng Chiếu — the operator's screen ──────────────────────────────────────
 //
 // A white stage that holds photos and nothing else. Everything the operator
 // touches (the code, download-all, close) sits in a slim bar that stays out of
 // the way and hides itself while a session is running with images on screen.
 //
 // The session id and its hostToken live in this browser's localStorage — that
-// token is the only thing that may delete a photo or close the room.
+// token is the only thing that may delete a photo or close the room. Several
+// rooms can be open at once, each with its own code; the URL names the room
+// being shown (/trinh-chieu-anh/chieu/<sessionId>).
 
 const POLL_MS = 1500;
 const CODE_FONT = "'Baloo 2', 'Be Vietnam Pro', system-ui, sans-serif";
 
 export default function TrinhChieuChieu() {
-  const [, navigate] = useLocation();
-  const [host, setHost] = useState(() => loadHostSession());
+  const [location, navigate] = useLocation();
+  const routeSessionId = (() => {
+    const m = /^\/trinh-chieu-anh\/chieu\/([0-9a-fA-F-]{36})/.exec(location);
+    return m ? m[1] : null;
+  })();
+  const [host, setHost] = useState(() => loadHostSession(routeSessionId));
+  const [rooms, setRooms] = useState(() => loadHostSessions());
+  const [roomsOpen, setRoomsOpen] = useState(false);
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
 
@@ -40,15 +55,17 @@ export default function TrinhChieuChieu() {
     setOpenError(null);
     try {
       const res = await openM.mutateAsync();
-      const next = { sessionId: res.sessionId, hostToken: res.hostToken, code: res.code };
+      const next = { sessionId: res.sessionId, hostToken: res.hostToken, code: res.code, openedAt: Date.now() };
       saveHostSession(next);
+      setRooms(loadHostSessions());
       setHost(next);
+      navigate(`/trinh-chieu-anh/chieu/${next.sessionId}`);
     } catch (e) {
       setOpenError(e instanceof Error ? e.message : "Không mở được phòng chiếu.");
     } finally {
       setOpening(false);
     }
-  }, [openM]);
+  }, [openM, navigate]);
 
   // First visit with no saved room: make one. A saved room the server no longer
   // knows (it was closed elsewhere, or swept after 12h idle) is dropped the same way.
@@ -59,10 +76,19 @@ export default function TrinhChieuChieu() {
     if (!host) void openSession();
   }, [host, openSession]);
 
+  // Switching rooms (a different sessionId in the URL) loads that room's token.
+  useEffect(() => {
+    if (!routeSessionId) return;
+    if (host?.sessionId === routeSessionId) return;
+    const hit = loadHostSession(routeSessionId);
+    if (hit) setHost(hit);
+  }, [routeSessionId, host?.sessionId]);
+
   const sessionGone = !!stateQ.error;
   useEffect(() => {
     if (sessionGone && host) {
-      clearHostSession();
+      clearHostSession(host.sessionId);
+      setRooms(loadHostSessions());
       setHost(null);
       void openSession();
     }
@@ -71,7 +97,7 @@ export default function TrinhChieuChieu() {
   const images = stateQ.data?.images ?? [];
   const code = stateQ.data?.code ?? host?.code ?? "····";
 
-  // ── Layout: as many columns as make every photo as large as possible ──────
+  // ── Layout: as many columns as make every photo as large as possible ─────
   const stageRef = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState({ w: 1280, h: 720 });
   useEffect(() => {
@@ -86,7 +112,7 @@ export default function TrinhChieuChieu() {
 
   const grid = useMemo(() => computeGrid(images.length || 1, stage.w || 1, stage.h || 1), [images.length, stage.w, stage.h]);
 
-  // ── Operator actions ──────────────────────────────────────────────────────
+  // ── Operator actions ─────────────────────────────────────────────────────
   const utils = trpc.useUtils();
   const removeM = trpc.slideshow.removeImage.useMutation();
   const closeM = trpc.slideshow.close.useMutation();
@@ -165,7 +191,8 @@ export default function TrinhChieuChieu() {
     } catch {
       // Even if the server no longer knows the room, this browser is done with it.
     }
-    clearHostSession();
+    clearHostSession(host.sessionId);
+    setRooms(loadHostSessions());
     setHost(null);
     // Closing the room ends this flow: go back to the role picker.
     navigate("/trinh-chieu-anh");
@@ -213,7 +240,7 @@ export default function TrinhChieuChieu() {
     }
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Render ───────────────────────────────────────────────────────────────
   if (!host || opening) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-white">
@@ -293,7 +320,7 @@ export default function TrinhChieuChieu() {
         )}
       </div>
 
-      {/* Operator bar — back arrow top-left, code/download/close top-right. */}
+      {/* Operator bar — back arrow top-left, rooms/code/download/close top-right. */}
       <div
         className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex w-full items-start justify-between gap-2 p-3 transition-opacity duration-300 ${
           chromeVisible ? "opacity-100" : "opacity-0"
@@ -317,6 +344,19 @@ export default function TrinhChieuChieu() {
             chromeVisible ? "" : "pointer-events-none"
           }`}
         >
+          <button
+            type="button"
+            onClick={() => setRoomsOpen((v) => !v)}
+            className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            title="Các phòng đang mở"
+            data-testid="host-rooms"
+          >
+            <Layers className="h-4 w-4" />
+            <span className="hidden sm:inline">Phòng ({rooms.length})</span>
+          </button>
+
+          <span className="h-6 w-px bg-slate-200" />
+
           <button
             type="button"
             onClick={onCopyCode}
@@ -357,6 +397,58 @@ export default function TrinhChieuChieu() {
           </button>
         </div>
       </div>
+
+      {/* Rooms panel — every room this browser operates, plus a new one. */}
+      {roomsOpen && (
+        <div
+          className="absolute right-3 top-16 z-30 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl"
+          data-testid="host-rooms-panel"
+        >
+          <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Phòng đang mở
+          </p>
+          <ul className="max-h-64 space-y-1 overflow-y-auto">
+            {rooms.map((r) => (
+              <li key={r.sessionId}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRoomsOpen(false);
+                    if (r.sessionId !== host?.sessionId) {
+                      setHost(r);
+                      navigate(`/trinh-chieu-anh/chieu/${r.sessionId}`);
+                    }
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-sm hover:bg-slate-100 ${
+                    r.sessionId === host?.sessionId ? "bg-slate-100 font-semibold" : ""
+                  }`}
+                  data-testid="host-room-item"
+                >
+                  <span className="font-bold tracking-[0.15em]" style={{ fontFamily: CODE_FONT }}>
+                    {r.code}
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    {r.sessionId === host?.sessionId ? "Đang chiếu" : "Mở"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => {
+              setRoomsOpen(false);
+              void openSession();
+            }}
+            disabled={opening}
+            className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+            data-testid="host-room-new"
+          >
+            <Plus className="h-4 w-4" />
+            Mở phòng mới
+          </button>
+        </div>
+      )}
 
       {/* Single-photo view — fills the screen; X top-left leaves it. */}
       {viewing && (

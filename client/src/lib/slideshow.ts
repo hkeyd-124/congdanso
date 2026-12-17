@@ -17,11 +17,12 @@ export const uploadClient = createTRPCClient<AppRouter>({
   links: [httpLink({ url: "/trpc", transformer: superjson })],
 });
 
-export type HostSession = { sessionId: string; hostToken: string; code: string };
+export type HostSession = { sessionId: string; hostToken: string; code: string; openedAt?: number };
 export type GuestSession = { sessionId: string; code: string };
 export type UploadEntry = { name: string; at: number; code: string };
 
 const HOST_KEY = "trinh_chieu_anh.host.v1";
+const HOSTS_KEY = "trinh_chieu_anh.hosts.v2";
 const GUEST_KEY = "trinh_chieu_anh.guest.v1";
 const HISTORY_KEY = "trinh_chieu_anh.history.v1";
 
@@ -45,16 +46,56 @@ function writeJson(key: string, value: unknown): void {
   }
 }
 
-export function loadHostSession(): HostSession | null {
-  const s = readJson<HostSession>(HOST_KEY);
-  return s && typeof s.sessionId === "string" && typeof s.hostToken === "string" && typeof s.code === "string"
-    ? s
-    : null;
+function isHostSession(s: unknown): s is HostSession {
+  const h = s as HostSession | null;
+  return !!h && typeof h.sessionId === "string" && typeof h.hostToken === "string" && typeof h.code === "string";
 }
+
+/**
+ * Every room this browser operates, most recently opened first.
+ *
+ * One device can run several rooms at once (several classes, several
+ * projectors), each with its own 4-digit code and its own hostToken. The old
+ * single-room key is read once so a room opened before this change is kept.
+ */
+export function loadHostSessions(): HostSession[] {
+  const list = readJson<HostSession[]>(HOSTS_KEY);
+  const out: HostSession[] = Array.isArray(list) ? list.filter(isHostSession) : [];
+  const legacy = readJson<HostSession>(HOST_KEY);
+  if (isHostSession(legacy) && !out.some((h) => h.sessionId === legacy.sessionId)) {
+    out.push(legacy);
+  }
+  return out;
+}
+
+/** The room to show by default: the one named in the URL, else the newest. */
+export function loadHostSession(sessionId?: string | null): HostSession | null {
+  const all = loadHostSessions();
+  if (sessionId) {
+    const hit = all.find((h) => h.sessionId === sessionId);
+    if (hit) return hit;
+  }
+  return all[0] ?? null;
+}
+
+/** Add or refresh a room; it becomes the most recent one. */
 export function saveHostSession(s: HostSession): void {
-  writeJson(HOST_KEY, s);
+  const next = [
+    { ...s, openedAt: s.openedAt ?? Date.now() },
+    ...loadHostSessions().filter((h) => h.sessionId !== s.sessionId),
+  ];
+  writeJson(HOSTS_KEY, next);
+  writeJson(HOST_KEY, null);
 }
-export function clearHostSession(): void {
+
+/** Forget one room (or every room when no id is given). */
+export function clearHostSession(sessionId?: string): void {
+  if (!sessionId) {
+    writeJson(HOSTS_KEY, null);
+    writeJson(HOST_KEY, null);
+    return;
+  }
+  writeJson(HOSTS_KEY, loadHostSessions().filter((h) => h.sessionId !== sessionId));
   writeJson(HOST_KEY, null);
 }
 
@@ -71,9 +112,11 @@ export function clearGuestSession(): void {
 
 const HISTORY_MAX = 50;
 
-export function loadHistory(): UploadEntry[] {
+/** Upload history, newest first. With a code, only that room's entries. */
+export function loadHistory(code?: string): UploadEntry[] {
   const list = readJson<UploadEntry[]>(HISTORY_KEY);
-  return Array.isArray(list) ? list.filter((e) => e && typeof e.name === "string") : [];
+  const all = Array.isArray(list) ? list.filter((e) => e && typeof e.name === "string") : [];
+  return code ? all.filter((e) => e.code === code) : all;
 }
 
 /** Prepend one upload and cap the list. Returns the new list. */

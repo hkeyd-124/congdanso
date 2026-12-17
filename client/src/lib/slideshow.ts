@@ -4,6 +4,19 @@
 // flows keep in the browser: the host's secret for the session it opened, the
 // guest's joined session, and the one-line upload history.
 
+import { createTRPCClient, httpLink } from "@trpc/client";
+import superjson from "superjson";
+import type { AppRouter } from "../../../server/routers";
+
+/**
+ * A client that never batches. Upload parts are large (up to ~117 KB of base64)
+ * and the server caps a tRPC body at 128 KB, so two parts batched into one
+ * request would be refused. Each part goes out as its own POST.
+ */
+export const uploadClient = createTRPCClient<AppRouter>({
+  links: [httpLink({ url: "/trpc", transformer: superjson })],
+});
+
 export type HostSession = { sessionId: string; hostToken: string; code: string };
 export type GuestSession = { sessionId: string; code: string };
 export type UploadEntry = { name: string; at: number; code: string };

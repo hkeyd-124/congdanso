@@ -9,6 +9,7 @@ import {
   loadHistory,
   pushHistory,
   saveGuestSession,
+  uploadClient,
   type GuestSession,
   type UploadEntry,
 } from "@/lib/slideshow";
@@ -33,9 +34,6 @@ export default function TrinhChieuNap() {
   const [dragging, setDragging] = useState(false);
 
   const joinM = trpc.slideshow.join.useMutation();
-  const beginM = trpc.slideshow.beginUpload.useMutation();
-  const chunkM = trpc.slideshow.uploadChunk.useMutation();
-  const finishM = trpc.slideshow.finishUpload.useMutation();
   const utils = trpc.useUtils();
 
   // While joined, poll the session so a closed room is noticed right away.
@@ -91,32 +89,42 @@ export default function TrinhChieuNap() {
       try {
         // The bucket refuses browser PUTs (no CORS), so the file goes through
         // the server: begin → parts → finish.
-        // The tRPC body cap is 128 KB, so each base64 part must stay well under
-        // it: 60 KB of bytes → ~80 KB of base64 + JSON envelope.
-        const CHUNK = 60 * 1024;
+        // The tRPC body cap is 128 KB, so each base64 part must stay under it:
+        // 88 KB of bytes → ~117 KB of base64 + JSON envelope. Parts go up in
+        // parallel (6 at a time) so a photo finishes in a few seconds instead
+        // of one round trip per part.
+        const CHUNK = 88 * 1024;
+        const PARALLEL = 6;
         const partCount = Math.max(1, Math.ceil(file.size / CHUNK));
-        const { uploadId } = await beginM.mutateAsync({
+        const { uploadId } = await uploadClient.slideshow.beginUpload.mutate({
           sessionId: guest.sessionId,
           name: file.name || "anh.png",
           contentType: file.type,
           size: file.size,
           partCount,
         });
-        for (let i = 0; i < partCount; i++) {
+        const sendPart = async (i: number) => {
           const slice = file.slice(i * CHUNK, (i + 1) * CHUNK);
           const buf = new Uint8Array(await slice.arrayBuffer());
           let bin = "";
           for (let j = 0; j < buf.length; j += 0x8000) {
             bin += String.fromCharCode(...buf.subarray(j, j + 0x8000));
           }
-          await chunkM.mutateAsync({
+          await uploadClient.slideshow.uploadChunk.mutate({
             sessionId: guest.sessionId,
             uploadId,
             idx: i,
             data: btoa(bin),
           });
+        };
+        for (let start = 0; start < partCount; start += PARALLEL) {
+          const batch: Promise<void>[] = [];
+          for (let i = start; i < Math.min(start + PARALLEL, partCount); i++) {
+            batch.push(sendPart(i));
+          }
+          await Promise.all(batch);
         }
-        await finishM.mutateAsync({ sessionId: guest.sessionId, uploadId });
+        await uploadClient.slideshow.finishUpload.mutate({ sessionId: guest.sessionId, uploadId });
         ok++;
         setHistory(pushHistory({ name: file.name || "anh", at: Date.now(), code: guest.code }));
       } catch (err) {

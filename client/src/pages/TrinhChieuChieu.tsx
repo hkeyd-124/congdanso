@@ -261,10 +261,10 @@ export default function TrinhChieuChieu() {
                   disabled={busyId === img.id}
                   aria-label={`Xoá ảnh ${img.name}`}
                   title="Xoá ảnh"
-                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-slate-900/70 text-white opacity-0 transition-opacity hover:bg-red-500 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
+                  className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-slate-900/60 text-white opacity-70 shadow-lg transition-opacity hover:bg-red-500 hover:opacity-100 focus-visible:opacity-100 group-hover:opacity-100 disabled:opacity-40"
                   data-testid="host-image-remove"
                 >
-                  <X className="h-5 w-5" />
+                  <X className="h-6 w-6" />
                 </button>
               </figure>
             ))}

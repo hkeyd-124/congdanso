@@ -504,13 +504,13 @@
     var line = $("#score-line");
     line.textContent = r.level === "manh" ? "MẬT KHẨU MẠNH" : r.level === "tb" ? "MẬT KHẨU TRUNG BÌNH" : "MẬT KHẨU YẾU";
     line.className = "score-line " + r.level;
-    var tree = $("#tree");
-    tree.dataset.lv = r.level;
-    tree.classList.remove("pop");
-    void tree.offsetWidth;
-    tree.classList.add("pop");
-    $("#tree-lv").textContent = r.level === "manh" ? "MẠNH" : r.level === "tb" ? "TRUNG BÌNH" : "YẾU";
-    $("#tree-frac").textContent = (r.level === "manh" ? "3/3" : r.level === "tb" ? "2/3" : "1/3") + " cây";
+    var meter = $("#meter");
+    meter.dataset.lv = r.level;
+    meter.classList.remove("pop");
+    void meter.offsetWidth;
+    meter.classList.add("pop");
+    $("#meter-lv").textContent = r.level === "manh" ? "MẠNH" : r.level === "tb" ? "TRUNG BÌNH" : "YẾU";
+    $("#meter-frac").textContent = r.level === "manh" ? "3/3" : r.level === "tb" ? "2/3" : "1/3";
 
     $("#checks").innerHTML = r.checks.map(function (c) {
       return '<li class="' + (c.ok ? "ok" : "no") + '"><span class="ico">' + (c.ok ? "✓" : "○") + '</span>' + c.text + '</li>';

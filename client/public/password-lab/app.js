@@ -121,53 +121,36 @@
      1. GIẢI MÃ MẬT KHẨU
      ============================================================ */
   var DECODE_CARDS = [
-    { pw: "123456", level: "yeu", why: "Dãy số liên tiếp, ai cũng đoán được." },
-    { pw: "matkhau", level: "yeu", why: "Từ thông dụng, dễ bị thử đầu tiên." },
-    { pw: "Mèo_Xanh!2026", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu." },
-    { pw: "abc123", level: "yeu", why: "Chữ và số đơn giản, rất phổ biến." },
-    { pw: "NgaySinh2012", level: "tb", why: "Có chữ và số nhưng chứa ngày sinh dễ đoán." },
-    { pw: "TràSữa#88", level: "tb", why: "Có ký hiệu nhưng còn ngắn và dùng từ quen thuộc." },
-    { pw: "qwerty", level: "yeu", why: "Các phím liền nhau trên bàn phím." },
-    { pw: "BongDa@2026!", level: "manh", why: "Đủ dài, trộn chữ hoa, số và ký hiệu." },
-    { pw: "iloveyou", level: "yeu", why: "Cụm từ quen thuộc, dễ bị đoán." },
-    { pw: "HoaSen*Trang", level: "manh", why: "Dài, có chữ hoa và ký hiệu, không theo mẫu quen." },
-    { pw: "111111", level: "yeu", why: "Một chữ số lặp lại, đoán được ngay." },
-    { pw: "password", level: "yeu", why: "Từ tiếng Anh phổ biến nhất trong các mật khẩu yếu." },
-    { pw: "admin", level: "yeu", why: "Tên tài khoản mặc định, kẻ xấu thử đầu tiên." },
-    { pw: "123123", level: "yeu", why: "Mẫu số lặp lại, rất dễ đoán." },
-    { pw: "MậtKhẩu123", level: "tb", why: "Có chữ hoa và số nhưng vẫn là cụm từ quen thuộc." },
-    { pw: "CúnCon2010", level: "tb", why: "Có chữ và số nhưng gắn với tên thú cưng và năm sinh." },
-    { pw: "XoàiNon@9", level: "tb", why: "Có ký hiệu nhưng chỉ 9 ký tự và dùng từ quen." },
-    { pw: "BiMatCuaToi", level: "tb", why: "Khá dài nhưng chỉ có chữ, không số hay ký hiệu." },
-    { pw: "SôngXanh!2026#", level: "manh", why: "Dài, có chữ hoa, số và hai ký hiệu đặc biệt." },
-    { pw: "CàPhê_Sáng@7", level: "manh", why: "Dài, trộn chữ hoa, số và ký hiệu, không theo mẫu quen." },
-    { pw: "TôiYêuHọcToán", level: "tb", why: "Dài nhưng chỉ có chữ, thiếu số và ký hiệu." },
-    { pw: "Zx9#kLm2", level: "manh", why: "Ngắn nhưng trộn đủ chữ hoa, chữ thường, số và ký hiệu, không thành từ." },
-    { pw: "BánhMì!Sáng", level: "manh", why: "Dài, có chữ hoa và ký hiệu, không theo mẫu quen." },
-    { pw: "0987654321", level: "yeu", why: "Dãy số ngược liên tiếp, dễ đoán." },
-    { pw: "MưaRơi@2026", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu." },
-    { pw: "HọcSinh", level: "yeu", why: "Chỉ một từ quen thuộc, quá ngắn và dễ đoán." },
-    { pw: "CáVoi#Xanh9", level: "manh", why: "Dài, trộn chữ hoa, số và ký hiệu." },
-    { pw: "TrườngHọc2026", level: "tb", why: "Có chữ và số nhưng gắn với tên trường và năm, dễ đoán." },
     { pw: "123456", level: "yeu", why: "Dãy số liên tiếp quen thuộc nhất, ai cũng đoán được." },
-    { pw: "Mimi123", level: "yeu", why: "Tên thú cưng kèm 123, rất dễ đoán." },
-    { pw: "Abc@123", level: "tb", why: "Có chữ hoa, số và ký hiệu nhưng là mẫu mặc định rất quen thuộc." },
-    { pw: "Qwerty2026", level: "tb", why: "Có chữ và số nhưng dựa trên hàng phím quen thuộc và năm." },
-    { pw: "HoaHong99", level: "tb", why: "Có chữ hoa và số nhưng chỉ là tên loài hoa kèm số dễ đoán." },
-    { pw: "T7#mK2!pL9", level: "manh", why: "Trộn đủ chữ hoa, chữ thường, số và ký hiệu, không thành từ." },
-    { pw: "11111111", level: "yeu", why: "Một chữ số lặp lại, đoán được ngay." },
-    { pw: "Minh2000", level: "tb", why: "Có chữ và số nhưng gắn với tên riêng và năm sinh, dễ đoán." },
-    { pw: "BongHoa@25", level: "tb", why: "Có ký hiệu nhưng còn ngắn và dùng từ quen thuộc." },
-    { pw: "zxcvbnm", level: "yeu", why: "Các phím liền nhau trên bàn phím." },
-    { pw: "NangMai#HocTap8", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." },
-    { pw: "Password123", level: "yeu", why: "Từ tiếng Anh phổ biến nhất kèm 123, bị thử đầu tiên." },
-    { pw: "R8!vT3@qZ6#p", level: "manh", why: "Trộn đủ chữ hoa, chữ thường, số và nhiều ký hiệu, không thành từ." },
-    { pw: "MeoCon2025", level: "tb", why: "Có chữ và số nhưng gắn với tên thú cưng và năm, dễ đoán." },
-    { pw: "XanhLa!47May", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." }
+    { pw: "password", level: "yeu", why: "Từ tiếng Anh phổ biến nhất trong các mật khẩu yếu." },
+    { pw: "qwerty123", level: "yeu", why: "Các phím liền nhau trên bàn phím kèm 123, rất dễ đoán." },
+    { pw: "admin2024", level: "yeu", why: "Tên tài khoản mặc định kèm năm, kẻ xấu thử đầu tiên." },
+    { pw: "iloveyou", level: "yeu", why: "Cụm từ quen thuộc, dễ bị đoán." },
+    { pw: "saigon123", level: "yeu", why: "Tên thành phố kèm 123, dễ đoán." },
+    { pw: "hcm2008", level: "yeu", why: "Tên viết tắt kèm năm, dễ đoán." },
+    { pw: "minhanh1999", level: "yeu", why: "Tên riêng kèm năm sinh, người quen có thể đoán ra." },
+    { pw: "vietnam2025", level: "yeu", why: "Tên đất nước kèm năm, rất phổ biến và dễ đoán." },
+    { pw: "abc@123", level: "tb", why: "Có chữ hoa, số và ký hiệu nhưng là mẫu mặc định rất quen thuộc." },
+    { pw: "P@ssw0rd", level: "tb", why: "Thay chữ bằng ký hiệu giống số nhưng vẫn là từ “password” quen thuộc." },
+    { pw: "Admin@1234", level: "tb", why: "Tên tài khoản mặc định kèm mẫu số quen thuộc, dễ bị thử." },
+    { pw: "Saigon!2025", level: "tb", why: "Có ký hiệu nhưng vẫn là tên thành phố kèm năm, dễ đoán." },
+    { pw: "Hanoi_2009#", level: "tb", why: "Có ký hiệu nhưng gắn với tên thành phố và năm, dễ đoán." },
+    { pw: "Hocsinh@2k10", level: "tb", why: "Có ký hiệu nhưng là từ quen thuộc kèm năm sinh, dễ đoán." },
+    { pw: "Matkhau!2026", level: "tb", why: "Có ký hiệu nhưng vẫn là từ “mật khẩu” quen thuộc kèm năm." },
+    { pw: "Tuan_120598", level: "tb", why: "Tên riêng kèm ngày sinh, người quen có thể đoán ra." },
+    { pw: "Qwe!rty@123", level: "tb", why: "Chèn ký hiệu vào hàng phím quen thuộc nhưng vẫn dễ đoán." },
+    { pw: "C@feSuaDa#88", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." },
+    { pw: "m4y-tinh-c@m-tay", level: "manh", why: "Dài, trộn chữ, số và ký hiệu, không thành từ dễ đoán." },
+    { pw: "TroiXanh#BanCong2026", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, khó đoán." },
+    { pw: "7kL!p9R@v2M#x4Q", level: "manh", why: "Trộn đủ chữ hoa, chữ thường, số và ký hiệu, không thành từ." },
+    { pw: "Gach-Mua-Rao-Sau-Nha$9", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." },
+    { pw: "bN8$qL2#vZ9@mK4!tX7", level: "manh", why: "Trộn đủ chữ hoa, chữ thường, số và nhiều ký hiệu, không thành từ." },
+    { pw: "CaPheDenDa.KhongDuong!2026", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." }
   ];
 
-  var DECODE_ROUND = 10;
-  var dec = { cards: [], selected: null, placed: 0, pts: 0, drag: null };
+  var DECODE_PAGE_SIZE = 5;
+  var DECODE_PAGES = 5;
+  var dec = { pages: [], page: 0, cards: [], selected: null, placed: 0, pts: 0, drag: null, finished: false };
 
   function shuffle(arr) {
     var a = arr.slice();
@@ -178,19 +161,104 @@
     return a;
   }
 
-  function startDecode() {
-    dec.cards = shuffle(DECODE_CARDS).slice(0, DECODE_ROUND).map(function (c, i) {
-      return { id: "c" + i, pw: c.pw, level: c.level, why: c.why, placed: false };
+  /* Chia 25 thẻ thành 5 trang, mỗi trang 5 thẻ có đủ yếu / trung bình / mạnh.
+     Mỗi lần chơi lại sẽ xáo trộn để ra các thẻ khác nhau. */
+  function buildDecodePages() {
+    var byLv = { yeu: [], tb: [], manh: [] };
+    DECODE_CARDS.forEach(function (c) { byLv[c.level].push(c); });
+    var pages = [];
+    for (var p = 0; p < DECODE_PAGES; p++) pages.push([]);
+    /* Mỗi thẻ vào trang ít thẻ nhất mà trang đó chưa có mức này,
+       để mỗi trang đúng 5 thẻ và có đủ yếu / trung bình / mạnh. */
+    ["yeu", "tb", "manh"].forEach(function (lv) {
+      shuffle(byLv[lv]).forEach(function (c) {
+        var best = null;
+        shuffle(pages.map(function (_, i) { return i; })).forEach(function (i) {
+          if (pages[i].length >= DECODE_PAGE_SIZE) return;
+          if (pages[i].some(function (x) { return x.level === lv; })) return;
+          if (!best || pages[i].length < pages[best].length) best = i;
+        });
+        if (best === null) {
+          for (var i = 0; i < DECODE_PAGES; i++) {
+            if (pages[i].length < DECODE_PAGE_SIZE && (best === null || pages[i].length < pages[best].length)) best = i;
+          }
+        }
+        pages[best].push(c);
+      });
     });
-    dec.selected = null;
-    dec.placed = 0;
+    return pages.map(function (list) {
+      return {
+        cards: shuffle(list).map(function (c, i) {
+          return { id: "c" + i, pw: c.pw, level: c.level, why: c.why, placed: false };
+        }),
+        placed: 0,
+        pts: 0,
+        done: false
+      };
+    });
+  }
+
+  function pagesSignature(pages) {
+    return pages.map(function (pg) {
+      return pg.cards.map(function (c) { return c.pw; }).join("|");
+    }).join("||");
+  }
+
+  function startDecode() {
+    if (dec.pages.length && !dec.finished) { loadDecodePage(dec.page); return; }
+    var prevSig = dec.pages.length ? pagesSignature(dec.pages) : "";
+    var pages = buildDecodePages();
+    for (var tries = 0; tries < 30 && pagesSignature(pages) === prevSig; tries++) pages = buildDecodePages();
+    dec.pages = pages;
+    dec.page = 0;
+    dec.finished = false;
     dec.pts = 0;
+    loadDecodePage(0);
+  }
+
+  function loadDecodePage(n) {
+    dec.page = Math.max(0, Math.min(DECODE_PAGES - 1, n));
+    var pg = dec.pages[dec.page];
+    dec.cards = pg.cards;
+    dec.selected = null;
+    dec.placed = pg.placed;
+    dec.pts = pg.pts;
     $("#dec-result").hidden = true;
     $("#dec-title").textContent = "Tuyệt vời! Em đã phân loại xong " + dec.cards.length + " mật khẩu!";
     $("#dec-msg").textContent = "Chạm vào một thẻ, rồi chạm vào hộp. Hoặc kéo thẻ thả vào hộp nhé!";
     $("#dec-msg").className = "feedback";
     $$(".box-body").forEach(function (b) { b.innerHTML = ""; });
+    dec.cards.forEach(function (c) {
+      if (!c.placed) return;
+      var body = $('.box[data-level="' + c.level + '"] .box-body');
+      var chip = document.createElement("span");
+      chip.className = "pw-card placed";
+      chip.textContent = c.pw;
+      body.appendChild(chip);
+    });
     renderPool();
+    renderPager();
+  }
+
+  function renderPager() {
+    var lbl = $("#dec-page-lbl");
+    if (lbl) lbl.textContent = "Trang " + (dec.page + 1) + "/" + DECODE_PAGES;
+    var dots = $("#dec-dots");
+    if (dots) {
+      dots.innerHTML = "";
+      dec.pages.forEach(function (pg, i) {
+        var d = document.createElement("button");
+        d.type = "button";
+        d.className = "pager-dot" + (i === dec.page ? " on" : "") + (pg.done ? " done" : "");
+        d.setAttribute("aria-label", "Trang " + (i + 1));
+        d.addEventListener("click", function () { loadDecodePage(i); });
+        dots.appendChild(d);
+      });
+    }
+    var prev = $("#dec-prev");
+    var next = $("#dec-next-page");
+    if (prev) prev.disabled = dec.page === 0;
+    if (next) next.disabled = dec.page === DECODE_PAGES - 1;
   }
 
   function renderPool() {
@@ -281,6 +349,9 @@
       card.placed = true;
       dec.placed++;
       dec.pts += 10;
+      var pg = dec.pages[dec.page];
+      pg.placed = dec.placed;
+      pg.pts = dec.pts;
       addPts(10);
       var body = $('.box[data-level="' + level + '"] .box-body');
       var chip = document.createElement("span");
@@ -291,7 +362,7 @@
       msg.className = "feedback ok";
       dec.selected = null;
       renderPool();
-      if (dec.placed === dec.cards.length) finishDecode();
+      if (dec.placed === dec.cards.length) finishDecodePage();
     } else {
       msg.textContent = "Chưa đúng rồi! Hãy nghĩ lại xem " + card.pw + " dễ đoán hay khó đoán nhé.";
       msg.className = "feedback bad";
@@ -310,9 +381,10 @@
     });
   });
 
-  function finishDecode() {
-    state.decodeDone = true;
-    $("#dec-pts").textContent = dec.pts;
+  function finishDecodePage() {
+    var pg = dec.pages[dec.page];
+    pg.done = true;
+    var last = dec.page === DECODE_PAGES - 1;
     var list = $("#ex-list");
     list.innerHTML = "";
     dec.cards.forEach(function (c) {
@@ -321,9 +393,25 @@
         (c.level === "yeu" ? "YẾU" : c.level === "tb" ? "TRUNG BÌNH" : "MẠNH") + '</span><span>' + escapeHtml(c.why) + '</span>';
       list.appendChild(li);
     });
+    $("#dec-pts").textContent = dec.pts;
+    $("#dec-title").textContent = last
+      ? "Tuyệt vời! Em đã phân loại xong cả " + (DECODE_PAGE_SIZE * DECODE_PAGES) + " mật khẩu!"
+      : "Tuyệt vời! Em đã phân loại xong " + dec.cards.length + " mật khẩu!";
+    var nextBtn = $("#dec-next");
+    if (nextBtn) {
+      nextBtn.hidden = last;
+      nextBtn.textContent = "Trang tiếp theo →";
+    }
     $("#dec-result").hidden = false;
-    updateHUD();
-    confetti(40);
+    renderPager();
+    if (last) {
+      dec.finished = true;
+      state.decodeDone = true;
+      updateHUD();
+      confetti(40);
+    } else {
+      confetti(20);
+    }
   }
 
   function escapeHtml(s) {
@@ -332,7 +420,17 @@
     });
   }
 
-  $("#dec-again").addEventListener("click", startDecode);
+  $("#dec-again").addEventListener("click", function () {
+    dec.pages = [];
+    dec.finished = false;
+    startDecode();
+  });
+  var decNextBtn = $("#dec-next");
+  if (decNextBtn) decNextBtn.addEventListener("click", function () { loadDecodePage(dec.page + 1); });
+  var decPrevBtn = $("#dec-prev");
+  if (decPrevBtn) decPrevBtn.addEventListener("click", function () { loadDecodePage(dec.page - 1); });
+  var decNextPageBtn = $("#dec-next-page");
+  if (decNextPageBtn) decNextPageBtn.addEventListener("click", function () { loadDecodePage(dec.page + 1); });
 
   /* ============================================================
      2. TỰ TẠO MẬT KHẨU

@@ -57,9 +57,15 @@
      <p class="bubble">Nhà thám hiểm ơi! Hãy giúp robot phân loại các mật khẩu vào đúng chiếc hộp nhé!</p>
     </div>
     <p class="feedback" id="dec-msg" aria-live="polite">Chạm vào một thẻ, rồi chạm vào hộp. Hoặc kéo thẻ thả vào hộp nhé!</p>
+    <div class="pager" id="dec-pager">
+     <button class="pager-btn" type="button" id="dec-prev" aria-label="Trang trước">←</button>
+     <span class="pager-lbl" id="dec-page-lbl">Trang 1/5</span>
+     <div class="pager-dots" id="dec-dots"></div>
+     <button class="pager-btn" type="button" id="dec-next-page" aria-label="Trang sau">→</button>
+    </div>
     <div class="pool-wrap">
      <div class="pool-label">
-      <span>Thẻ mật khẩu</span><span id="dec-count">Còn 10 thẻ</span>
+      <span>Thẻ mật khẩu</span><span id="dec-count">Còn 5 thẻ</span>
      </div>
      <div class="pool" id="pool"></div>
      <p class="note">Đây là dữ liệu giả lập chỉ dùng trong trò chơi, không phải mật khẩu thật.</p>
@@ -84,7 +90,8 @@
      <p class="lead">Vì sao mật khẩu được xếp như vậy?</p>
      <ul class="ex-list" id="ex-list"></ul>
      <div class="btns">
-      <button class="btn ghost" id="dec-again">Chơi lại vòng này</button>
+      <button class="btn primary" id="dec-next">Trang tiếp theo →</button>
+      <button class="btn ghost" id="dec-again">Chơi lại từ đầu</button>
      </div>
     </div>
    </section>

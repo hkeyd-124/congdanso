@@ -507,9 +507,27 @@ main {
 #res {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
+#res[hidden] { display: none; }
 #res > * { margin-top: 0; margin-bottom: 0; }
+
+/* Mỗi khối kết quả là một thẻ riêng, có tiêu đề và khoảng cách rõ ràng. */
+.res-block {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 20px);
+}
+.res-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
 
 .score-line {
   font-family: var(--font-display);
@@ -527,11 +545,11 @@ main {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 14px;
-  padding: 12px 14px;
+  padding: 0;
   margin-bottom: 0;
-  border-radius: 16px;
-  background: #f6faff;
-  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  border: 0;
 }
 .meter {
   flex: 1 1 150px;

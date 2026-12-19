@@ -15,16 +15,8 @@
     createDone: false,
     challengeDone: false,
     challengeCount: 0,
-    challengeTotal: 5,
-    badges: {}
+    challengeTotal: 5
   };
-
-  var BADGES = [
-    { id: "decode", name: "Thám tử mật khẩu", ico: "🔍" },
-    { id: "create", name: "Nhà sáng tạo mật khẩu", ico: "🔑" },
-    { id: "challenge", name: "Chiến binh bảo mật", ico: "🛡️" },
-    { id: "master", name: "Bậc thầy an toàn", ico: "🏆" }
-  ];
 
   /* ---------- Robot ---------- */
   function robotSVG(mood) {
@@ -53,26 +45,58 @@
     });
   }
 
-  /* ---------- Điều hướng màn hình ---------- */
-  function go(name) {
-    $$(".screen").forEach(function (s) { s.classList.remove("active"); });
-    var target = $("#scr-" + name);
-    if (target) target.classList.add("active");
+  /* ---------- Điều hướng tab ---------- */
+  var TABS = ["decode", "create", "challenge"];
+
+  function showTab(name) {
+    if (TABS.indexOf(name) === -1) name = "decode";
+    $$(".tab").forEach(function (t) {
+      var on = t.getAttribute("data-tab") === name;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = n !== name;
+    });
+    var fin = $("#scr-final");
+    if (fin) fin.classList.remove("active");
+    var main = $("main");
+    if (main) main.classList.remove("is-final");
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (name === "home") renderHome();
     if (name === "decode") startDecode();
     if (name === "create") resetCreate();
     if (name === "challenge") startChallenge(state.challengeTotal);
-    if (name === "final") renderFinal();
+  }
+
+  function showFinal() {
+    $$(".tab").forEach(function (t) {
+      t.classList.remove("is-active");
+      t.setAttribute("aria-selected", "false");
+    });
+    TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = true;
+    });
+    var fin = $("#scr-final");
+    if (fin) fin.classList.add("active");
+    var main = $("main");
+    if (main) main.classList.add("is-final");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    renderFinal();
   }
 
   document.addEventListener("click", function (e) {
-    var btn = e.target.closest("[data-go]");
-    if (btn) {
+    var tab = e.target.closest("[data-tab]");
+    if (tab) {
       e.preventDefault();
-      go(btn.getAttribute("data-go"));
+      showTab(tab.getAttribute("data-tab"));
     }
   });
+
+  $("#brand-home").addEventListener("click", function () { showTab("decode"); });
+  $("#final-back").addEventListener("click", function () { showTab("decode"); });
+  $("#final-back-2").addEventListener("click", function () { showTab("decode"); });
 
   /* ---------- HUD ---------- */
   function updateHUD() {
@@ -82,42 +106,14 @@
     $("#sg0").style.width = state.decodeDone ? "100%" : "0%";
     $("#sg1").style.width = state.createDone ? "100%" : "0%";
     $("#sg2").style.width = state.challengeDone ? "100%" : "0%";
+    var all = state.decodeDone && state.createDone && state.challengeDone;
+    $("#btn-final").hidden = !all;
+    var chFinal = $("#ch-final");
+    if (chFinal) chFinal.hidden = !all;
   }
 
   function addPts(n) {
     state.pts += n;
-    updateHUD();
-  }
-
-  function earnBadge(id) {
-    if (state.badges[id]) return;
-    state.badges[id] = true;
-    renderBadges();
-  }
-
-  function renderBadges() {
-    var html = BADGES.map(function (b) {
-      var on = !!state.badges[b.id];
-      return '<span class="badge' + (on ? " earned" : "") + '"><span class="b-ico">' + (on ? b.ico : "🔒") + '</span>' + b.name + '</span>';
-    }).join("");
-    $("#home-badges").innerHTML = html;
-    $("#final-badges").innerHTML = html;
-  }
-
-  /* ---------- Trang chủ ---------- */
-  function renderHome() {
-    $("#st1").textContent = state.decodeDone ? "Đã hoàn thành ✓" : "Chưa bắt đầu";
-    $("#st2").textContent = state.createDone ? "Đã hoàn thành ✓" : "Chưa thử";
-    $("#st3").textContent = state.challengeDone
-      ? "Đã hoàn thành ✓"
-      : state.challengeCount + "/" + state.challengeTotal + " tình huống";
-    $$(".station").forEach(function (s) { s.classList.remove("done"); });
-    if (state.decodeDone) $(".station.s1").classList.add("done");
-    if (state.createDone) $(".station.s2").classList.add("done");
-    if (state.challengeDone) $(".station.s3").classList.add("done");
-    var all = state.decodeDone && state.createDone && state.challengeDone;
-    $("#btn-final").hidden = !all;
-    renderBadges();
     updateHUD();
   }
 
@@ -134,9 +130,28 @@
     { pw: "qwerty", level: "yeu", why: "Các phím liền nhau trên bàn phím." },
     { pw: "BongDa@2026!", level: "manh", why: "Đủ dài, trộn chữ hoa, số và ký hiệu." },
     { pw: "iloveyou", level: "yeu", why: "Cụm từ quen thuộc, dễ bị đoán." },
-    { pw: "HoaSen*Trang", level: "manh", why: "Dài, có chữ hoa và ký hiệu, không theo mẫu quen." }
+    { pw: "HoaSen*Trang", level: "manh", why: "Dài, có chữ hoa và ký hiệu, không theo mẫu quen." },
+    { pw: "111111", level: "yeu", why: "Một chữ số lặp lại, đoán được ngay." },
+    { pw: "password", level: "yeu", why: "Từ tiếng Anh phổ biến nhất trong các mật khẩu yếu." },
+    { pw: "admin", level: "yeu", why: "Tên tài khoản mặc định, kẻ xấu thử đầu tiên." },
+    { pw: "123123", level: "yeu", why: "Mẫu số lặp lại, rất dễ đoán." },
+    { pw: "MậtKhẩu123", level: "tb", why: "Có chữ hoa và số nhưng vẫn là cụm từ quen thuộc." },
+    { pw: "CúnCon2010", level: "tb", why: "Có chữ và số nhưng gắn với tên thú cưng và năm sinh." },
+    { pw: "XoàiNon@9", level: "tb", why: "Có ký hiệu nhưng chỉ 9 ký tự và dùng từ quen." },
+    { pw: "BiMatCuaToi", level: "tb", why: "Khá dài nhưng chỉ có chữ, không số hay ký hiệu." },
+    { pw: "SôngXanh!2026#", level: "manh", why: "Dài, có chữ hoa, số và hai ký hiệu đặc biệt." },
+    { pw: "CàPhê_Sáng@7", level: "manh", why: "Dài, trộn chữ hoa, số và ký hiệu, không theo mẫu quen." },
+    { pw: "TôiYêuHọcToán", level: "tb", why: "Dài nhưng chỉ có chữ, thiếu số và ký hiệu." },
+    { pw: "Zx9#kLm2", level: "manh", why: "Ngắn nhưng trộn đủ chữ hoa, chữ thường, số và ký hiệu, không thành từ." },
+    { pw: "BánhMì!Sáng", level: "manh", why: "Dài, có chữ hoa và ký hiệu, không theo mẫu quen." },
+    { pw: "0987654321", level: "yeu", why: "Dãy số ngược liên tiếp, dễ đoán." },
+    { pw: "MưaRơi@2026", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu." },
+    { pw: "HọcSinh", level: "yeu", why: "Chỉ một từ quen thuộc, quá ngắn và dễ đoán." },
+    { pw: "CáVoi#Xanh9", level: "manh", why: "Dài, trộn chữ hoa, số và ký hiệu." },
+    { pw: "TrườngHọc2026", level: "tb", why: "Có chữ và số nhưng gắn với tên trường và năm, dễ đoán." }
   ];
 
+  var DECODE_ROUND = 10;
   var dec = { cards: [], selected: null, placed: 0, pts: 0, drag: null };
 
   function shuffle(arr) {
@@ -149,13 +164,14 @@
   }
 
   function startDecode() {
-    dec.cards = shuffle(DECODE_CARDS).map(function (c, i) {
+    dec.cards = shuffle(DECODE_CARDS).slice(0, DECODE_ROUND).map(function (c, i) {
       return { id: "c" + i, pw: c.pw, level: c.level, why: c.why, placed: false };
     });
     dec.selected = null;
     dec.placed = 0;
     dec.pts = 0;
     $("#dec-result").hidden = true;
+    $("#dec-title").textContent = "Tuyệt vời! Em đã phân loại xong " + dec.cards.length + " mật khẩu!";
     $("#dec-msg").textContent = "Chạm vào một thẻ, rồi chạm vào hộp. Hoặc kéo thẻ thả vào hộp nhé!";
     $("#dec-msg").className = "feedback";
     $$(".box-body").forEach(function (b) { b.innerHTML = ""; });
@@ -281,11 +297,10 @@
 
   function finishDecode() {
     state.decodeDone = true;
-    earnBadge("decode");
     $("#dec-pts").textContent = dec.pts;
     var list = $("#ex-list");
     list.innerHTML = "";
-    DECODE_CARDS.forEach(function (c) {
+    dec.cards.forEach(function (c) {
       var li = document.createElement("li");
       li.innerHTML = '<code>' + escapeHtml(c.pw) + '</code><span class="tag ' + c.level + '">' +
         (c.level === "yeu" ? "YẾU" : c.level === "tb" ? "TRUNG BÌNH" : "MẠNH") + '</span><span>' + escapeHtml(c.why) + '</span>';
@@ -391,7 +406,6 @@
 
     if (!state.createDone) {
       state.createDone = true;
-      earnBadge("create");
       addPts(r.level === "manh" ? 20 : r.level === "tb" ? 10 : 5);
       updateHUD();
       if (r.level === "manh") confetti(30);
@@ -553,6 +567,146 @@
         { t: "Khóa máy hoặc đăng xuất trước khi rời đi", ok: true, fb: "Chính xác! Luôn khóa máy khi rời chỗ." },
         { t: "Nhờ bạn ngồi canh giúp", ok: false, fb: "Vẫn không an toàn bằng việc tự khóa máy." }
       ]
+    },
+    {
+      ico: "🎣", title: "Email trúng thưởng",
+      text: "Em nhận được email: “Em trúng điện thoại! Bấm vào đây và đăng nhập để nhận quà.”",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Bấm vào link và đăng nhập ngay", ok: false, fb: "Nguy hiểm! Link có thể dẫn tới trang giả đánh cắp mật khẩu." },
+        { t: "Không bấm link, xóa email và báo người lớn", ok: true, fb: "Chính xác! Email trúng thưởng bất ngờ thường là lừa đảo." },
+        { t: "Chuyển tiếp cho bạn bè cùng nhận", ok: false, fb: "Không nên! Em có thể làm bạn bè gặp nguy hiểm theo." }
+      ]
+    },
+    {
+      ico: "🔢", title: "Mã PIN điện thoại",
+      text: "Em đặt mã PIN điện thoại là 1234 cho dễ nhớ.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Giữ nguyên, dễ nhớ là được", ok: false, fb: "Không nên! 1234 là mã dễ đoán nhất." },
+        { t: "Đổi sang mã khó đoán hơn và không chia sẻ với ai", ok: true, fb: "Đúng rồi! Mã PIN cũng cần khó đoán như mật khẩu." },
+        { t: "Đổi sang ngày sinh của em", ok: false, fb: "Ngày sinh rất dễ đoán với người quen." }
+      ]
+    },
+    {
+      ico: "🧑‍🤝‍🧑", title: "Bạn nhờ đăng nhập hộ",
+      text: "Một bạn nhờ em đăng nhập tài khoản của bạn ấy trên máy của em.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Đăng nhập giúp bạn luôn", ok: false, fb: "Không nên! Tài khoản của bạn có thể bị lưu lại trên máy em." },
+        { t: "Từ chối và nhắc bạn tự đăng nhập trên máy của bạn", ok: true, fb: "Chính xác! Không nên đăng nhập tài khoản người khác trên máy mình." },
+        { t: "Đăng nhập giúp rồi đăng xuất ngay", ok: false, fb: "Vẫn có rủi ro mật khẩu bị lưu lại trong trình duyệt." }
+      ]
+    },
+    {
+      ico: "📋", title: "Mật khẩu dán trên bàn",
+      text: "Em thấy tờ giấy ghi mật khẩu Wi-Fi của lớp dán ngay trên bàn giáo viên.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Chụp ảnh rồi gửi cho cả lớp", ok: false, fb: "Không nên! Mật khẩu sẽ bị lan ra ngoài lớp học." },
+        { t: "Nhắc thầy cô cất tờ giấy ở nơi kín hơn", ok: true, fb: "Tốt lắm! Mật khẩu không nên để ở nơi ai cũng thấy." },
+        { t: "Kệ, không liên quan tới em", ok: false, fb: "Em có thể giúp cả lớp an toàn hơn bằng cách nhắc thầy cô." }
+      ]
+    },
+    {
+      ico: "🕵️", title: "Người lạ hỏi thông tin",
+      text: "Trong game online, một người lạ hỏi em tên gì, học trường nào, mật khẩu game là gì.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Kể hết cho vui", ok: false, fb: "Nguy hiểm! Không nên chia sẻ thông tin cá nhân cho người lạ." },
+        { t: "Không chia sẻ thông tin và chặn người đó", ok: true, fb: "Chính xác! Người lạ online có thể dùng thông tin để lừa em." },
+        { t: "Chỉ nói mật khẩu game, không sao", ok: false, fb: "Không nên! Mật khẩu game cũng là tài khoản của em." }
+      ]
+    },
+    {
+      ico: "🧹", title: "Máy tính chung ở nhà",
+      text: "Em dùng chung máy tính với anh chị em trong nhà và chọn “Ghi nhớ mật khẩu” trên trình duyệt.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Cứ để trình duyệt nhớ mật khẩu", ok: false, fb: "Không nên! Người khác dùng máy có thể vào tài khoản của em." },
+        { t: "Không chọn ghi nhớ và đăng xuất khi dùng xong", ok: true, fb: "Đúng rồi! Máy dùng chung không nên lưu mật khẩu." },
+        { t: "Ghi nhớ rồi xóa sau", ok: false, fb: "Trong lúc chưa xóa, người khác đã có thể vào được." }
+      ]
+    },
+    {
+      ico: "📧", title: "Email xác nhận đổi mật khẩu",
+      text: "Em nhận được email “Xác nhận đổi mật khẩu” dù em không hề yêu cầu đổi.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Bấm vào link trong email để xem", ok: false, fb: "Không nên! Link có thể là giả mạo để lấy mật khẩu." },
+        { t: "Không bấm link, vào thẳng trang web chính thức để kiểm tra và báo người lớn", ok: true, fb: "Chính xác! Luôn tự mở trang web chính thức thay vì bấm link lạ." },
+        { t: "Bỏ qua vì chắc ai đó nhập nhầm", ok: false, fb: "Không nên bỏ qua! Có thể ai đó đang cố đổi mật khẩu của em." }
+      ]
+    },
+    {
+      ico: "🔗", title: "Link rút gọn lạ",
+      text: "Một link rút gọn được gửi vào nhóm lớp: “Nhận tài liệu ôn thi tại đây”, bấm vào thì đòi đăng nhập.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Đăng nhập để tải tài liệu", ok: false, fb: "Nguy hiểm! Trang đòi đăng nhập có thể là trang giả." },
+        { t: "Hỏi thầy cô hoặc bạn gửi link xem có đúng không trước khi đăng nhập", ok: true, fb: "Đúng rồi! Kiểm tra nguồn gửi trước khi đăng nhập." },
+        { t: "Đăng nhập bằng mật khẩu cũ cho an toàn", ok: false, fb: "Không nên! Mật khẩu cũ vẫn có thể bị lợi dụng." }
+      ]
+    },
+    {
+      ico: "🧪", title: "Thử mật khẩu trên trang lạ",
+      text: "Một trang web cho biết “độ mạnh mật khẩu” và yêu cầu em gõ mật khẩu thật đang dùng.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Gõ mật khẩu thật để xem điểm", ok: false, fb: "Nguy hiểm! Trang lạ có thể ghi lại mật khẩu em vừa gõ." },
+        { t: "Chỉ thử bằng một mật khẩu ví dụ, không phải mật khẩu thật", ok: true, fb: "Chính xác! Không bao giờ nhập mật khẩu thật vào trang không tin cậy." },
+        { t: "Gõ mật khẩu thật rồi đổi sau", ok: false, fb: "Không nên! Mật khẩu đã bị lộ ngay khi em gõ." }
+      ]
+    },
+    {
+      ico: "📲", title: "Cài ứng dụng ngoài kho",
+      text: "Một người gửi file ứng dụng qua tin nhắn, nói rằng cài vào sẽ có mật khẩu VIP miễn phí.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Cài ngay để nhận quà", ok: false, fb: "Nguy hiểm! Ứng dụng lạ có thể đánh cắp tài khoản của em." },
+        { t: "Không cài và báo cho người lớn", ok: true, fb: "Chính xác! Chỉ cài ứng dụng từ nguồn tin cậy." },
+        { t: "Cài rồi gỡ ngay sau khi xem", ok: false, fb: "Ứng dụng có thể đã lấy dữ liệu trước khi em gỡ." }
+      ]
+    },
+    {
+      ico: "🗝️", title: "Mật khẩu trong sổ ghi chú",
+      text: "Em lưu tất cả mật khẩu trong ứng dụng ghi chú trên điện thoại, không khóa gì cả.",
+      q: "Cách nào an toàn hơn?",
+      opts: [
+        { t: "Giữ nguyên, điện thoại có mật khẩu rồi", ok: false, fb: "Chưa đủ! Ai mở được điện thoại là đọc được hết." },
+        { t: "Dùng ứng dụng ghi chú có khóa hoặc trình quản lý mật khẩu", ok: true, fb: "Tốt lắm! Hãy bảo vệ nơi lưu mật khẩu bằng mật khẩu riêng." },
+        { t: "Gửi cho chính mình qua tin nhắn để khỏi quên", ok: false, fb: "Không nên! Tin nhắn có thể bị người khác xem được." }
+      ]
+    },
+    {
+      ico: "🧑‍🏫", title: "Thầy cô nhờ gửi mật khẩu",
+      text: "Một tài khoản tự xưng là thầy cô nhắn tin xin mật khẩu tài khoản học tập của em để “chấm điểm”.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Gửi ngay vì là thầy cô", ok: false, fb: "Không nên! Tài khoản có thể là giả mạo. Thầy cô thật không cần mật khẩu của em." },
+        { t: "Không gửi, hỏi trực tiếp thầy cô ở lớp", ok: true, fb: "Chính xác! Hãy kiểm tra trực tiếp với thầy cô thật." },
+        { t: "Gửi nhưng nhờ thầy cô giữ bí mật", ok: false, fb: "Vẫn nguy hiểm! Không nên gửi mật khẩu cho bất kỳ ai." }
+      ]
+    },
+    {
+      ico: "🛒", title: "Mua tài khoản giá rẻ",
+      text: "Có người bán tài khoản game “xịn” giá rất rẻ, chỉ cần em gửi mật khẩu tài khoản của em để đổi.",
+      q: "Em nên làm gì?",
+      opts: [
+        { t: "Đổi ngay, rẻ quá mà", ok: false, fb: "Nguy hiểm! Đây là chiêu lừa lấy tài khoản của em." },
+        { t: "Không đổi và báo cho người lớn", ok: true, fb: "Chính xác! Không đổi tài khoản của mình cho người lạ." },
+        { t: "Đổi thử rồi đổi lại mật khẩu sau", ok: false, fb: "Không nên! Người đó có thể đổi mật khẩu trước em." }
+      ]
+    },
+    {
+      ico: "🧯", title: "Tài khoản bị đăng nhập lạ",
+      text: "Bạn của em nói tài khoản của bạn ấy bị người lạ đăng nhập và đổi mật khẩu.",
+      q: "Em nên khuyên bạn thế nào?",
+      opts: [
+        { t: "Bảo bạn tạo tài khoản mới, bỏ tài khoản cũ", ok: false, fb: "Chưa đủ! Cần báo ngay để khóa tài khoản và bảo vệ dữ liệu." },
+        { t: "Báo ngay cho người lớn và nhờ hỗ trợ khôi phục tài khoản", ok: true, fb: "Đúng rồi! Cần báo ngay cho người lớn và bộ phận hỗ trợ." },
+        { t: "Bảo bạn đăng nhập lại nhiều lần xem sao", ok: false, fb: "Không nên! Đăng nhập lại không giải quyết được việc bị chiếm tài khoản." }
+      ]
     }
   ];
 
@@ -636,12 +790,9 @@
   function finishChallenge() {
     state.challengeCount = ch.list.length;
     state.challengeDone = true;
-    earnBadge("challenge");
     $("#ch-card").hidden = true;
     $("#ch-done").hidden = false;
     $("#ch-title-done").textContent = "Làm tốt lắm! Em đã hoàn thành " + ch.list.length + " tình huống.";
-    var all = state.decodeDone && state.createDone && state.challengeDone;
-    $("#ch-final").hidden = !all;
     updateHUD();
     confetti(50);
   }
@@ -650,16 +801,15 @@
     startChallenge(10);
   });
 
+  $("#ch-final").addEventListener("click", showFinal);
+
   /* ---------- Chúc mừng ---------- */
   function renderFinal() {
-    if (state.decodeDone && state.createDone && state.challengeDone) earnBadge("master");
     $("#final-pts").textContent = state.pts;
-    renderBadges();
     confetti(80);
   }
 
   $("#btn-replay").addEventListener("click", resetAll);
-  $("#btn-reset-home").addEventListener("click", resetAll);
 
   function resetAll() {
     state.pts = 0;
@@ -668,10 +818,8 @@
     state.challengeDone = false;
     state.challengeCount = 0;
     state.challengeTotal = 5;
-    state.badges = {};
     updateHUD();
-    renderBadges();
-    go("home");
+    showTab("decode");
   }
 
   /* ---------- Pháo giấy ---------- */
@@ -693,21 +841,9 @@
 
   /* ---------- Khởi động ---------- */
   function init() {
-    // Gói tiêu đề + mô tả của mỗi trạm để bố cục ngang trên điện thoại gọn gàng.
-    $$(".station").forEach(function (st) {
-      var h3 = $("h3", st), p = $("p", st);
-      if (h3 && p && !$(".st-body", st)) {
-        var wrap = document.createElement("div");
-        wrap.className = "st-body";
-        st.insertBefore(wrap, h3);
-        wrap.appendChild(h3);
-        wrap.appendChild(p);
-      }
-    });
     renderRobots();
-    renderBadges();
     updateHUD();
-    renderHome();
+    showTab("decode");
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

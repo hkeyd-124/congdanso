@@ -148,7 +148,22 @@
     { pw: "MưaRơi@2026", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu." },
     { pw: "HọcSinh", level: "yeu", why: "Chỉ một từ quen thuộc, quá ngắn và dễ đoán." },
     { pw: "CáVoi#Xanh9", level: "manh", why: "Dài, trộn chữ hoa, số và ký hiệu." },
-    { pw: "TrườngHọc2026", level: "tb", why: "Có chữ và số nhưng gắn với tên trường và năm, dễ đoán." }
+    { pw: "TrườngHọc2026", level: "tb", why: "Có chữ và số nhưng gắn với tên trường và năm, dễ đoán." },
+    { pw: "123456", level: "yeu", why: "Dãy số liên tiếp quen thuộc nhất, ai cũng đoán được." },
+    { pw: "Mimi123", level: "yeu", why: "Tên thú cưng kèm 123, rất dễ đoán." },
+    { pw: "Abc@123", level: "tb", why: "Có chữ hoa, số và ký hiệu nhưng là mẫu mặc định rất quen thuộc." },
+    { pw: "Qwerty2026", level: "tb", why: "Có chữ và số nhưng dựa trên hàng phím quen thuộc và năm." },
+    { pw: "HoaHong99", level: "tb", why: "Có chữ hoa và số nhưng chỉ là tên loài hoa kèm số dễ đoán." },
+    { pw: "T7#mK2!pL9", level: "manh", why: "Trộn đủ chữ hoa, chữ thường, số và ký hiệu, không thành từ." },
+    { pw: "11111111", level: "yeu", why: "Một chữ số lặp lại, đoán được ngay." },
+    { pw: "Minh2000", level: "tb", why: "Có chữ và số nhưng gắn với tên riêng và năm sinh, dễ đoán." },
+    { pw: "BongHoa@25", level: "tb", why: "Có ký hiệu nhưng còn ngắn và dùng từ quen thuộc." },
+    { pw: "zxcvbnm", level: "yeu", why: "Các phím liền nhau trên bàn phím." },
+    { pw: "NangMai#HocTap8", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." },
+    { pw: "Password123", level: "yeu", why: "Từ tiếng Anh phổ biến nhất kèm 123, bị thử đầu tiên." },
+    { pw: "R8!vT3@qZ6#p", level: "manh", why: "Trộn đủ chữ hoa, chữ thường, số và nhiều ký hiệu, không thành từ." },
+    { pw: "MeoCon2025", level: "tb", why: "Có chữ và số nhưng gắn với tên thú cưng và năm, dễ đoán." },
+    { pw: "XanhLa!47May", level: "manh", why: "Dài, có chữ hoa, số và ký hiệu, không theo mẫu quen." }
   ];
 
   var DECODE_ROUND = 10;
@@ -714,7 +729,20 @@
 
   function startChallenge(total) {
     state.challengeTotal = total;
-    ch.list = shuffle(SCENARIOS).slice(0, Math.min(total, SCENARIOS.length));
+    var picked = shuffle(SCENARIOS).slice(0, Math.min(total, SCENARIOS.length));
+    var offset = Math.floor(Math.random() * 3);
+    ch.list = picked.map(function (s, i) {
+      var correct = s.opts.filter(function (o) { return o.ok; })[0];
+      var wrong = shuffle(s.opts.filter(function (o) { return !o.ok; }));
+      var target = (i + offset) % 3;
+      var opts = [];
+      var wi = 0;
+      for (var k = 0; k < 3; k++) {
+        if (k === target) opts.push(correct);
+        else opts.push(wrong[wi++]);
+      }
+      return { ico: s.ico, title: s.title, text: s.text, q: s.q, opts: opts };
+    });
     ch.idx = 0;
     ch.correct = 0;
     ch.answered = false;

@@ -153,31 +153,50 @@ button { cursor: pointer; }
   position: relative;
   z-index: 20;
   display: flex;
-  gap: 6px;
+  gap: 12px;
   width: min(1080px, 100%);
   margin: 0 auto;
-  padding: 14px clamp(12px, 3vw, 28px) 0;
+  padding: 16px clamp(12px, 3vw, 28px) 0;
 }
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  border: 2px solid transparent;
-  background: transparent;
+  gap: 10px;
+  border: 2px solid var(--line-2);
+  background: var(--card);
   border-radius: 999px;
-  padding: 9px 18px;
-  font-weight: 700;
-  font-size: 15px;
-  color: var(--ink-2);
-  transition: background .15s ease, color .15s ease, border-color .15s ease;
+  padding: 12px 26px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: .2px;
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(47, 58, 92, .10);
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease, box-shadow .15s ease;
 }
-.tab svg { width: 20px; height: 20px; flex: none; }
-.tab:hover { background: var(--sky-soft); color: var(--ink); }
+.tab svg { width: 24px; height: 24px; flex: none; }
+.tab:nth-child(1) { background: #eaf6fd; border-color: #a9d8f2; color: #2f7fb0; }
+.tab:nth-child(2) { background: #e6f7ef; border-color: #a6e0c8; color: #2f8f6b; }
+.tab:nth-child(3) { background: #f0eafc; border-color: #c9b8ef; color: #6a4fb8; }
+.tab:hover { transform: translateY(-1px); }
 .tab.is-active {
-  background: var(--sky);
   color: #fff;
-  border-color: var(--sky);
-  box-shadow: 0 3px 0 #4a97c4;
+  transform: translateY(-1px);
+}
+.tab:nth-child(1).is-active {
+  background: linear-gradient(180deg, #7cc4ea, #4fa3d4);
+  border-color: #4fa3d4;
+  box-shadow: 0 4px 0 #3a86b3, 0 10px 20px rgba(79, 163, 212, .35);
+}
+.tab:nth-child(2).is-active {
+  background: linear-gradient(180deg, #6fd3a8, #3fae83);
+  border-color: #3fae83;
+  box-shadow: 0 4px 0 #2f8f6b, 0 10px 20px rgba(63, 174, 131, .35);
+}
+.tab:nth-child(3).is-active {
+  background: linear-gradient(180deg, #a98ee6, #7f63c9);
+  border-color: #7f63c9;
+  box-shadow: 0 4px 0 #6a4fb8, 0 10px 20px rgba(127, 99, 201, .35);
 }
 
 /* ---------- Khung chính ---------- */
@@ -737,14 +756,15 @@ main.is-final .tabs { display: none; }
     flex-direction: column;
     gap: 3px;
     padding: 8px 4px;
-    border-radius: 14px;
-    font-size: 12px;
-    font-weight: 700;
-    min-height: 56px;
+    border-radius: 16px;
+    font-size: 13px;
+    font-weight: 800;
+    min-height: 62px;
     justify-content: center;
+    box-shadow: none;
   }
-  .tab svg { width: 23px; height: 23px; }
-  .tab.is-active { box-shadow: none; }
+  .tab svg { width: 26px; height: 26px; }
+  .tab.is-active { box-shadow: 0 3px 0 rgba(47, 58, 92, .18); transform: none; }
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
 
@@ -766,8 +786,8 @@ main.is-final .tabs { display: none; }
   .home-actions .btn { flex: 1 1 auto; }
   .btns .btn { flex: 1 1 auto; }
   .pw-card { font-size: 14px; padding: 9px 13px; }
-  .tab { font-size: 11px; }
-  .tab svg { width: 21px; height: 21px; }
+  .tab { font-size: 12px; }
+  .tab svg { width: 24px; height: 24px; }
 }
 
 @media (max-width: 380px) {

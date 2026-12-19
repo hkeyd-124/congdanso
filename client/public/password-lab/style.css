@@ -485,9 +485,19 @@ main {
 .create-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(12px, 2vw, 20px);
+  gap: clamp(16px, 2vw, 22px);
   align-items: start;
 }
+/* Cột trái: thẻ nhập mật khẩu và ô kết quả là hai khối riêng, cách nhau rõ ràng. */
+.create-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.create-left > * { margin-top: 0; margin-bottom: 0; }
+.create-left .feedback { margin: 0; }
+.create-left .feedback:empty { display: none; }
 .create-grid label { display: block; font-weight: 800; margin-bottom: 8px; }
 .pw-input {
   width: 100%;

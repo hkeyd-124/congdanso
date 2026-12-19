@@ -502,11 +502,20 @@ main {
 }
 .pw-input:focus { outline: none; border-color: var(--sky); background: #fff; box-shadow: 0 0 0 4px rgba(111, 184, 227, .25); }
 
+/* Thẻ kết quả: xếp dọc, mỗi khối một hàng, có khoảng cách cố định
+   để thanh độ mạnh và danh sách tiêu chí không bao giờ chồng lên nhau. */
+#res {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+#res > * { margin-top: 0; margin-bottom: 0; }
+
 .score-line {
   font-family: var(--font-display);
   font-size: clamp(20px, 2.6vw, 26px);
   font-weight: 800;
-  margin-bottom: 10px;
+  margin-bottom: 0;
 }
 .score-line.yeu { color: var(--red); }
 .score-line.tb { color: #b07a00; }
@@ -515,16 +524,17 @@ main {
 /* Thanh độ mạnh chia 3 đoạn: 1/3, 2/3, 3/3 */
 .meter-wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 10px 14px;
   padding: 12px 14px;
-  margin-bottom: 14px;
+  margin-bottom: 0;
   border-radius: 16px;
   background: #f6faff;
   border: 1.5px solid var(--line);
 }
 .meter {
-  flex: 1 1 auto;
+  flex: 1 1 150px;
   min-width: 0;
   display: flex;
   gap: 6px;
@@ -571,6 +581,7 @@ main {
 }
 
 .checks, .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checks { margin-top: 0; }
 .checks li, .tips li {
   display: flex;
   align-items: flex-start;
@@ -584,7 +595,7 @@ main {
 .checks li.ok { background: var(--mint-soft); border-color: #b6e6d3; color: #1c6e52; }
 .checks li.no { background: #f8fbff; color: var(--ink-2); }
 .checks li .ico { flex: none; font-weight: 800; }
-.tips { margin-top: 10px; }
+.tips { margin-top: 0; }
 .tips li { background: var(--amber-soft); border-color: #f0d79a; color: #7a5200; font-weight: 600; }
 
 /* ---------- 3. Thử thách ---------- */

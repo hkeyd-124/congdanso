@@ -249,8 +249,10 @@
       dec.pages.forEach(function (pg, i) {
         var d = document.createElement("button");
         d.type = "button";
-        d.className = "pager-dot" + (i === dec.page ? " on" : "") + (pg.done ? " done" : "");
+        d.className = "pager-num c" + (i % 5) + (i === dec.page ? " on" : "") + (pg.done ? " done" : "");
         d.setAttribute("aria-label", "Trang " + (i + 1));
+        d.setAttribute("aria-current", i === dec.page ? "page" : "false");
+        d.innerHTML = "<span class=\"pn-num\">" + (i + 1) + "</span><i class=\"pn-spark\" aria-hidden=\"true\"></i><i class=\"pn-splash\" aria-hidden=\"true\"></i>";
         d.addEventListener("click", function () { loadDecodePage(i); });
         dots.appendChild(d);
       });

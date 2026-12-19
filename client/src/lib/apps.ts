@@ -46,4 +46,13 @@ export const APPS: AppEntry[] = [
     color: "#3B6FE0",
     needsAccount: false,
   },
+  {
+    slug: "phong-thi-nghiem-bao-mat",
+    title: "Phòng thí nghiệm bảo mật",
+    subtitle: "Giải mã mật khẩu, tự tạo mật khẩu và thử thách bảo mật",
+    route: "/phong-thi-nghiem-bao-mat",
+    emoji: "🔐",
+    color: "#9378D6",
+    needsAccount: false,
+  },
 ];

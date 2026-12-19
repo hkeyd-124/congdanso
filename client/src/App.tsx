@@ -10,6 +10,7 @@ import ChatProfile from "./pages/ChatProfile";
 import TrinhChieuAnh from "./pages/TrinhChieuAnh";
 import TrinhChieuChieu from "./pages/TrinhChieuChieu";
 import TrinhChieuNap from "./pages/TrinhChieuNap";
+import PasswordLab from "./pages/PasswordLab";
 
 // Routes. The home menu is public; only the Nhắn tin sub-app is guarded.
 export default function App() {
@@ -17,6 +18,7 @@ export default function App() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/san-pham-so" component={SanPhamSo} />
+      <Route path="/phong-thi-nghiem-bao-mat" component={PasswordLab} />
 
       {/* Trình chiếu ảnh: two flows that share one 4-digit code. */}
       <Route path="/trinh-chieu-anh/chieu/:sessionId" component={TrinhChieuChieu} />

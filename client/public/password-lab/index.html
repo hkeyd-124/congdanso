@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi">
+ <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Phòng thí nghiệm mật khẩu – Password Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+ </head>
+ <body>
+  <div class="blobs" aria-hidden="true"></div>
+  <header class="top">
+   <button class="brand" data-go="home" aria-label="Về trang chủ">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+     <rect x="8" y="18" width="24" height="18" rx="6" fill="#BFE3F7" stroke="#2F3A5C" stroke-width="2.5" /><path d="M13 18V13a7 7 0 0 1 14 0v5" fill="none" stroke="#2F3A5C" stroke-width="2.5" /><circle cx="20" cy="27" r="2.5" fill="#2F3A5C" />
+    </svg>
+    <span>PASSWORD LAB</span>
+   </button>
+   <div class="hud">
+    <div class="pts">⭐ <b id="pts">0</b> điểm</div>
+    <div class="prog">
+     <span class="lbl" id="prog-lbl">0/3 chức năng</span>
+     <div class="segs">
+      <span class="seg" title="Giải mã mật khẩu"><i id="sg0"></i></span> <span class="seg" title="Tự tạo mật khẩu"><i id="sg1"></i></span> <span class="seg" title="Thử thách bảo mật"><i id="sg2"></i></span>
+     </div>
+    </div>
+   </div>
+  </header>
+  <main>
+   <!-- TRANG CHỦ -->
+   <section id="scr-home" class="screen active">
+    <div class="hero">
+     <div class="robot-wrap" data-robot data-mood="happy"></div>
+     <div class="speech">CHÀO MỪNG NHÀ THÁM HIỂM ĐẾN VỚI PHÒNG THÍ NGHIỆM MẬT KHẨU!</div>
+    </div>
+    <div class="stations">
+     <button class="station s1" data-go="decode">
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+       <rect x="12" y="46" width="72" height="38" rx="10" fill="#fff" stroke="#6FB8E3" stroke-width="4" /><rect x="22" y="12" width="32" height="22" rx="6" fill="#FFD6E3" stroke="#EE8AAE" stroke-width="3" /><rect x="50" y="24" width="32" height="22" rx="6" fill="#fff" stroke="#6FB8E3" stroke-width="3" transform="rotate(8 66 35)" />
+      </svg>
+      <h3>1. Giải mã mật khẩu</h3>
+      <p>Kéo thẻ mật khẩu vào đúng chiếc hộp.</p>
+      <span class="st-status" id="st1">Chưa bắt đầu</span>
+     </button> <button class="station s2" data-go="create">
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+       <circle cx="32" cy="48" r="18" fill="#fff" stroke="#4FBF94" stroke-width="5" /><circle cx="32" cy="48" r="6" fill="#4FBF94" /><rect x="46" y="43" width="36" height="10" rx="5" fill="#4FBF94" /><rect x="68" y="53" width="7" height="12" rx="3" fill="#4FBF94" /><rect x="78" y="53" width="7" height="8" rx="3" fill="#4FBF94" />
+      </svg>
+      <h3>2. Tự tạo mật khẩu</h3>
+      <p>Tự đặt mật khẩu của riêng em và xem điểm mạnh yếu.</p>
+      <span class="st-status" id="st2">Chưa thử</span>
+     </button> <button class="station s3" data-go="challenge">
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+       <path d="M48 10L80 22V46C80 66 66 80 48 88C30 80 16 66 16 46V22Z" fill="#fff" stroke="#9378D6" stroke-width="5" stroke-linejoin="round" /><path d="M36 48l9 9 17-19" fill="none" stroke="#9378D6" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <h3>3. Thử thách bảo mật</h3>
+      <p>Chọn cách xử lý thông minh trong các tình huống.</p>
+      <span class="st-status" id="st3">0/5 tình huống</span>
+     </button>
+    </div>
+    <div class="card badges-card">
+     <h3 class="card-title">Huy hiệu của em</h3>
+     <div class="badges" id="home-badges"></div>
+    </div>
+    <div class="home-actions">
+     <button class="btn primary big" id="btn-final" data-go="final" hidden>🎉 Xem màn chúc mừng</button> <button class="btn ghost" id="btn-reset-home">Chơi lại từ đầu</button>
+    </div>
+   </section>
+   <!-- 1. GIẢI MÃ -->
+   <section id="scr-decode" class="screen">
+    <div class="screen-head">
+     <button class="btn home" data-go="home">🏠 Trang chủ</button>
+     <h2 class="screen-title">Giải mã mật khẩu</h2>
+    </div>
+    <div class="intro">
+     <div class="robot-wrap small" data-robot data-mood="happy"></div>
+     <p class="bubble">Nhà thám hiểm ơi! Hãy giúp robot phân loại các mật khẩu vào đúng chiếc hộp nhé!</p>
+    </div>
+    <p class="feedback" id="dec-msg" aria-live="polite">Chạm vào một thẻ, rồi chạm vào hộp. Hoặc kéo thẻ thả vào hộp nhé!</p>
+    <div class="pool-wrap">
+     <div class="pool-label">
+      <span>Thẻ mật khẩu</span><span id="dec-count">Còn 10 thẻ</span>
+     </div>
+     <div class="pool" id="pool"></div>
+     <p class="note">Đây là dữ liệu giả lập chỉ dùng trong trò chơi, không phải mật khẩu thật.</p>
+    </div>
+    <div class="boxes">
+     <div class="box" data-level="yeu" tabindex="0" role="button" aria-label="Hộp mật khẩu yếu">
+      <div class="box-head">HỘP MẬT KHẨU YẾU<small>Dễ bị đoán</small></div>
+      <div class="box-body"></div>
+     </div>
+     <div class="box" data-level="tb" tabindex="0" role="button" aria-label="Hộp mật khẩu trung bình">
+      <div class="box-head">HỘP MẬT KHẨU TRUNG BÌNH<small>Khá ổn, cần sửa thêm</small></div>
+      <div class="box-body"></div>
+     </div>
+     <div class="box" data-level="manh" tabindex="0" role="button" aria-label="Hộp mật khẩu mạnh">
+      <div class="box-head">HỘP MẬT KHẨU MẠNH<small>Khó đoán, an toàn</small></div>
+      <div class="box-body"></div>
+     </div>
+    </div>
+    <div class="panel" id="dec-result" hidden>
+     <h2 id="dec-title">Tuyệt vời! Em đã phân loại xong 10 mật khẩu!</h2>
+     <p class="total-line">Điểm của vòng này: <b id="dec-pts">0</b> điểm</p>
+     <p class="lead">Vì sao mật khẩu được xếp như vậy?</p>
+     <ul class="ex-list" id="ex-list"></ul>
+     <div class="btns">
+      <button class="btn mint" data-go="home">🏠 Về trang chủ</button> <button class="btn ghost" id="dec-again">Chơi lại vòng này</button>
+     </div>
+    </div>
+   </section>
+   <!-- 2. TỰ TẠO -->
+   <section id="scr-create" class="screen">
+    <div class="screen-head">
+     <button class="btn home" data-go="home">🏠 Trang chủ</button>
+     <h2 class="screen-title">Nhà sáng tạo mật khẩu</h2>
+    </div>
+    <div class="intro">
+     <div class="robot-wrap small" data-robot data-mood="happy" id="robot-create"></div>
+     <p class="bubble">Em hãy tự tạo một mật khẩu thật tốt để bảo vệ tài khoản của mình nhé!</p>
+    </div>
+    <div class="warn">🔒 Đây là phòng thực hành. Không nhập mật khẩu thật của em!</div>
+    <div class="create-grid">
+     <div class="card">
+      <label for="pw">Gõ mật khẩu thử của em:</label> <input id="pw" class="pw-input" type="text" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Ví dụ: Mèo_Xanh!2026">
+      <div class="btns">
+       <button class="btn primary" id="btn-check">Kiểm tra mật khẩu</button> <button class="btn ghost" id="btn-clear">Xóa và tạo lại</button>
+      </div>
+      <p class="feedback" id="pw-msg" aria-live="polite"></p>
+     </div>
+     <div class="card" id="res" hidden>
+      <div class="score-line" id="score-line"></div>
+      <div class="meter">
+       <div class="m-yeu" data-lv="yeu">YẾU</div>
+       <div class="m-tb" data-lv="tb">TRUNG BÌNH</div>
+       <div class="m-manh" data-lv="manh">MẠNH</div>
+      </div>
+      <div class="bar"><i id="bar"></i></div>
+      <ul class="checks" id="checks"></ul>
+      <ul class="tips" id="tips"></ul>
+     </div>
+    </div>
+   </section>
+   <!-- 3. THỬ THÁCH -->
+   <section id="scr-challenge" class="screen">
+    <div class="screen-head">
+     <button class="btn home" data-go="home">🏠 Trang chủ</button>
+     <h2 class="screen-title">Thử thách bảo mật</h2>
+    </div>
+    <div class="intro">
+     <div class="robot-wrap small" data-robot data-mood="happy"></div>
+     <p class="bubble">Robot sẽ kể một tình huống. Em hãy chọn cách xử lý thông minh nhất!</p>
+    </div>
+    <div class="dots" id="ch-dots"></div>
+    <div class="card scen" id="ch-card">
+     <div class="scene" id="ch-scene"></div>
+     <div>
+      <h3 id="ch-title"></h3>
+      <div class="msg" id="ch-text"></div>
+      <p class="q" id="ch-q"></p>
+      <div class="opts" id="ch-opts"></div>
+      <div class="ch-fb" id="ch-fb" hidden>
+       <p id="ch-fb-text" style="margin:0"></p>
+       <button class="btn mint" id="ch-next" hidden>Tiếp tục</button>
+      </div>
+     </div>
+    </div>
+    <div class="card complete" id="ch-done" hidden>
+     <div class="badge-big" aria-hidden="true">🛡️</div>
+     <h2 id="ch-title-done">Làm tốt lắm! Em đã hoàn thành 5 tình huống.</h2>
+     <p class="lead">Em nhận được huy hiệu <b>CHIẾN BINH BẢO MẬT</b>.</p>
+     <div class="btns">
+      <button class="btn primary" data-go="home">🏠 Về trang chủ</button> <button class="btn primary big" id="ch-final" data-go="final" hidden>🎉 Xem màn chúc mừng</button> <button class="btn ghost" id="ch-more">Chơi thêm 10 tình huống</button>
+     </div>
+    </div>
+   </section>
+   <!-- CHÚC MỪNG -->
+   <section id="scr-final" class="screen">
+    <div class="screen-head">
+     <button class="btn home" data-go="home">🏠 Trang chủ</button>
+    </div>
+    <div class="final">
+     <div class="robot-wrap" data-robot data-mood="cheer" id="robot-final"></div>
+     <h1>CHÚC MỪNG EM!</h1>
+     <p class="lead">Em đã trở thành một nhà bảo vệ tài khoản thông minh!</p>
+     <div class="total">⭐ Tổng điểm: <span id="final-pts">0</span></div>
+     <div class="badges" id="final-badges"></div>
+     <div class="home-actions">
+      <button class="btn primary" id="btn-replay">Chơi lại từ đầu</button> <button class="btn ghost" data-go="home">🏠 Về trang chủ</button>
+     </div>
+    </div>
+   </section>
+  </main>
+  <div id="fx" aria-hidden="true"></div>
+  <script src="app.js"></script>
+ </body>
+</html>

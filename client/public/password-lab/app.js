@@ -502,10 +502,15 @@
     var r = evaluatePassword(pw);
     $("#res").hidden = false;
     var line = $("#score-line");
-    line.textContent = (r.level === "manh" ? "MẬT KHẨU MẠNH" : r.level === "tb" ? "MẬT KHẨU TRUNG BÌNH" : "MẬT KHẨU YẾU") + " — " + r.score + "/100 điểm";
+    line.textContent = r.level === "manh" ? "MẬT KHẨU MẠNH" : r.level === "tb" ? "MẬT KHẨU TRUNG BÌNH" : "MẬT KHẨU YẾU";
     line.className = "score-line " + r.level;
-    $$(".meter div").forEach(function (d) { d.classList.toggle("on", d.dataset.lv === r.level); });
-    $("#bar").style.width = r.score + "%";
+    var tree = $("#tree");
+    tree.dataset.lv = r.level;
+    tree.classList.remove("pop");
+    void tree.offsetWidth;
+    tree.classList.add("pop");
+    $("#tree-lv").textContent = r.level === "manh" ? "MẠNH" : r.level === "tb" ? "TRUNG BÌNH" : "YẾU";
+    $("#tree-frac").textContent = (r.level === "manh" ? "3/3" : r.level === "tb" ? "2/3" : "1/3") + " cây";
 
     $("#checks").innerHTML = r.checks.map(function (c) {
       return '<li class="' + (c.ok ? "ok" : "no") + '"><span class="ico">' + (c.ok ? "✓" : "○") + '</span>' + c.text + '</li>';

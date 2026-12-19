@@ -119,12 +119,18 @@
      </div>
      <div class="card" id="res" hidden>
       <div class="score-line" id="score-line"></div>
-      <div class="meter">
-       <div class="m-yeu" data-lv="yeu">YẾU</div>
-       <div class="m-tb" data-lv="tb">TRUNG BÌNH</div>
-       <div class="m-manh" data-lv="manh">MẠNH</div>
+      <div class="tree-wrap">
+       <div class="tree" id="tree" data-lv="yeu" aria-hidden="true">
+        <span class="tier t3"></span>
+        <span class="tier t2"></span>
+        <span class="tier t1"></span>
+        <span class="trunk"></span>
+       </div>
+       <div class="tree-info">
+        <div class="tree-lv" id="tree-lv">YẾU</div>
+        <div class="tree-frac" id="tree-frac">1/3 cây</div>
+       </div>
       </div>
-      <div class="bar"><i id="bar"></i></div>
       <ul class="checks" id="checks"></ul>
       <ul class="tips" id="tips"></ul>
      </div>

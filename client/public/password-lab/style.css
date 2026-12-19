@@ -512,42 +512,69 @@ main {
 .score-line.tb { color: #b07a00; }
 .score-line.manh { color: #1c8a63; }
 
-.meter {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
-  margin-bottom: 8px;
-}
-.meter div {
-  text-align: center;
-  font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: .04em;
-  padding: 6px 4px;
-  border-radius: 10px;
-  background: #f1f5fb;
-  color: var(--ink-3);
-  border: 2px solid transparent;
-  transition: all .2s ease;
-}
-.meter .m-yeu.on { background: var(--red-soft); color: #a33a1c; border-color: #f3b6a3; }
-.meter .m-tb.on { background: var(--amber-soft); color: #7a5200; border-color: #f0d79a; }
-.meter .m-manh.on { background: var(--mint-soft); color: #1c6e52; border-color: #a9dfc9; }
-
-.bar {
-  height: 14px;
-  border-radius: 999px;
-  background: #eef3fa;
-  overflow: hidden;
+/* Cây độ mạnh: 1/3, 2/3, 3/3 */
+.tree-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
   margin-bottom: 14px;
+  border-radius: 16px;
+  background: #f6faff;
+  border: 1.5px solid var(--line);
 }
-.bar i {
+.tree {
+  flex: none;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.tree .tier {
   display: block;
-  height: 100%;
-  width: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #f08a6a, #f5b942, #4fbf94);
-  transition: width .45s ease;
+  height: 24px;
+  background: #e3ecf7;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transition: background .3s ease, transform .3s ease;
+}
+.tree .t1 { width: 100%; }
+.tree .t2 { width: 78%; margin-top: -6px; }
+.tree .t3 { width: 56%; margin-top: -6px; }
+.tree .trunk {
+  display: block;
+  width: 12px;
+  height: 16px;
+  border-radius: 0 0 4px 4px;
+  background: #c9a27a;
+}
+.tree[data-lv="yeu"] .t1 { background: linear-gradient(180deg, #f6a98f, #ef7f5c); }
+.tree[data-lv="tb"] .t1,
+.tree[data-lv="tb"] .t2 { background: linear-gradient(180deg, #f7cf6a, #eeb02f); }
+.tree[data-lv="manh"] .t1,
+.tree[data-lv="manh"] .t2,
+.tree[data-lv="manh"] .t3 { background: linear-gradient(180deg, #7fd6b0, #3fae86); }
+.tree.pop .tier { animation: treePop .35s ease; }
+@keyframes treePop {
+  0% { transform: scale(.9); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.tree-info { min-width: 0; }
+.tree-lv {
+  font-family: var(--font-display);
+  font-size: clamp(18px, 2.2vw, 22px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.tree[data-lv="yeu"] ~ .tree-info .tree-lv { color: var(--red); }
+.tree[data-lv="tb"] ~ .tree-info .tree-lv { color: #b07a00; }
+.tree[data-lv="manh"] ~ .tree-info .tree-lv { color: #1c8a63; }
+.tree-frac {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
 }
 
 .checks, .tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }

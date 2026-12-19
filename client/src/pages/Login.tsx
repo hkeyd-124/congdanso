@@ -32,7 +32,16 @@ export default function Login() {
   if (user) return <Redirect to="/nhan-tin" />;
 
   return (
-    <main className="mx-auto flex min-h-full max-w-sm flex-col justify-center p-6">
+    <div className="flex h-full flex-col bg-background">
+      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
+        <Link to="/">
+          <a className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">
+            ← Về menu
+          </a>
+        </Link>
+        <span className="text-sm font-semibold text-muted-foreground">Nhắn tin</span>
+      </div>
+      <main className="mx-auto flex w-full min-h-0 max-w-sm flex-1 flex-col justify-center p-6">
       <Card className="rounded-3xl">
         <CardHeader>
           <CardTitle className="font-display text-2xl">Chào em quay lại!</CardTitle>
@@ -72,13 +81,9 @@ export default function Login() {
               <a className="font-semibold text-primary underline">Tạo tài khoản</a>
             </Link>
           </p>
-          <p className="mt-2 text-center text-sm">
-            <Link to="/">
-              <a className="text-muted-foreground underline">← Về menu</a>
-            </Link>
-          </p>
         </CardContent>
       </Card>
-    </main>
+      </main>
+    </div>
   );
 }

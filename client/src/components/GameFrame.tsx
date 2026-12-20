@@ -1,22 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Khung hiển thị game Bài tập (/bang-tin-bai-tap) tự co giãn cho vừa màn hình.
+// Khung hiển thị game Bài tập (/bang-tin-bai-tap).
 //
-// Cách làm: iframe được đặt ở kích thước "logic" = khung / scale, rồi thu nhỏ
-// bằng CSS transform: scale(scale). Nhờ vậy game bên trong luôn có đủ chỗ
-// (không sinh thanh cuộn, không cắt chữ) và toàn bộ nội dung nằm gọn trong
-// khung. Không bao giờ phóng to quá 1.0 (không làm chữ to bất thường).
+// Hai chế độ:
+//  - "fit" (màn hình rộng): iframe đặt ở kích thước logic = khung / scale rồi thu
+//    nhỏ bằng transform: scale() để màn chơi vừa trọn khung, không cuộn, không cắt chữ.
+//  - "natural" (điện thoại / khung thấp): KHÔNG thu nhỏ. iframe rộng đúng bằng khung
+//    để CSS responsive của game tự chuyển sang bố cục 1 cột, chữ đúng cỡ, và game
+//    tự cuộn dọc bên trong. Tránh việc thu nhỏ cả bố cục desktop thành một "khung
+//    lồng kính" nhỏ xíu nằm giữa màn hình điện thoại.
 const MIN_SCALE = 0.3;
 const MAX_SCALE = 1;
+// Dưới ngưỡng này thì dùng bố cục gốc của game (không scale).
+const NATURAL_MAX_W = 700;
+const NATURAL_MAX_H = 480;
 
 export function GameFrame({ src, title }: { src: string; title: string }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const moRef = useRef<MutationObserver | null>(null);
   const measuringRef = useRef(false);
-  const lastRef = useRef({ scale: 1, w: 0, h: 0 });
+  const lastRef = useRef({ scale: 1, w: 0, h: 0, natural: false });
   const [scale, setScale] = useState(1);
   const [logical, setLogical] = useState({ w: 0, h: 0 });
+  const [natural, setNatural] = useState(false);
 
   const fit = useCallback(() => {
     const outer = outerRef.current;
@@ -29,9 +36,6 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
     const doc = frame.contentDocument;
     if (!doc || !doc.documentElement) return;
 
-    // Tạm ngắt MutationObserver trong lúc đo: việc đo có đổi thuộc tính hidden
-    // của #level/#home, nếu observer vẫn chạy thì nó sẽ gọi lại fit() liên tục
-    // (vòng lặp vô hạn -> giao diện chớp nháy).
     const mo = moRef.current;
     if (mo) mo.disconnect();
     measuringRef.current = true;
@@ -41,12 +45,39 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
       const h = ch / s;
       frame.style.width = `${w}px`;
       frame.style.height = `${h}px`;
-      frame.style.transform = `scale(${s})`;
+      frame.style.transform = s === 1 ? "none" : `scale(${s})`;
       return { w, h };
     };
 
-    // Đo màn chơi (#level) — phần chính là làm bài. Trang chủ dài hơn nên
-    // được phép cuộn bên trong iframe; màn chơi thì phải vừa trọn khung.
+    const commit = (s: number, w: number, h: number, isNatural: boolean) => {
+      if (mo) {
+        mo.takeRecords();
+        mo.observe(doc.documentElement, { childList: true, subtree: true, attributes: true });
+      }
+      measuringRef.current = false;
+      const prev = lastRef.current;
+      if (
+        prev.natural !== isNatural ||
+        Math.abs(prev.scale - s) > 0.0005 ||
+        Math.abs(prev.w - w) > 0.5 ||
+        Math.abs(prev.h - h) > 0.5
+      ) {
+        lastRef.current = { scale: s, w, h, natural: isNatural };
+        setScale(s);
+        setLogical({ w, h });
+        setNatural(isNatural);
+      }
+    };
+
+    // Điện thoại / khung thấp: giữ nguyên kích thước thật, để game tự responsive.
+    if (cw < NATURAL_MAX_W || ch < NATURAL_MAX_H) {
+      const { w, h } = apply(1);
+      commit(1, w, h, true);
+      return;
+    }
+
+    // Màn chơi (#level) — phần chính là làm bài. Trang chủ dài hơn nên được phép
+    // cuộn bên trong iframe; màn chơi thì phải vừa trọn khung.
     const levelEl = doc.getElementById("level");
     const homeEl = doc.getElementById("home");
     const fits = (s: number) => {
@@ -85,21 +116,7 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
       }
     }
     const { w, h } = apply(s);
-
-    // Bỏ các bản ghi do chính lần đo sinh ra, rồi mới nối lại observer.
-    if (mo) {
-      mo.takeRecords();
-      mo.observe(doc.documentElement, { childList: true, subtree: true, attributes: true });
-    }
-    measuringRef.current = false;
-
-    // Chỉ cập nhật state khi giá trị thật sự đổi — tránh re-render vô ích.
-    const prev = lastRef.current;
-    if (Math.abs(prev.scale - s) > 0.0005 || Math.abs(prev.w - w) > 0.5 || Math.abs(prev.h - h) > 0.5) {
-      lastRef.current = { scale: s, w, h };
-      setScale(s);
-      setLogical({ w, h });
-    }
+    commit(s, w, h, false);
   }, []);
 
   useEffect(() => {
@@ -151,9 +168,14 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
     <div
       ref={outerRef}
       data-gameframe="1"
+      data-mode={natural ? "natural" : "fit"}
       data-scale={scale.toFixed(3)}
       data-logical={`${Math.round(logical.w)}x${Math.round(logical.h)}`}
-      className="relative min-h-0 w-full flex-1 overflow-hidden rounded-3xl border border-[var(--chat-line)] bg-white"
+      className={
+        natural
+          ? "relative min-h-0 w-full flex-1 overflow-hidden bg-transparent"
+          : "relative min-h-0 w-full flex-1 overflow-hidden rounded-3xl border border-[var(--chat-line)] bg-white"
+      }
     >
       <iframe
         ref={frameRef}
@@ -165,8 +187,9 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
           left: 0,
           top: 0,
           border: 0,
+          display: "block",
           transformOrigin: "top left",
-          transform: `scale(${scale})`,
+          transform: scale === 1 ? "none" : `scale(${scale})`,
           width: logical.w || "100%",
           height: logical.h || "100%",
         }}

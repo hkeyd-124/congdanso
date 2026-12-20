@@ -47,8 +47,13 @@ export function AutoScale({ children }: { children: ReactNode }) {
         },
       );
 
+      // Trang có khung game Bài tập (GameFrame) tự lo việc co giãn bên trong:
+      // không zoom cả trang, nếu không game sẽ bị thu nhỏ thành một khung lồng
+      // kính nằm giữa màn hình điện thoại.
+      const hasGameFrame = !!inner.querySelector("[data-gameframe]");
+
       let z = 1;
-      if (!hasInnerScroll) {
+      if (!hasInnerScroll && !hasGameFrame) {
         // Short page: measure its natural height and fit it to the viewport.
         inner.style.height = "auto";
         const natural = inner.scrollHeight;

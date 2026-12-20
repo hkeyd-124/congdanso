@@ -101,7 +101,7 @@ export default function BangTin() {
         <div
           className={
             tab === "homework"
-              ? "mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden px-4 pb-4 pt-5 sm:px-6 [@media(max-height:700px)]:pb-2 [@media(max-height:700px)]:pt-2"
+              ? "mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden px-0 pb-0 pt-0 sm:px-6 sm:pb-4 sm:pt-5 [@media(max-height:700px)]:pb-2 [@media(max-height:700px)]:pt-2"
               : "mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6"
           }
         >
@@ -169,7 +169,7 @@ export default function BangTin() {
           <div
             className={
               tab === "homework"
-                ? "mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1 [@media(max-height:700px)]:mb-2"
+                ? "mx-4 mb-2 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1 sm:mx-0 sm:mb-4 [@media(max-height:700px)]:mb-2"
                 : "mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1"
             }
           >

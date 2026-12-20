@@ -42,6 +42,7 @@ export default function BangTin() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showBell, setShowBell] = useState(false);
+  const [tab, setTab] = useState<"feed" | "homework">("feed");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const uploadUrl = trpc.files.uploadUrl.useMutation();
@@ -151,6 +152,43 @@ export default function BangTin() {
             </div>
           </header>
 
+          {/* Tabs — cùng kiểu với tab Bài tập của app Nhắn tin */}
+          <div className="mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1">
+            <button
+              type="button"
+              onClick={() => setTab("feed")}
+              className="flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-sm font-semibold transition-colors"
+              style={
+                tab === "feed"
+                  ? { backgroundColor: "var(--chat-accent)", color: "var(--chat-accent-ink)" }
+                  : { color: "var(--chat-ink-soft)" }
+              }
+            >
+              📰 Bảng tin
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("homework")}
+              className="flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-sm font-semibold transition-colors"
+              style={
+                tab === "homework"
+                  ? { backgroundColor: "var(--chat-accent)", color: "var(--chat-accent-ink)" }
+                  : { color: "var(--chat-ink-soft)" }
+              }
+            >
+              📖 Bài tập
+            </button>
+          </div>
+
+          {tab === "homework" ? (
+            <iframe
+              title="Bài tập — Em thông minh khi sử dụng mạng xã hội"
+              src="/bang-tin-bai-tap/index.html"
+              className="h-[calc(100dvh-250px)] min-h-[420px] w-full rounded-3xl border border-[var(--chat-line)] bg-white"
+              allow="fullscreen"
+            />
+          ) : (
+            <>
           {showBell && <NotificationPanel onClose={() => setShowBell(false)} />}
 
           {/* Ô đăng bài */}
@@ -229,6 +267,8 @@ export default function BangTin() {
                 <PostCard key={p.id} post={p} myUserId={profile.data?.userId ?? null} />
               ))}
             </div>
+          )}
+            </>
           )}
         </div>
       </ChatShell>

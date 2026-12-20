@@ -15,6 +15,7 @@ import TrinhChieuNap from "./pages/TrinhChieuNap";
 import PasswordLab from "./pages/PasswordLab";
 import BangTin from "./pages/BangTin";
 import BangTinProfile from "./pages/BangTinProfile";
+import { AutoScale } from "./components/AutoScale";
 
 // Guard for the Bảng tin sub-app: anonymous visitors go to the Bảng tin login
 // (which is the shared login page under the /bang-tin prefix), not to Nhắn tin.
@@ -62,16 +63,28 @@ export default function App() {
       </Route>
 
       {/* Bảng tin (mạng xã hội) — dùng chung tài khoản với Nhắn tin. */}
-      <Route path="/bang-tin/dang-nhap" component={Login} />
-      <Route path="/bang-tin/dang-ky" component={Signup} />
+      <Route path="/bang-tin/dang-nhap">
+        <AutoScale>
+          <Login />
+        </AutoScale>
+      </Route>
+      <Route path="/bang-tin/dang-ky">
+        <AutoScale>
+          <Signup />
+        </AutoScale>
+      </Route>
       <Route path="/bang-tin/ho-so">
         <BangTinProtected>
-          <BangTinProfile />
+          <AutoScale>
+            <BangTinProfile />
+          </AutoScale>
         </BangTinProtected>
       </Route>
       <Route path="/bang-tin">
         <BangTinProtected>
-          <BangTin />
+          <AutoScale>
+            <BangTin />
+          </AutoScale>
         </BangTinProtected>
       </Route>
 

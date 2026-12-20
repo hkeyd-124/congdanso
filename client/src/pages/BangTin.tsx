@@ -4,6 +4,7 @@ import { trpc } from "@/_core/trpc";
 import { useAuth } from "@/_core/useAuth";
 import { Avatar } from "@/components/chat/Avatar";
 import { ChatShell } from "@/components/chat/ChatShell";
+import { GameFrame } from "@/components/GameFrame";
 import { Button } from "@/components/ui/button";
 import { REACTIONS, timeAgo, type ReactionKind } from "@shared/social";
 
@@ -97,7 +98,13 @@ export default function BangTin() {
       </div>
 
       <ChatShell themeId={themeId} className="min-h-0 flex-1">
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6">
+        <div
+          className={
+            tab === "homework"
+              ? "mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden px-4 pb-4 pt-5 sm:px-6"
+              : "mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6"
+          }
+        >
           <header className="mb-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <span
@@ -181,11 +188,9 @@ export default function BangTin() {
           </div>
 
           {tab === "homework" ? (
-            <iframe
+            <GameFrame
               title="Bài tập — Em thông minh khi sử dụng mạng xã hội"
               src="/bang-tin-bai-tap/index.html"
-              className="h-[calc(100dvh-250px)] min-h-[420px] w-full rounded-3xl border border-[var(--chat-line)] bg-white"
-              allow="fullscreen"
             />
           ) : (
             <>

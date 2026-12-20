@@ -12,6 +12,9 @@ const MAX_SCALE = 1;
 export function GameFrame({ src, title }: { src: string; title: string }) {
   const outerRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const moRef = useRef<MutationObserver | null>(null);
+  const measuringRef = useRef(false);
+  const lastRef = useRef({ scale: 1, w: 0, h: 0 });
   const [scale, setScale] = useState(1);
   const [logical, setLogical] = useState({ w: 0, h: 0 });
 
@@ -25,6 +28,13 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
 
     const doc = frame.contentDocument;
     if (!doc || !doc.documentElement) return;
+
+    // Tạm ngắt MutationObserver trong lúc đo: việc đo có đổi thuộc tính hidden
+    // của #level/#home, nếu observer vẫn chạy thì nó sẽ gọi lại fit() liên tục
+    // (vòng lặp vô hạn -> giao diện chớp nháy).
+    const mo = moRef.current;
+    if (mo) mo.disconnect();
+    measuringRef.current = true;
 
     const apply = (s: number) => {
       const w = cw / s;
@@ -75,8 +85,21 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
       }
     }
     const { w, h } = apply(s);
-    setScale(s);
-    setLogical({ w, h });
+
+    // Bỏ các bản ghi do chính lần đo sinh ra, rồi mới nối lại observer.
+    if (mo) {
+      mo.takeRecords();
+      mo.observe(doc.documentElement, { childList: true, subtree: true, attributes: true });
+    }
+    measuringRef.current = false;
+
+    // Chỉ cập nhật state khi giá trị thật sự đổi — tránh re-render vô ích.
+    const prev = lastRef.current;
+    if (Math.abs(prev.scale - s) > 0.0005 || Math.abs(prev.w - w) > 0.5 || Math.abs(prev.h - h) > 0.5) {
+      lastRef.current = { scale: s, w, h };
+      setScale(s);
+      setLogical({ w, h });
+    }
   }, []);
 
   useEffect(() => {
@@ -86,6 +109,7 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
 
     let raf = 0;
     const schedule = () => {
+      if (measuringRef.current) return;
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => requestAnimationFrame(fit));
     };
@@ -94,9 +118,10 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
       schedule();
       const doc = frame.contentDocument;
       if (doc) {
+        moRef.current?.disconnect();
         const mo = new MutationObserver(schedule);
         mo.observe(doc.documentElement, { childList: true, subtree: true, attributes: true });
-        (frame as unknown as { __mo?: MutationObserver }).__mo = mo;
+        moRef.current = mo;
       }
     };
 
@@ -113,7 +138,8 @@ export function GameFrame({ src, title }: { src: string; title: string }) {
     return () => {
       cancelAnimationFrame(raf);
       frame.removeEventListener("load", onLoad);
-      (frame as unknown as { __mo?: MutationObserver }).__mo?.disconnect();
+      moRef.current?.disconnect();
+      moRef.current = null;
       ro.disconnect();
       window.removeEventListener("resize", schedule);
       window.removeEventListener("orientationchange", schedule);

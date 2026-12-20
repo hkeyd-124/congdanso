@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 // bằng CSS transform: scale(scale). Nhờ vậy game bên trong luôn có đủ chỗ
 // (không sinh thanh cuộn, không cắt chữ) và toàn bộ nội dung nằm gọn trong
 // khung. Không bao giờ phóng to quá 1.0 (không làm chữ to bất thường).
-const MIN_SCALE = 0.35;
+const MIN_SCALE = 0.3;
 const MAX_SCALE = 1;
 
 export function GameFrame({ src, title }: { src: string; title: string }) {

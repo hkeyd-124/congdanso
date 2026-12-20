@@ -101,11 +101,17 @@ export default function BangTin() {
         <div
           className={
             tab === "homework"
-              ? "mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden px-4 pb-4 pt-5 sm:px-6"
+              ? "mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden px-4 pb-4 pt-5 sm:px-6 [@media(max-height:700px)]:pb-2 [@media(max-height:700px)]:pt-2"
               : "mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6"
           }
         >
-          <header className="mb-4 flex items-center justify-between gap-3">
+          <header
+            className={
+              tab === "homework"
+                ? "mb-4 flex items-center justify-between gap-3 [@media(max-height:700px)]:mb-2 [@media(max-height:700px)]:hidden"
+                : "mb-4 flex items-center justify-between gap-3"
+            }
+          >
             <div className="flex items-center gap-3">
               <span
                 className="flex h-11 w-11 items-center justify-center rounded-2xl text-xl text-white shadow-sm"
@@ -160,7 +166,13 @@ export default function BangTin() {
           </header>
 
           {/* Tabs — cùng kiểu với tab Bài tập của app Nhắn tin */}
-          <div className="mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1">
+          <div
+            className={
+              tab === "homework"
+                ? "mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1 [@media(max-height:700px)]:mb-2"
+                : "mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1"
+            }
+          >
             <button
               type="button"
               onClick={() => setTab("feed")}

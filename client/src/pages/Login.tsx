@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useLocation } from "wouter";
 import { useAuth } from "@/_core/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 // server maps it to the synthetic address.
 export default function Login() {
   const { login, user } = useAuth();
+  // The same login page serves both sub-apps: /nhan-tin/dang-nhap and
+  // /bang-tin/dang-nhap. The prefix decides where the student lands afterwards.
+  const [location] = useLocation();
+  const prefix = location.startsWith("/bang-tin") ? "/bang-tin" : "/nhan-tin";
+  const appName = prefix === "/bang-tin" ? "Bảng tin" : "Nhắn tin";
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +34,7 @@ export default function Login() {
     }
   }
 
-  if (user) return <Redirect to="/nhan-tin" />;
+  if (user) return <Redirect to={prefix} />;
 
   return (
     <div className="flex h-full flex-col bg-background">
@@ -39,7 +44,7 @@ export default function Login() {
             ← Về menu
           </a>
         </Link>
-        <span className="text-sm font-semibold text-muted-foreground">Nhắn tin</span>
+        <span className="text-sm font-semibold text-muted-foreground">{appName}</span>
       </div>
       <main className="mx-auto flex w-full min-h-0 max-w-sm flex-1 flex-col justify-center p-6">
       <Card className="rounded-3xl">
@@ -77,7 +82,7 @@ export default function Login() {
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Chưa có tài khoản?{" "}
-            <Link to="/nhan-tin/dang-ky">
+            <Link to={`${prefix}/dang-ky`}>
               <a className="font-semibold text-primary underline">Tạo tài khoản</a>
             </Link>
           </p>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, Redirect } from "wouter";
+import { Link, Redirect, useLocation } from "wouter";
 import { useAuth } from "@/_core/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 // verification. The only thing blocked is a login name someone already uses.
 export default function Signup() {
   const { signup, user } = useAuth();
+  // Shared by /nhan-tin/dang-ky and /bang-tin/dang-ky — the prefix decides
+  // which sub-app the student lands in after creating the account.
+  const [location] = useLocation();
+  const prefix = location.startsWith("/bang-tin") ? "/bang-tin" : "/nhan-tin";
+  const appName = prefix === "/bang-tin" ? "Bảng tin" : "Nhắn tin";
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [password, setPassword] = useState("");
@@ -29,7 +34,7 @@ export default function Signup() {
     }
   }
 
-  if (user) return <Redirect to="/nhan-tin" />;
+  if (user) return <Redirect to={prefix} />;
 
   return (
     <div className="flex h-full flex-col bg-background">
@@ -39,7 +44,7 @@ export default function Signup() {
             ← Về menu
           </a>
         </Link>
-        <span className="text-sm font-semibold text-muted-foreground">Nhắn tin</span>
+        <span className="text-sm font-semibold text-muted-foreground">{appName}</span>
       </div>
       <main className="mx-auto flex w-full min-h-0 max-w-sm flex-1 flex-col justify-center p-6">
       <Card className="rounded-3xl">
@@ -93,7 +98,7 @@ export default function Signup() {
           </form>
           <p className="mt-4 text-center text-sm text-muted-foreground">
             Đã có tài khoản?{" "}
-            <Link to="/nhan-tin/dang-nhap">
+            <Link to={`${prefix}/dang-nhap`}>
               <a className="font-semibold text-primary underline">Đăng nhập</a>
             </Link>
           </p>

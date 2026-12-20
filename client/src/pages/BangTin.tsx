@@ -1,0 +1,520 @@
+import { useRef, useState, type FormEvent } from "react";
+import { Link, useLocation } from "wouter";
+import { trpc } from "@/_core/trpc";
+import { useAuth } from "@/_core/useAuth";
+import { Avatar } from "@/components/chat/Avatar";
+import { ChatShell } from "@/components/chat/ChatShell";
+import { Button } from "@/components/ui/button";
+import { REACTIONS, timeAgo, type ReactionKind } from "@shared/social";
+
+type FeedPost = {
+  id: string;
+  author: { userId: string; username: string; displayName: string; avatarKey: string | null; publicId: string };
+  body: string;
+  imageKey: string | null;
+  createdAt: Date | string;
+  reactionCounts: Record<ReactionKind, number>;
+  reactionTotal: number;
+  myReaction: ReactionKind | null;
+  commentCount: number;
+  sharedFrom: {
+    id: string;
+    author: { userId: string; username: string; displayName: string; avatarKey: string | null; publicId: string };
+    body: string;
+    imageKey: string | null;
+    createdAt: Date | string;
+  } | null;
+};
+
+// App "Bảng tin" — mạng xã hội đơn giản: đăng bài, chia sẻ lại, 6 cảm xúc,
+// bình luận, chuông thông báo. Dùng chung tài khoản + hồ sơ với Nhắn tin.
+export default function BangTin() {
+  const { logout } = useAuth();
+  const [, navigate] = useLocation();
+  const utils = trpc.useUtils();
+
+  const profile = trpc.profile.me.useQuery();
+  const feed = trpc.social.feed.useQuery({ limit: 30 }, { refetchInterval: 15000 });
+  const unread = trpc.social.unreadNotifications.useQuery(undefined, { refetchInterval: 15000 });
+
+  const [body, setBody] = useState("");
+  const [imageKey, setImageKey] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showBell, setShowBell] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const uploadUrl = trpc.files.uploadUrl.useMutation();
+  const commit = trpc.files.commit.useMutation();
+  const createPost = trpc.social.createPost.useMutation({
+    onSuccess: () => {
+      setBody("");
+      setImageKey(null);
+      void utils.social.feed.invalidate();
+    },
+    onError: (e) => setError(e.message),
+  });
+
+  const themeId = profile.data?.theme ?? "hong";
+
+  async function onPickImage(file: File) {
+    setError(null);
+    setUploading(true);
+    try {
+      const { key, uploadUrl: url } = await uploadUrl.mutateAsync({
+        name: file.name || "anh.png",
+        contentType: file.type || "image/png",
+      });
+      const res = await fetch(url, { method: "PUT", body: file, headers: { "content-type": file.type } });
+      if (!res.ok) throw new Error("Tải ảnh lên chưa được.");
+      await commit.mutateAsync({ key, name: file.name || "anh.png" });
+      setImageKey(key);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Tải ảnh lên chưa được.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    if (!body.trim() && !imageKey) {
+      setError("Em viết gì đó hoặc thêm ảnh nhé.");
+      return;
+    }
+    createPost.mutate({ body: body.trim(), imageKey });
+  }
+
+  return (
+    <div className="flex h-full flex-col bg-background">
+      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
+        <Link to="/">
+          <a className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">← Về menu</a>
+        </Link>
+        <span className="text-sm font-semibold text-muted-foreground">Bảng tin</span>
+      </div>
+
+      <ChatShell themeId={themeId} className="min-h-0 flex-1">
+        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6">
+          <header className="mb-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span
+                className="flex h-11 w-11 items-center justify-center rounded-2xl text-xl text-white shadow-sm"
+                style={{ background: "linear-gradient(135deg, #7C5CD6, #5B8DEF)" }}
+                aria-hidden="true"
+              >
+                📰
+              </span>
+              <div>
+                <h1 className="font-display text-2xl font-extrabold leading-tight">Bảng tin</h1>
+                {profile.data && (
+                  <p className="text-xs text-[var(--chat-ink-soft)]">
+                    {profile.data.displayName} · ID {profile.data.publicId}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                aria-label="Thông báo"
+                className="relative flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-[var(--chat-bg)]"
+                onClick={() => setShowBell((v) => !v)}
+              >
+                🔔
+                {(unread.data ?? 0) > 0 && (
+                  <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#E8557F] px-1 text-[11px] font-bold text-white">
+                    {unread.data}
+                  </span>
+                )}
+              </button>
+              <Link to="/bang-tin/ho-so">
+                <a
+                  aria-label="Trang cá nhân"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-[var(--chat-bg)]"
+                >
+                  👤
+                </a>
+              </Link>
+              <button
+                type="button"
+                aria-label="Đăng xuất"
+                className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-[var(--chat-bg)]"
+                onClick={async () => {
+                  await logout();
+                  navigate("/nhan-tin/dang-nhap");
+                }}
+              >
+                ↪
+              </button>
+            </div>
+          </header>
+
+          {showBell && <NotificationPanel onClose={() => setShowBell(false)} />}
+
+          {/* Ô đăng bài */}
+          <form
+            onSubmit={onSubmit}
+            className="mb-5 rounded-3xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-4"
+          >
+            <div className="flex gap-3">
+              <Avatar name={profile.data?.displayName ?? "Em"} avatarKey={profile.data?.avatarKey} size={40} />
+              <textarea
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                placeholder="Em đang nghĩ gì? Viết lên bảng tin nhé…"
+                rows={3}
+                maxLength={2000}
+                className="min-h-[72px] flex-1 resize-none rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] px-3 py-2 text-sm outline-none focus:border-[var(--chat-accent)]"
+              />
+            </div>
+            {imageKey && (
+              <div className="mt-3 flex items-center gap-2">
+                <img src={`/app-storage/${imageKey}`} alt="" className="h-20 w-20 rounded-xl object-cover" />
+                <button
+                  type="button"
+                  className="text-sm font-semibold text-[var(--chat-accent)]"
+                  onClick={() => setImageKey(null)}
+                >
+                  Bỏ ảnh
+                </button>
+              </div>
+            )}
+            {error && <p className="mt-2 text-sm text-destructive">{error}</p>}
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void onPickImage(f);
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                className="rounded-full"
+                disabled={uploading}
+                onClick={() => fileRef.current?.click()}
+              >
+                {uploading ? "Đang tải ảnh…" : "🖼️ Thêm ảnh"}
+              </Button>
+              <Button type="submit" className="rounded-full" disabled={createPost.isPending}>
+                {createPost.isPending ? "Đang đăng…" : "Đăng bài"}
+              </Button>
+            </div>
+          </form>
+
+          {/* Danh sách bài */}
+          {feed.isLoading ? (
+            <p className="py-10 text-center text-sm text-[var(--chat-ink-soft)]">Đang tải bảng tin…</p>
+          ) : feed.error ? (
+            <p className="py-10 text-center text-sm text-destructive">Không tải được bảng tin: {feed.error.message}</p>
+          ) : (feed.data ?? []).length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-[var(--chat-line)] bg-[var(--chat-surface)] px-6 py-12 text-center">
+              <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--chat-bg)] text-2xl">
+                📝
+              </div>
+              <p className="font-display text-lg font-bold">Bảng tin còn trống</p>
+              <p className="mt-1 text-sm text-[var(--chat-ink-soft)]">
+                Hãy là người đầu tiên đăng bài — viết vài dòng ở ô phía trên nhé.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {(feed.data as FeedPost[]).map((p) => (
+                <PostCard key={p.id} post={p} myUserId={profile.data?.userId ?? null} />
+              ))}
+            </div>
+          )}
+        </div>
+      </ChatShell>
+    </div>
+  );
+}
+
+function NotificationPanel({ onClose }: { onClose: () => void }) {
+  const utils = trpc.useUtils();
+  const list = trpc.social.notifications.useQuery();
+  const markRead = trpc.social.markNotificationsRead.useMutation({
+    onSuccess: () => {
+      void utils.social.unreadNotifications.invalidate();
+      void utils.social.notifications.invalidate();
+    },
+  });
+
+  return (
+    <section className="mb-5 rounded-3xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="font-display text-lg font-bold">Thông báo</h2>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="text-sm font-semibold text-[var(--chat-accent)]"
+            onClick={() => markRead.mutate()}
+          >
+            Đánh dấu đã đọc
+          </button>
+          <button type="button" className="text-sm text-[var(--chat-ink-soft)]" onClick={onClose}>
+            Đóng
+          </button>
+        </div>
+      </div>
+      {list.isLoading ? (
+        <p className="text-sm text-[var(--chat-ink-soft)]">Đang tải…</p>
+      ) : (list.data ?? []).length === 0 ? (
+        <p className="text-sm text-[var(--chat-ink-soft)]">Chưa có thông báo nào.</p>
+      ) : (
+        <ul className="space-y-2">
+          {(list.data ?? []).map((n) => (
+            <li
+              key={n.id}
+              className="flex items-start gap-3 rounded-2xl px-2 py-2"
+              style={{ backgroundColor: n.readAt ? "transparent" : "var(--chat-bg)" }}
+            >
+              <Avatar name={n.actor.displayName} avatarKey={n.actor.avatarKey} size={36} />
+              <div className="min-w-0 flex-1 text-sm">
+                <p>
+                  <strong>{n.actor.displayName}</strong>{" "}
+                  {n.kind === "like" ? "đã thả cảm xúc vào bài của em" : n.kind === "comment" ? "đã bình luận bài của em" : "đã chia sẻ bài của em"}
+                </p>
+                <p className="truncate text-xs text-[var(--chat-ink-soft)]">
+                  {n.postBody || "(bài có ảnh)"} · {timeAgo(n.createdAt)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function PostCard({ post, myUserId }: { post: FeedPost; myUserId: string | null }) {
+  const utils = trpc.useUtils();
+  const [showComments, setShowComments] = useState(false);
+  const [comment, setComment] = useState("");
+  const [sharing, setSharing] = useState(false);
+  const [shareBody, setShareBody] = useState("");
+
+  const react = trpc.social.react.useMutation({
+    onSuccess: () => void utils.social.feed.invalidate(),
+  });
+  const remove = trpc.social.deletePost.useMutation({
+    onSuccess: () => void utils.social.feed.invalidate(),
+  });
+  const share = trpc.social.share.useMutation({
+    onSuccess: () => {
+      setSharing(false);
+      setShareBody("");
+      void utils.social.feed.invalidate();
+    },
+  });
+  const comments = trpc.social.comments.useQuery({ postId: post.id }, { enabled: showComments });
+  const addComment = trpc.social.addComment.useMutation({
+    onSuccess: () => {
+      setComment("");
+      void utils.social.comments.invalidate({ postId: post.id });
+      void utils.social.feed.invalidate();
+    },
+  });
+  const delComment = trpc.social.deleteComment.useMutation({
+    onSuccess: () => {
+      void utils.social.comments.invalidate({ postId: post.id });
+      void utils.social.feed.invalidate();
+    },
+  });
+
+  const isMine = myUserId === post.author.userId;
+
+  return (
+    <article className="rounded-3xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-4">
+      <div className="flex items-start gap-3">
+        <Avatar name={post.author.displayName} avatarKey={post.author.avatarKey} size={44} />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold leading-tight">{post.author.displayName}</p>
+          <p className="text-xs text-[var(--chat-ink-soft)]">
+            @{post.author.username} · {timeAgo(post.createdAt)}
+          </p>
+        </div>
+        {isMine && (
+          <button
+            type="button"
+            aria-label="Xoá bài"
+            className="rounded-full px-2 py-1 text-sm text-[var(--chat-ink-soft)] hover:bg-[var(--chat-bg)]"
+            onClick={() => remove.mutate({ id: post.id })}
+          >
+            🗑️
+          </button>
+        )}
+      </div>
+
+      {post.sharedFrom && (
+        <p className="mt-3 text-sm text-[var(--chat-ink-soft)]">
+          🔁 <strong>{post.author.displayName}</strong> đã chia sẻ bài của{" "}
+          <strong>{post.sharedFrom.author.displayName}</strong>
+        </p>
+      )}
+
+      {post.body && <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed">{post.body}</p>}
+
+      {post.imageKey && (
+        <img
+          src={`/app-storage/${post.imageKey}`}
+          alt=""
+          className="mt-3 max-h-[420px] w-full rounded-2xl object-cover"
+        />
+      )}
+
+      {post.sharedFrom && (
+        <div className="mt-3 rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] p-3">
+          <div className="flex items-center gap-2">
+            <Avatar name={post.sharedFrom.author.displayName} avatarKey={post.sharedFrom.author.avatarKey} size={32} />
+            <div>
+              <p className="text-sm font-semibold leading-tight">{post.sharedFrom.author.displayName}</p>
+              <p className="text-xs text-[var(--chat-ink-soft)]">{timeAgo(post.sharedFrom.createdAt)}</p>
+            </div>
+          </div>
+          {post.sharedFrom.body && (
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{post.sharedFrom.body}</p>
+          )}
+          {post.sharedFrom.imageKey && (
+            <img
+              src={`/app-storage/${post.sharedFrom.imageKey}`}
+              alt=""
+              className="mt-2 max-h-[320px] w-full rounded-xl object-cover"
+            />
+          )}
+        </div>
+      )}
+
+      {/* Cảm xúc */}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {REACTIONS.map((r) => {
+          const on = post.myReaction === r.kind;
+          const n = post.reactionCounts[r.kind] ?? 0;
+          return (
+            <button
+              key={r.kind}
+              type="button"
+              aria-label={r.label}
+              title={r.label}
+              onClick={() => react.mutate({ postId: post.id, kind: on ? null : r.kind })}
+              className="flex items-center gap-1 rounded-full border px-2.5 py-1 text-sm transition-colors"
+              style={{
+                borderColor: on ? "var(--chat-accent)" : "var(--chat-line)",
+                backgroundColor: on ? "var(--chat-accent)" : "transparent",
+                color: on ? "var(--chat-accent-ink)" : "var(--chat-ink)",
+              }}
+            >
+              <span>{r.emoji}</span>
+              {n > 0 && <span className="text-xs font-semibold">{n}</span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 flex items-center gap-4 border-t border-[var(--chat-line)] pt-3 text-sm font-semibold">
+        <button
+          type="button"
+          className="text-[var(--chat-ink-soft)] hover:text-[var(--chat-accent)]"
+          onClick={() => setShowComments((v) => !v)}
+        >
+          💬 Bình luận ({post.commentCount})
+        </button>
+        <button
+          type="button"
+          className="text-[var(--chat-ink-soft)] hover:text-[var(--chat-accent)]"
+          onClick={() => setSharing((v) => !v)}
+        >
+          🔁 Chia sẻ
+        </button>
+        {post.reactionTotal > 0 && (
+          <span className="ml-auto text-xs font-normal text-[var(--chat-ink-soft)]">
+            {post.reactionTotal} cảm xúc
+          </span>
+        )}
+      </div>
+
+      {sharing && (
+        <div className="mt-3 rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-bg)] p-3">
+          <textarea
+            value={shareBody}
+            onChange={(e) => setShareBody(e.target.value)}
+            placeholder="Viết gì đó khi chia sẻ (không bắt buộc)…"
+            rows={2}
+            maxLength={2000}
+            className="w-full resize-none rounded-xl border border-[var(--chat-line)] bg-[var(--chat-surface)] px-3 py-2 text-sm outline-none focus:border-[var(--chat-accent)]"
+          />
+          <div className="mt-2 flex justify-end gap-2">
+            <Button variant="outline" className="rounded-full" onClick={() => setSharing(false)}>
+              Huỷ
+            </Button>
+            <Button
+              className="rounded-full"
+              disabled={share.isPending}
+              onClick={() => share.mutate({ postId: post.id, body: shareBody })}
+            >
+              {share.isPending ? "Đang chia sẻ…" : "Chia sẻ lên bảng tin"}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {showComments && (
+        <div className="mt-3 space-y-2">
+          {comments.isLoading ? (
+            <p className="text-sm text-[var(--chat-ink-soft)]">Đang tải bình luận…</p>
+          ) : (comments.data ?? []).length === 0 ? (
+            <p className="text-sm text-[var(--chat-ink-soft)]">Chưa có bình luận nào.</p>
+          ) : (
+            (comments.data ?? []).map((c) => (
+              <div key={c.id} className="flex items-start gap-2">
+                <Avatar name={c.author.displayName} avatarKey={c.author.avatarKey} size={30} />
+                <div className="min-w-0 flex-1 rounded-2xl bg-[var(--chat-bg)] px-3 py-2">
+                  <p className="text-sm">
+                    <strong>{c.author.displayName}</strong>{" "}
+                    <span className="text-xs text-[var(--chat-ink-soft)]">{timeAgo(c.createdAt)}</span>
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm">{c.body}</p>
+                </div>
+                {myUserId === c.author.userId && (
+                  <button
+                    type="button"
+                    aria-label="Xoá bình luận"
+                    className="px-1 text-xs text-[var(--chat-ink-soft)]"
+                    onClick={() => delComment.mutate({ id: c.id })}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            ))
+          )}
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!comment.trim()) return;
+              addComment.mutate({ postId: post.id, body: comment.trim() });
+            }}
+          >
+            <input
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Viết bình luận…"
+              maxLength={1000}
+              className="flex-1 rounded-full border border-[var(--chat-line)] bg-[var(--chat-bg)] px-4 py-2 text-sm outline-none focus:border-[var(--chat-accent)]"
+            />
+            <Button type="submit" className="rounded-full" disabled={addComment.isPending || !comment.trim()}>
+              Gửi
+            </Button>
+          </form>
+        </div>
+      )}
+    </article>
+  );
+}

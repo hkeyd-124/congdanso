@@ -11,6 +11,8 @@ import TrinhChieuAnh from "./pages/TrinhChieuAnh";
 import TrinhChieuChieu from "./pages/TrinhChieuChieu";
 import TrinhChieuNap from "./pages/TrinhChieuNap";
 import PasswordLab from "./pages/PasswordLab";
+import BangTin from "./pages/BangTin";
+import BangTinProfile from "./pages/BangTinProfile";
 
 // Routes. The home menu is public; only the Nhắn tin sub-app is guarded.
 export default function App() {
@@ -45,6 +47,21 @@ export default function App() {
       <Route path="/nhan-tin/ho-so">
         <Protected>
           <ChatProfile />
+        </Protected>
+      </Route>
+
+      {/* Bảng tin (mạng xã hội) — dùng chung tài khoản với Nhắn tin. */}
+      <Route path="/bang-tin/dang-nhap">
+        <Redirect to="/nhan-tin/dang-nhap" />
+      </Route>
+      <Route path="/bang-tin/ho-so">
+        <Protected>
+          <BangTinProfile />
+        </Protected>
+      </Route>
+      <Route path="/bang-tin">
+        <Protected>
+          <BangTin />
         </Protected>
       </Route>
 

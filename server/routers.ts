@@ -18,6 +18,7 @@ import {
 import { putSlideObject, SLIDE_IMAGE_TYPES, SLIDE_MAX_UPLOAD_BYTES } from "./slide-storage";
 import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN, usernameToEmail } from "../shared/chat";
 import * as q from "./db";
+import * as social from "./social-db";
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 //
@@ -579,6 +580,88 @@ const slideshowRouter = router({
     }),
 });
 
+// ── Bảng tin (mạng xã hội) ───────────────────────────────────────────────────
+// Dùng chung tài khoản + hồ sơ với Nhắn tin: mọi procedure là protectedProcedure
+// và mọi thao tác ghi đều lọc theo ctx.user.id.
+
+const reactionKindSchema = z.enum(social.REACTION_KINDS);
+
+const socialRouter = router({
+  feed: protectedProcedure
+    .input(z.object({ limit: z.number().int().min(1).max(50).default(20), before: z.date().optional() }))
+    .query(({ ctx, input }) => social.listFeed(ctx.user.id, input.limit, input.before)),
+
+  myPosts: protectedProcedure.query(({ ctx }) => social.listPostsByAuthor(ctx.user.id)),
+
+  createPost: protectedProcedure
+    .input(z.object({ body: z.string().max(2000).default(""), imageKey: z.string().max(500).nullable().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const body = input.body.trim();
+      if (!body && !input.imageKey) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Bài đăng trống — em viết gì đó hoặc thêm ảnh nhé." });
+      }
+      return social.createPost({ authorId: ctx.user.id, body, imageKey: input.imageKey ?? null });
+    }),
+
+  deletePost: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const ok = await social.deletePost(input.id, ctx.user.id);
+      if (!ok) throw new TRPCError({ code: "FORBIDDEN", message: "Em chỉ xoá được bài của mình." });
+      return { ok: true };
+    }),
+
+  share: protectedProcedure
+    .input(z.object({ postId: z.uuid(), body: z.string().max(2000).default("") }))
+    .mutation(async ({ ctx, input }) => {
+      const res = await social.sharePost({ userId: ctx.user.id, postId: input.postId, body: input.body.trim() });
+      if (!res) throw new TRPCError({ code: "NOT_FOUND", message: "Bài này không còn nữa." });
+      return res;
+    }),
+
+  react: protectedProcedure
+    .input(z.object({ postId: z.uuid(), kind: reactionKindSchema.nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await social.setReaction({ userId: ctx.user.id, postId: input.postId, kind: input.kind });
+      } catch (e) {
+        if (e instanceof Error && e.message === "NOT_FOUND") {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Bài này không còn nữa." });
+        }
+        throw e;
+      }
+    }),
+
+  comments: protectedProcedure
+    .input(z.object({ postId: z.uuid() }))
+    .query(({ input }) => social.listComments(input.postId)),
+
+  addComment: protectedProcedure
+    .input(z.object({ postId: z.uuid(), body: z.string().min(1).max(1000) }))
+    .mutation(async ({ ctx, input }) => {
+      const row = await social.addComment({ userId: ctx.user.id, postId: input.postId, body: input.body.trim() });
+      if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "Bài này không còn nữa." });
+      return row;
+    }),
+
+  deleteComment: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const ok = await social.deleteComment(input.id, ctx.user.id);
+      if (!ok) throw new TRPCError({ code: "FORBIDDEN", message: "Em chỉ xoá được bình luận của mình." });
+      return { ok: true };
+    }),
+
+  notifications: protectedProcedure.query(({ ctx }) => social.listNotifications(ctx.user.id)),
+
+  unreadNotifications: protectedProcedure.query(({ ctx }) => social.countUnreadNotifications(ctx.user.id)),
+
+  markNotificationsRead: protectedProcedure.mutation(async ({ ctx }) => {
+    await social.markNotificationsRead(ctx.user.id);
+    return { ok: true };
+  }),
+});
+
 export const appRouter = router({
   auth: authRouter,
   profile: profileRouter,
@@ -586,6 +669,7 @@ export const appRouter = router({
   chat: chatRouter,
   files: filesRouter,
   slideshow: slideshowRouter,
+  social: socialRouter,
 });
 
 export type AppRouter = typeof appRouter;

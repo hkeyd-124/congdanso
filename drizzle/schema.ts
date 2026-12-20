@@ -251,3 +251,92 @@ export const slideUploadChunks = pgTable(
   },
   (t) => [uniqueIndex("slide_upload_chunks_unique").on(t.uploadId, t.idx)],
 );
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BUSINESS TABLES — app "Bảng tin" (mạng xã hội).
+//
+// Dùng chung tài khoản + hồ sơ với Nhắn tin: mọi bảng ở đây chỉ trỏ tới
+// `users.id` (và đọc tên/ảnh qua `profiles`), không có bảng user/profile riêng.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Một bài đăng. `sharedFromPostId` khác null = bài chia sẻ lại (repost). */
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull().default(""),
+    imageKey: text("image_key"),
+    sharedFromPostId: uuid("shared_from_post_id"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("posts_author_idx").on(t.authorId),
+    index("posts_created_idx").on(t.createdAt),
+    index("posts_shared_from_idx").on(t.sharedFromPostId),
+  ],
+);
+
+/** Một cảm xúc của một người trên một bài. UNIQUE (postId, userId). */
+export const postReactions = pgTable(
+  "post_reactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // like | heart | haha | wow | sad | angry
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("post_reactions_unique").on(t.postId, t.userId),
+    index("post_reactions_post_idx").on(t.postId),
+  ],
+);
+
+/** Một bình luận. */
+export const postComments = pgTable(
+  "post_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("post_comments_post_idx").on(t.postId, t.createdAt)],
+);
+
+/** Chuông thông báo: ai vừa thích / bình luận / chia sẻ bài của mình. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    actorId: uuid("actor_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(), // like | comment | share
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    commentId: uuid("comment_id"),
+    readAt: timestamp("read_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("notifications_user_idx").on(t.userId, t.createdAt),
+    index("notifications_unread_idx").on(t.userId, t.readAt),
+  ],
+);

@@ -47,6 +47,15 @@ export const APPS: AppEntry[] = [
     needsAccount: false,
   },
   {
+    slug: "bang-tin",
+    title: "Bảng tin",
+    subtitle: "Đăng bài, chia sẻ, thả cảm xúc và bình luận với bạn bè",
+    route: "/bang-tin",
+    emoji: "📰",
+    color: "#5B8DEF",
+    needsAccount: true,
+  },
+  {
     slug: "phong-thi-nghiem-bao-mat",
     title: "Phòng thí nghiệm bảo mật",
     subtitle: "Giải mã mật khẩu, tự tạo mật khẩu và thử thách bảo mật",

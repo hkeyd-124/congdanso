@@ -15,7 +15,8 @@
     "lint": "oxlint --type-aware --max-warnings 0",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:init": "node scripts/init-db.mjs"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

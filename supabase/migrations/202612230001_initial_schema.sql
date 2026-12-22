@@ -136,7 +136,8 @@ create table if not exists public.notifications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.app_users(id) on delete cascade,
   actor_id uuid not null references public.app_users(id) on delete cascade,
-  post_id uuid references public.posts(id) on delete cascade,
+  post_id uuid not null references public.posts(id) on delete cascade,
+  comment_id uuid,
   kind text not null check (kind in ('like','comment','share')),
   read_at timestamptz,
   created_at timestamptz not null default now()

@@ -21,9 +21,9 @@ export class SupabaseRequestError extends Error {
 }
 
 function credentials(): { baseUrl: string; key: string } {
-  const baseUrl = env.config("SUPABASE_URL").replace(/\\/+$/, "");
+  const baseUrl = env.config("SUPABASE_URL").replace(/\/+$/, "");
   const key = env.secret("SUPABASE_SERVICE_ROLE_KEY");
-  if (!/^https:\\/\\/[a-z0-9-]+\\.supabase\\.co$/i.test(baseUrl)) {
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(baseUrl)) {
     throw new Error("SUPABASE_URL is not a valid Supabase project URL.");
   }
   return { baseUrl, key };

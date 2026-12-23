@@ -5,7 +5,7 @@
  */
 import { env } from "../_core/env";
 import { outboundFetch } from "../_core/fetch";
-import { selectRows, supabaseRequest, upsertRows } from "./supabase";
+import { deleteRows, selectRows, supabaseRequest, upsertRows } from "./supabase";
 import type { UserRole } from "../../shared/constants";
 import type { SessionUser } from "../../shared/types";
 
@@ -94,7 +94,13 @@ export async function createStudentAccount(input: {
       },
     });
   } catch (error) {
-    // Avoid leaving an Auth account with no application profile.
+    // app_users is intentionally independent from auth.users, so clean up both
+    // records explicitly if profile creation fails.
+    try {
+      await deleteRows("app_users", { id: `eq.${created.id}` });
+    } catch {
+      // Preserve the original database error; cleanup is best-effort.
+    }
     try {
       await authRequest(`admin/users/${created.id}`, { method: "DELETE" });
     } catch {

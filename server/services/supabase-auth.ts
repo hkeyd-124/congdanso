@@ -5,7 +5,7 @@
  */
 import { env } from "../_core/env";
 import { outboundFetch } from "../_core/fetch";
-import { insertRows, selectRows, upsertRows } from "./supabase";
+import { insertRows, selectRows, supabaseRequest, upsertRows } from "./supabase";
 import type { SessionUser, UserRole } from "../../shared/types";
 
 type AuthUser = {
@@ -33,7 +33,7 @@ function config() {
 
 async function authRequest<T>(
   path: string,
-  options: { method?: "GET" | "POST"; token?: string; body?: unknown } = {},
+  options: { method?: "GET" | "POST" | "DELETE"; token?: string; body?: unknown } = {},
 ): Promise<T> {
   const { baseUrl, key } = config();
   const response = await outboundFetch(`${baseUrl}/auth/v1/${path}`, {
@@ -91,7 +91,7 @@ export async function createStudentAccount(input: {
   } catch (error) {
     // Avoid leaving an Auth account with no application profile.
     try {
-      await authRequest(`admin/users/${created.id}`, { method: "POST", body: { ban_duration: "none" } });
+      await authRequest(`admin/users/${created.id}`, { method: "DELETE" });
     } catch {
       // Preserve the original database error; cleanup is best-effort.
     }

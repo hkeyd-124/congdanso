@@ -5,8 +5,9 @@
  */
 import { env } from "../_core/env";
 import { outboundFetch } from "../_core/fetch";
-import { insertRows, selectRows, supabaseRequest, upsertRows } from "./supabase";
-import type { SessionUser, UserRole } from "../../shared/types";
+import { selectRows, supabaseRequest, upsertRows } from "./supabase";
+import type { UserRole } from "../../shared/constants";
+import type { SessionUser } from "../../shared/types";
 
 type AuthUser = {
   id: string;
@@ -81,12 +82,16 @@ export async function createStudentAccount(input: {
       email,
       role: "user",
     }, "id");
-    const publicId = await generatePublicId();
-    await insertRows("profiles", {
-      user_id: created.id,
-      username: input.username,
-      display_name: input.displayName,
-      public_id: publicId,
+    // The SQL RPC creates the profile and allocates the public ID in one
+    // transaction, avoiding a race between collision checks and insertion.
+    await supabaseRequest("create_student_profile", {
+      method: "POST",
+      isRpc: true,
+      body: {
+        p_user_id: created.id,
+        p_username: input.username,
+        p_display_name: input.displayName,
+      },
     });
   } catch (error) {
     // Avoid leaving an Auth account with no application profile.

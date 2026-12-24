@@ -93,7 +93,7 @@ export function selectRows<T>(
 
 export function insertRows<T>(
   table: string,
-  rows: unknown | unknown[],
+  rows: unknown,
 ): Promise<T[]> {
   return supabaseRequest<T[]>(table, {
     method: "POST",
@@ -119,7 +119,7 @@ export function upsertRows<T>(
 export function updateRows<T>(
   table: string,
   query: Record<string, QueryValue | undefined>,
-  patch: unknown,
+  patch: Record<string, unknown>,
 ): Promise<T[]> {
   return supabaseRequest<T[]>(table, {
     method: "PATCH",

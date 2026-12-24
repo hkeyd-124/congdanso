@@ -24,7 +24,7 @@ type PostRow = {
   id: string; author_id: string; body: string; image_key: string | null;
   shared_from_post_id: string | null; created_at: string;
 };
-type ReactionRow = { post_id: string; user_id: string; kind: string };
+type EngagementRow = { post_id: string; reaction_kind: string | null; reaction_count: number | string; my_reaction: string | null; comment_count: number | string };
 type CommentRowDb = { id: string; post_id: string; author_id: string; body: string; created_at: string };
 type NotificationDbRow = {
   id: string; user_id: string; actor_id: string; kind: string; post_id: string;
@@ -58,27 +58,29 @@ async function buildFeed(rows: PostRow[], viewerId: string): Promise<FeedPost[]>
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
   const originIds = [...new Set(rows.map((row) => row.shared_from_post_id).filter((id): id is string => Boolean(id)))];
-  const [origins, reactions, commentCounts] = await Promise.all([
+  const [origins, engagement] = await Promise.all([
     originIds.length ? selectRows<PostRow>("posts", {
       id: `in.(${originIds.join(",")})`, select: POST_FIELDS,
     }) : Promise.resolve([]),
-    selectRows<ReactionRow>("post_reactions", {
-      post_id: `in.(${ids.join(",")})`, select: "post_id,user_id,kind",
+    supabaseRequest<EngagementRow[]>("get_post_engagement", {
+      method: "POST", isRpc: true, body: { p_post_ids: ids, p_viewer_id: viewerId },
     }),
-    Promise.all(ids.map(async (postId) => [postId, await countRows("post_comments", { post_id: `eq.${postId}` })] as const)),
   ]);
   const authorMap = await authorsFor([...rows.map((r) => r.author_id), ...origins.map((r) => r.author_id)]);
   const countsByPost = new Map<string, Record<ReactionKind, number>>();
   const mineByPost = new Map<string, ReactionKind>();
-  for (const reaction of reactions) {
-    const counts = countsByPost.get(reaction.post_id) ?? emptyCounts();
-    if ((REACTION_KINDS as readonly string[]).includes(reaction.kind)) {
-      counts[reaction.kind as ReactionKind] += 1;
-      countsByPost.set(reaction.post_id, counts);
-      if (reaction.user_id === viewerId) mineByPost.set(reaction.post_id, reaction.kind as ReactionKind);
+  const commentsByPost = new Map<string, number>();
+  for (const row of engagement) {
+    const counts = countsByPost.get(row.post_id) ?? emptyCounts();
+    if (row.reaction_kind && (REACTION_KINDS as readonly string[]).includes(row.reaction_kind)) {
+      counts[row.reaction_kind as ReactionKind] = Number(row.reaction_count);
     }
+    countsByPost.set(row.post_id, counts);
+    if (row.my_reaction && (REACTION_KINDS as readonly string[]).includes(row.my_reaction)) {
+      mineByPost.set(row.post_id, row.my_reaction as ReactionKind);
+    }
+    commentsByPost.set(row.post_id, Number(row.comment_count));
   }
-  const commentsByPost = new Map(commentCounts);
   const originById = new Map(origins.map((row) => [row.id, row]));
   return rows.map((post) => {
     const counts = countsByPost.get(post.id) ?? emptyCounts();

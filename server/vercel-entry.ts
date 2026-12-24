@@ -7,7 +7,6 @@
 // to /index.html via vercel.json, so mountClient() is intentionally not used.
 import "dotenv/config";
 import { Hono } from "hono";
-import { handle } from "hono/vercel";
 import { bodyLimit } from "hono/body-limit";
 import { trpcRequestGuards } from "../server/_core/trpc-guards";
 import { trpcHandler } from "../server/_core/trpc-handler";
@@ -17,8 +16,6 @@ import { serveAppStorage } from "../server/_core/storage";
 import { handleJobCallback } from "../server/_core/jobs";
 import { env } from "../server/_core/env";
 import { TRPC_MAX_BATCH_SIZE } from "../shared/constants";
-
-export const config = { runtime: "nodejs" };
 
 const app = new Hono();
 
@@ -45,4 +42,7 @@ app.use(
 app.all("/app-storage/*", (c) => serveAppStorage(c));
 app.post("/api/_jobs/:name", (c) => handleJobCallback(c, env.jobSigningSecret));
 
-export default handle(app);
+// Vercel Node.js runtime natively accepts a Hono app via its Web fetch handler.
+// Do not wrap with hono/vercel: that adapter returns a Response-style handler,
+// while this deployment is built as a Node.js Function.
+export default app;

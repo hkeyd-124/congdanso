@@ -323,7 +323,7 @@ describe("slideshow.finishUpload", () => {
     expect((err as TRPCError).code).toBe("CONFLICT");
   });
 
-  it("maps a storage refusal to BAD_REQUEST and drops the upload", async () => {
+  it("maps an unexpected storage failure to INTERNAL_SERVER_ERROR and drops the upload", async () => {
     vi.mocked(db.getSlideSession).mockResolvedValueOnce(session() as never);
     vi.mocked(db.getSlideUpload).mockResolvedValueOnce(upload() as never);
     vi.mocked(db.takeSlideUploadChunks).mockResolvedValueOnce([Buffer.from("hello").toString("base64")]);
@@ -333,7 +333,7 @@ describe("slideshow.finishUpload", () => {
       .finishUpload({ sessionId: SESSION_ID, uploadId: UPLOAD_ID })
       .catch((e) => e);
     expect(err).toBeInstanceOf(TRPCError);
-    expect((err as TRPCError).code).toBe("BAD_REQUEST");
+    expect((err as TRPCError).code).toBe("INTERNAL_SERVER_ERROR");
     expect(db.deleteSlideUpload).toHaveBeenCalledWith(UPLOAD_ID);
   });
 

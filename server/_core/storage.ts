@@ -58,6 +58,10 @@ function hmac(key: Buffer | string, value: string) {
 function awsEncode(value: string) {
   return encodeURIComponent(value).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 }
+export function buildCanonicalRequest(method: string, uri: string, canonicalQuery: string, host: string): string {
+  return [method, uri, canonicalQuery, "host:" + host + "\n", "host", "UNSIGNED-PAYLOAD"].join("\n");
+}
+
 function signedUrl(op: Op, key: string, _contentType?: string, expiresSeconds = 600): string {
   const cfg = r2Config();
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
@@ -77,7 +81,7 @@ function signedUrl(op: Op, key: string, _contentType?: string, expiresSeconds = 
   };
   const canonicalQuery = Object.entries(params).sort(([a],[b])=>a < b ? -1 : a > b ? 1 : 0)
     .map(([k,v])=>`${awsEncode(k)}=${awsEncode(v)}`).join("&");
-  const canonicalRequest = [method,uri,canonicalQuery,`host:${host}`,headers,"UNSIGNED-PAYLOAD"].join("\n");
+  const canonicalRequest = buildCanonicalRequest(method, uri, canonicalQuery, host);
   const stringToSign = ["AWS4-HMAC-SHA256",amzDate,scope,createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
   const kDate = hmac("AWS4"+cfg.secretAccessKey,date);
   const kRegion = hmac(kDate,"auto");
@@ -163,10 +167,18 @@ export async function storageCountAll():Promise<number> {
 async function deleteRowThenObject(key:string,ownerFilter?:string|null,any=false):Promise<boolean> {
   const query:Record<string,string>={key:`eq.${key}`};
   if (!any) query.owner_id=ownerFilter===null?"is.null":`eq.${ownerFilter}`;
+  const [record] = await selectRows<DbFile>("files", { ...query, select: "id", limit: 1 });
+  if (!record) return false;
+
+  // Keep the metadata row if R2 is temporarily unavailable. If the object is
+  // already missing, removing the stale metadata is still safe.
+  try {
+    await objectRequest("delete",key);
+  } catch (error) {
+    if (!(error instanceof StorageError && error.code === "not_found")) throw error;
+  }
   const removed=await deleteRows<DbFile>("files",query);
-  if (!removed.length) return false;
-  await objectRequest("delete",key);
-  return true;
+  return removed.length > 0;
 }
 export async function storageDeleteOwned(ownerId:string,relKey:string) { return deleteRowThenObject(canonicalKey(relKey),ownerId); }
 export async function storageDeleteAny(relKey:string) { return deleteRowThenObject(canonicalKey(relKey),null,true); }
@@ -185,6 +197,9 @@ export async function storagePutUrl(relKey:string,contentType?:string,opts:{owne
 export async function serveAppStorage(c:Context):Promise<Response> {
   try {
     const key=canonicalKey(c.req.path.replace(/^\/app-storage\//,""));
+    // Only serve objects with committed metadata; do not expose arbitrary bucket keys.
+    const record = await storageGet(key);
+    if (!record) return c.text("Not found",404);
     const url=signedUrl("get",key);
     c.header("Cache-Control","private, no-store");
     return c.redirect(url,307);

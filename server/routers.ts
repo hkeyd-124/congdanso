@@ -192,7 +192,7 @@ const chatRouter = router({
     }),
 
   send: protectedProcedure
-    .input(z.object({ id: z.uuid(), body: z.string().min(1).max(5000), imageKey: z.string().max(500).nullable().optional() }))
+    .input(z.object({ id: z.uuid(), body: z.string().max(5000).default(""), imageKey: z.string().max(500).nullable().optional() }))
     .mutation(async ({ ctx, input }) => {
       if (!(await q.isMember(input.id, ctx.user.id))) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Em không ở trong cuộc trò chuyện này." });
@@ -281,20 +281,23 @@ export function sanitizeBasename(name: string): string {
   return ext ? `${stem}.${ext}` : stem;
 }
 
+const FILE_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"] as const;
+const FILE_MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+
 const filesRouter = router({
   uploadUrl: protectedProcedure
-    .input(z.object({ name: z.string().min(1).max(200), contentType: z.string().min(1).max(100) }))
+    .input(z.object({
+      name: z.string().min(1).max(200),
+      contentType: z.enum(FILE_IMAGE_TYPES),
+    }))
     .mutation(async ({ ctx, input }) => {
       const key = `${crypto.randomUUID()}-${sanitizeBasename(input.name)}`;
       try {
         const { uploadUrl, publicPath } = await storagePutUrl(key, input.contentType, { ownerId: ctx.user.id });
         return { key, uploadUrl, publicPath };
       } catch (e) {
-        if (e instanceof StorageError && e.code === "failed") {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Ảnh này không được hỗ trợ — hãy dùng ảnh PNG/JPEG/GIF/WebP.",
-          });
+        if (e instanceof StorageError && e.code === "not_configured") {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Kho ảnh chưa được cấu hình trên máy chủ." });
         }
         throw e;
       }
@@ -304,13 +307,25 @@ const filesRouter = router({
     .input(z.object({ key: z.string().min(1).max(500), name: z.string().min(1).max(200) }))
     .mutation(async ({ ctx, input }) => {
       try {
-        return await storageCommit(input.key, { ownerId: ctx.user.id, name: input.name });
+        const record = await storageCommit(input.key, { ownerId: ctx.user.id, name: input.name });
+        if (!record.contentType || !(FILE_IMAGE_TYPES as readonly string[]).includes(record.contentType)) {
+          await storageDeleteOwned(ctx.user.id, input.key);
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Tệp tải lên không phải ảnh PNG/JPEG/GIF/WebP hợp lệ." });
+        }
+        if (record.size <= 0 || record.size > FILE_MAX_UPLOAD_BYTES) {
+          await storageDeleteOwned(ctx.user.id, input.key);
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Ảnh phải có dung lượng từ 1 byte đến 10 MB." });
+        }
+        return record;
       } catch (e) {
         if (e instanceof StorageError && e.code === "not_found") {
           throw new TRPCError({ code: "NOT_FOUND", message: "Ảnh chưa được tải lên." });
         }
         if (e instanceof StorageError && e.code === "forbidden") {
           throw new TRPCError({ code: "FORBIDDEN", message: "Ảnh này không thuộc về em." });
+        }
+        if (e instanceof StorageError && e.code === "not_configured") {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Kho ảnh chưa được cấu hình trên máy chủ." });
         }
         throw e;
       }
@@ -535,11 +550,17 @@ const slideshowRouter = router({
         record = await putSlideObject(relKey, upload.contentType, bytes);
       } catch (e) {
         await q.deleteSlideUpload(upload.id);
+        if (e instanceof StorageError && e.code === "not_configured") {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Kho ảnh chưa được cấu hình trên máy chủ." });
+        }
+        if (e instanceof StorageError && e.code === "not_found") {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy ảnh trong kho lưu trữ." });
+        }
+        if (e instanceof StorageError && e.code === "forbidden") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Không có quyền truy cập ảnh này." });
+        }
         if (e instanceof StorageError) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Ảnh này không được hỗ trợ — hãy dùng ảnh PNG/JPEG/GIF/WebP.",
-          });
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Kho ảnh gặp lỗi khi tải ảnh lên. Vui lòng thử lại." });
         }
         throw e;
       }

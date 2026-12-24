@@ -27,6 +27,8 @@ export default function ChatRoom() {
       void utils.chat.list.invalidate();
     },
   });
+  const uploadUrl = trpc.files.uploadUrl.useMutation();
+  const commitUpload = trpc.files.commit.useMutation();
   const del = trpc.chat.deleteMessage.useMutation({
     onSuccess: () => {
       void utils.chat.messages.invalidate({ id });
@@ -46,6 +48,10 @@ export default function ChatRoom() {
   const contacts = trpc.contacts.list.useQuery();
 
   const [text, setText] = useState("");
+  const [imageKey, setImageKey] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const [showThemes, setShowThemes] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
@@ -81,12 +87,45 @@ export default function ChatRoom() {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.data?.length]);
 
+  async function onPickImage(file: File) {
+    setUploadError(null);
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
+      setUploadError("Chỉ hỗ trợ ảnh PNG, JPEG, GIF hoặc WebP.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setUploadError("Ảnh không được vượt quá 10 MB.");
+      return;
+    }
+    setUploadingImage(true);
+    try {
+      const { key, uploadUrl: signedUrl } = await uploadUrl.mutateAsync({
+        name: file.name || "message-image",
+        contentType: file.type as "image/png" | "image/jpeg" | "image/gif" | "image/webp",
+      });
+      const response = await fetch(signedUrl, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type },
+      });
+      if (!response.ok) throw new Error(`R2 từ chối tải ảnh (HTTP ${response.status}).`);
+      await commitUpload.mutateAsync({ key, name: file.name || "message-image" });
+      setImageKey(key);
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : "Không tải được ảnh.");
+    } finally {
+      setUploadingImage(false);
+    }
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const body = text.trim();
-    if (!body) return;
+    if (!body && !imageKey) return;
+    await send.mutateAsync({ id, body, imageKey });
     setText("");
-    await send.mutateAsync({ id, body });
+    setImageKey(null);
+    setUploadError(null);
   }
 
   const themeId = conv.data?.theme ?? profile.data?.theme ?? "hong";
@@ -401,18 +440,42 @@ export default function ChatRoom() {
 
       <form
         onSubmit={(event) => { void onSubmit(event); }}
-        className="flex items-center gap-2 border-t border-[var(--chat-line)] bg-[var(--chat-surface)] px-3 py-3"
+        className="border-t border-[var(--chat-line)] bg-[var(--chat-surface)] px-3 py-3"
       >
-        <Input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Nhập tin nhắn..."
-          maxLength={5000}
-          className="rounded-full text-base"
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/png,image/jpeg,image/gif,image/webp"
+          className="hidden"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void onPickImage(file);
+            event.currentTarget.value = "";
+          }}
         />
-        <Button type="submit" className="rounded-full" disabled={send.isPending || !text.trim()}>
-          Gửi
-        </Button>
+        {imageKey && (
+          <div className="mb-2 flex items-center gap-2">
+            <img src={`/app-storage/${imageKey}`} alt="Ảnh đính kèm" className="h-14 w-14 rounded-lg object-cover" />
+            <span className="min-w-0 flex-1 text-xs text-[var(--chat-ink-soft)]">Ảnh đã sẵn sàng</span>
+            <button type="button" onClick={() => setImageKey(null)} className="px-2 text-sm" aria-label="Bỏ ảnh">✕</button>
+          </div>
+        )}
+        {uploadError && <p role="alert" className="mb-2 text-xs text-destructive">{uploadError}</p>}
+        <div className="flex items-center gap-2">
+          <Button type="button" variant="outline" className="shrink-0 rounded-full px-3" disabled={uploadingImage || send.isPending} onClick={() => imageInputRef.current?.click()} aria-label="Chọn ảnh">
+            {uploadingImage ? "…" : "📷"}
+          </Button>
+          <Input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Nhập tin nhắn..."
+            maxLength={5000}
+            className="rounded-full text-base"
+          />
+          <Button type="submit" className="rounded-full" disabled={send.isPending || uploadingImage || (!text.trim() && !imageKey)}>
+            Gửi
+          </Button>
+        </div>
       </form>
     </ChatShell>
   );

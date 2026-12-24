@@ -19,21 +19,26 @@ export function Avatar({
 
   if (avatarKey) {
     return (
-      <img
-        src={`/app-storage/${avatarKey}`}
-        alt=""
-        width={size}
-        height={size}
-        className={`shrink-0 rounded-full object-cover ${className}`}
-        style={{ width: size, height: size }}
-        onError={(e) => {
-          // A deleted object 404s — swap to the initials chip rather than a
-          // broken-image icon.
-          const el = e.currentTarget;
-          el.style.display = "none";
-          el.nextElementSibling?.classList.remove("hidden");
-        }}
-      />
+      <span className={`relative inline-flex shrink-0 items-center justify-center ${className}`} style={{ width: size, height: size }}>
+        <img
+          src={`/app-storage/${avatarKey}`}
+          alt=""
+          width={size}
+          height={size}
+          className="absolute inset-0 h-full w-full rounded-full object-cover"
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+            e.currentTarget.nextElementSibling?.classList.remove("hidden");
+          }}
+        />
+        <span
+          className="hidden h-full w-full items-center justify-center rounded-full font-semibold text-white"
+          style={{ fontSize: Math.max(11, size * 0.38), backgroundColor: `hsl(${hue} 55% 58%)` }}
+          aria-hidden="true"
+        >
+          {initials}
+        </span>
+      </span>
     );
   }
 

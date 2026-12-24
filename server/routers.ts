@@ -17,7 +17,7 @@ import {
   StorageError,
 } from "./_core/storage";
 import { putSlideObject, SLIDE_IMAGE_TYPES, SLIDE_MAX_UPLOAD_BYTES } from "./slide-storage";
-import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN, usernameToEmail } from "../shared/chat";
+import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN } from "../shared/chat";
 import * as q from "./db";
 import * as social from "./social-db";
 

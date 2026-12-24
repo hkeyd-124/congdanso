@@ -32,6 +32,7 @@ vi.mock("../services/supabase", () => ({
 import {
   StorageError,
   canonicalKey,
+  buildCanonicalRequest,
   storageCommit,
   storageGet,
   storageListByOwner,
@@ -70,6 +71,20 @@ beforeEach(() => {
   db.deleted.mockReset().mockImplementation(async () => db.rows);
   db.counted.mockReset().mockResolvedValue(0);
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(headResponse()));
+});
+
+describe("SigV4 canonical request", () => {
+  it("separates canonical headers from signed headers with a blank line", () => {
+    expect(buildCanonicalRequest("PUT", "/test-bucket/image.png", "X-Amz-Algorithm=AWS4-HMAC-SHA256", "0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com")).toBe([
+      "PUT",
+      "/test-bucket/image.png",
+      "X-Amz-Algorithm=AWS4-HMAC-SHA256",
+      "host:0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com",
+      "",
+      "host",
+      "UNSIGNED-PAYLOAD",
+    ].join("\\n"));
+  });
 });
 
 describe("canonical storage keys", () => {

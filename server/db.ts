@@ -3,7 +3,7 @@
 // function that touches a student's own rows takes their `userId` and filters by
 // it — the WHERE clause is the permission check, not the router.
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { deleteRows, insertRows, selectRows, SupabaseRequestError, updateRows, upsertRows } from "./services/supabase";
+import { countRows, deleteRows, insertRows, selectRows, SupabaseRequestError, updateRows, upsertRows } from "./services/supabase";
 import { db } from "./_core/db";
 import { isUniqueViolation } from "./_core/db-errors";
 import {
@@ -257,9 +257,9 @@ export async function listConversations(userId: string): Promise<ConversationSum
       conversation_id: `eq.${conv.id}`, select: MESSAGE_FIELDS,
       order: "created_at.desc", limit: 1,
     });
-    const unread = await selectRows<MessageDbRow>("messages", {
+    const unreadCount = await countRows("messages", {
       conversation_id: `eq.${conv.id}`, sender_id: `neq.${userId}`,
-      created_at: `gt.${mine.last_read_at}`, select: "id",
+      created_at: `gt.${mine.last_read_at}`,
     });
     const sender = last ? profileById.get(last.sender_id) : undefined;
     const lastMessage = last ? {
@@ -271,7 +271,7 @@ export async function listConversations(userId: string): Promise<ConversationSum
       id: conv.id, kind: conv.kind, title: conv.title, theme: conv.theme,
       peer: conv.kind === "dm" ? conversationMembersList.find((p) => p.userId !== userId) ?? null : null,
       memberCount: conversationMembersList.length,
-      lastMessage, unreadCount: unread.length,
+      lastMessage, unreadCount,
       lastActivityAt: lastMessage?.createdAt ?? new Date(conv.created_at),
     };
   }));

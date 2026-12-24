@@ -192,7 +192,7 @@ const chatRouter = router({
     }),
 
   send: protectedProcedure
-    .input(z.object({ id: z.uuid(), body: z.string().min(1).max(5000), imageKey: z.string().max(500).nullable().optional() }))
+    .input(z.object({ id: z.uuid(), body: z.string().max(5000).default(""), imageKey: z.string().max(500).nullable().optional() }))
     .mutation(async ({ ctx, input }) => {
       if (!(await q.isMember(input.id, ctx.user.id))) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Em không ở trong cuộc trò chuyện này." });

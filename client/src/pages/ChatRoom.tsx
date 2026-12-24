@@ -89,7 +89,7 @@ export default function ChatRoom() {
 
   async function onPickImage(file: File) {
     setUploadError(null);
-    if (!/^image\\/(png|jpeg|gif|webp)$/.test(file.type)) {
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) {
       setUploadError("Chỉ hỗ trợ ảnh PNG, JPEG, GIF hoặc WebP.");
       return;
     }

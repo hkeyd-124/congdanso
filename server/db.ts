@@ -360,18 +360,16 @@ export async function countUnread(userId: string): Promise<number> {
   const memberships = await selectRows<MemberDbRow>("conversation_members", {
     user_id: `eq.${userId}`, select: MEMBER_FIELDS,
   });
-  const counts = await Promise.all(memberships.map(async (m) => {
-    const rows = await selectRows<{id:string}>("messages", {
-      conversation_id: `eq.${m.conversation_id}`, sender_id: `neq.${userId}`,
-      created_at: `gt.${m.last_read_at}`, select: "id",
-    });
-    return rows.length;
-  }));
-  return counts.reduce((sum, value) => sum + value, 0);
+  const counts = await Promise.all(memberships.map((membership) => countRows("messages", {
+    conversation_id: `eq.${membership.conversation_id}`,
+    sender_id: `neq.${userId}`,
+    created_at: `gt.${membership.last_read_at}`,
+  })));
+  return counts.reduce((sum, count) => sum + count, 0);
 }
 
 export async function searchProfiles(userId: string, query: string, limit: number): Promise<PublicProfile[]> {
-  const escaped = query.replace(/[%,()]/g, "");
+  const escaped = query.replace(/[%,()*"\\\\]/g, "");
   if (!escaped.trim()) return [];
   const pattern = `* ${escaped} *`.replace(/\s+/g, "*");
   const rows = await selectRows<ProfileDbRow>("profiles", {

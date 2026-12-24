@@ -133,405 +133,268 @@ export async function removeContact(userId: string, contactUserId: string): Prom
 
 // ── Conversations ────────────────────────────────────────────────────────────
 
-/** The sorted pair key that makes a 1-1 thread unique. */
+type ConversationDbRow = {
+  id: string; kind: string; title: string | null; theme: string;
+  created_by: string; dm_key: string | null; created_at: string;
+};
+type MemberDbRow = {
+  id: string; conversation_id: string; user_id: string;
+  last_read_at: string; joined_at: string;
+};
+type MessageDbRow = {
+  id: string; conversation_id: string; sender_id: string; body: string;
+  image_key: string | null; created_at: string;
+};
+const CONVERSATION_FIELDS = "id,kind,title,theme,created_by,dm_key,created_at";
+const MEMBER_FIELDS = "id,conversation_id,user_id,last_read_at,joined_at";
+const MESSAGE_FIELDS = "id,conversation_id,sender_id,body,image_key,created_at";
+
 function dmKeyFor(a: string, b: string): string {
   return [a, b].sort().join(":");
 }
 
-/**
- * Open (or re-open) the 1-1 thread between two students.
- *
- * `onConflictDoNothing` + a follow-up read is the whole concurrency story: if
- * two people tap "nhắn tin" at the same instant, one INSERT wins and the other
- * reads the winner's row. No transaction needed — the UNIQUE index on `dm_key`
- * is the arbiter.
- */
 export async function openDirectConversation(userId: string, otherUserId: string): Promise<string> {
+  if (userId === otherUserId) throw new Error("Không thể tự tạo cuộc trò chuyện với chính mình.");
   const dmKey = dmKeyFor(userId, otherUserId);
-  const [created] = await db
-    .insert(conversations)
-    .values({ kind: "dm", createdBy: userId, dmKey })
-    .onConflictDoNothing({ target: conversations.dmKey })
-    .returning({ id: conversations.id });
-
-  let conversationId = created?.id;
-  if (!conversationId) {
-    const [existing] = await db
-      .select({ id: conversations.id })
-      .from(conversations)
-      .where(eq(conversations.dmKey, dmKey))
-      .limit(1);
-    conversationId = existing?.id;
+  let [row] = await selectRows<ConversationDbRow>("conversations", {
+    dm_key: `eq.${dmKey}`, select: CONVERSATION_FIELDS, limit: 1,
+  });
+  if (!row) {
+    try {
+      [row] = await insertRows<ConversationDbRow>("conversations", {
+        kind: "dm", created_by: userId, dm_key: dmKey,
+      });
+    } catch (error) {
+      if (!(error instanceof SupabaseRequestError) || error.status !== 409) throw error;
+      [row] = await selectRows<ConversationDbRow>("conversations", {
+        dm_key: `eq.${dmKey}`, select: CONVERSATION_FIELDS, limit: 1,
+      });
+    }
   }
-  if (!conversationId) throw new Error("Không mở được cuộc trò chuyện.");
-
-  // Both sides are members. onConflictDoNothing keeps a re-open idempotent and
-  // — importantly — does NOT reset lastReadAt for someone already in the thread.
-  await db
-    .insert(conversationMembers)
-    .values([
-      { conversationId, userId },
-      { conversationId, userId: otherUserId },
-    ])
-    .onConflictDoNothing();
-
-  return conversationId;
-}
-
-export async function createGroupConversation(
-  creatorId: string,
-  title: string,
-  memberIds: string[],
-): Promise<string> {
-  const [row] = await db
-    .insert(conversations)
-    .values({ kind: "group", title, createdBy: creatorId })
-    .returning({ id: conversations.id });
-
-  const unique = [...new Set([creatorId, ...memberIds])];
-  await db
-    .insert(conversationMembers)
-    .values(unique.map((userId) => ({ conversationId: row.id, userId })))
-    .onConflictDoNothing();
-
+  if (!row) throw new Error("Không mở được cuộc trò chuyện.");
+  await upsertRows("conversation_members", [
+    { conversation_id: row.id, user_id: userId },
+    { conversation_id: row.id, user_id: otherUserId },
+  ], "conversation_id,user_id");
   return row.id;
 }
 
-/** True when `userId` is a member of `conversationId`. The read gate. */
+export async function createGroupConversation(
+  creatorId: string, title: string, memberIds: string[],
+): Promise<string> {
+  const [row] = await insertRows<ConversationDbRow>("conversations", {
+    kind: "group", title, created_by: creatorId,
+  });
+  if (!row) throw new Error("Không tạo được nhóm trò chuyện.");
+  const unique = [...new Set([creatorId, ...memberIds])];
+  await upsertRows("conversation_members",
+    unique.map((userId) => ({ conversation_id: row.id, user_id: userId })),
+    "conversation_id,user_id");
+  return row.id;
+}
+
 export async function isMember(conversationId: string, userId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: conversationMembers.id })
-    .from(conversationMembers)
-    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, userId)))
-    .limit(1);
+  const [row] = await selectRows<MemberDbRow>("conversation_members", {
+    conversation_id: `eq.${conversationId}`, user_id: `eq.${userId}`,
+    select: "id", limit: 1,
+  });
   return Boolean(row);
 }
 
 export async function addMembers(conversationId: string, userIds: string[]): Promise<void> {
-  if (userIds.length === 0) return;
-  await db
-    .insert(conversationMembers)
-    .values(userIds.map((userId) => ({ conversationId, userId })))
-    .onConflictDoNothing();
+  if (!userIds.length) return;
+  await upsertRows("conversation_members",
+    [...new Set(userIds)].map((userId) => ({ conversation_id: conversationId, user_id: userId })),
+    "conversation_id,user_id");
 }
 
 export async function setConversationTheme(conversationId: string, theme: string): Promise<void> {
-  await db.update(conversations).set({ theme }).where(eq(conversations.id, conversationId));
+  await updateRows("conversations", { id: `eq.${conversationId}` }, { theme });
 }
-
 export async function renameGroup(conversationId: string, title: string): Promise<void> {
-  await db.update(conversations).set({ title }).where(eq(conversations.id, conversationId));
+  await updateRows("conversations", { id: `eq.${conversationId}`, kind: "eq.group" }, { title });
 }
 
 export type ConversationSummary = {
-  id: string;
-  kind: string;
-  title: string | null;
-  theme: string;
-  /** For a 1-1 thread: the other student. Null for a group. */
-  peer: PublicProfile | null;
-  memberCount: number;
+  id: string; kind: string; title: string | null; theme: string;
+  peer: PublicProfile | null; memberCount: number;
   lastMessage: { body: string; createdAt: Date; senderName: string } | null;
-  unreadCount: number;
-  lastActivityAt: Date;
+  unreadCount: number; lastActivityAt: Date;
 };
 
-/**
- * Every thread this student is in, newest activity first, with the last message
- * and an unread count.
- *
- * Three queries rather than one clever join: the member rows, the profiles of
- * everyone involved, and the last message per thread. Doing it in SQL with a
- * lateral join would be shorter but far harder to read, and a student has a
- * handful of threads, not thousands.
- */
 export async function listConversations(userId: string): Promise<ConversationSummary[]> {
-  const mine = await db
-    .select({
-      conversationId: conversationMembers.conversationId,
-      lastReadAt: conversationMembers.lastReadAt,
-      kind: conversations.kind,
-      title: conversations.title,
-      theme: conversations.theme,
-      createdAt: conversations.createdAt,
-    })
-    .from(conversationMembers)
-    .innerJoin(conversations, eq(conversations.id, conversationMembers.conversationId))
-    .where(eq(conversationMembers.userId, userId));
-
-  if (mine.length === 0) return [];
-  const ids = mine.map((m) => m.conversationId);
-
-  // Everyone in those threads, so a 1-1 thread can name its other side and a
-  // group can show how many people are in it.
-  const memberRows = await db
-    .select({ conversationId: conversationMembers.conversationId, ...profileColumns })
-    .from(conversationMembers)
-    .innerJoin(profiles, eq(profiles.userId, conversationMembers.userId))
-    .where(inArray(conversationMembers.conversationId, ids));
-
-  const byConversation = new Map<string, PublicProfile[]>();
-  for (const row of memberRows) {
-    const list = byConversation.get(row.conversationId) ?? [];
-    list.push({
-      userId: row.userId,
-      username: row.username,
-      displayName: row.displayName,
-      avatarKey: row.avatarKey,
-      publicId: row.publicId,
-      theme: row.theme,
-    });
-    byConversation.set(row.conversationId, list);
-  }
-
-  // Last message per thread. DISTINCT ON is Postgres-specific and exactly right
-  // here: one row per conversation, the newest.
-  const lastRows = await db
-    .select({
-      conversationId: messages.conversationId,
-      body: messages.body,
-      createdAt: messages.createdAt,
-      senderName: profiles.displayName,
-    })
-    .from(messages)
-    .innerJoin(profiles, eq(profiles.userId, messages.senderId))
-    .where(inArray(messages.conversationId, ids))
-    .orderBy(desc(messages.createdAt));
-
-  const lastByConversation = new Map<string, { body: string; createdAt: Date; senderName: string }>();
-  for (const row of lastRows) {
-    if (!lastByConversation.has(row.conversationId)) {
-      lastByConversation.set(row.conversationId, {
-        body: row.body,
-        createdAt: row.createdAt,
-        senderName: row.senderName,
-      });
-    }
-  }
-
-  // Unread = messages in the thread, not written by me, newer than my lastReadAt.
-  const unreadRows = await db
-    .select({ conversationId: messages.conversationId, value: sql<number>`count(*)::int` })
-    .from(messages)
-    .innerJoin(
-      conversationMembers,
-      and(
-        eq(conversationMembers.conversationId, messages.conversationId),
-        eq(conversationMembers.userId, userId),
-      ),
-    )
-    .where(
-      and(
-        inArray(messages.conversationId, ids),
-        ne(messages.senderId, userId),
-        gt(messages.createdAt, conversationMembers.lastReadAt),
-      ),
-    )
-    .groupBy(messages.conversationId);
-
-  const unreadByConversation = new Map(unreadRows.map((r) => [r.conversationId, r.value]));
-
-  const summaries: ConversationSummary[] = mine.map((m) => {
-    const members = byConversation.get(m.conversationId) ?? [];
-    const peer = m.kind === "dm" ? (members.find((p) => p.userId !== userId) ?? null) : null;
-    const last = lastByConversation.get(m.conversationId) ?? null;
-    return {
-      id: m.conversationId,
-      kind: m.kind,
-      title: m.title,
-      theme: m.theme,
-      peer,
-      memberCount: members.length,
-      lastMessage: last,
-      unreadCount: unreadByConversation.get(m.conversationId) ?? 0,
-      lastActivityAt: last?.createdAt ?? m.createdAt,
-    };
+  const memberships = await selectRows<MemberDbRow>("conversation_members", {
+    user_id: `eq.${userId}`, select: MEMBER_FIELDS, order: "joined_at.desc",
   });
+  if (!memberships.length) return [];
+  const ids = memberships.map((m) => m.conversation_id);
+  const [convs, members] = await Promise.all([
+    selectRows<ConversationDbRow>("conversations", {
+      id: `in.(${ids.join(",")})`, select: CONVERSATION_FIELDS,
+    }),
+    selectRows<MemberDbRow>("conversation_members", {
+      conversation_id: `in.(${ids.join(",")})`, select: MEMBER_FIELDS,
+    }),
+  ]);
+  const userIds = [...new Set(members.map((m) => m.user_id))];
+  const profileRows = userIds.length ? await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${userIds.join(",")})`, select: PROFILE_FIELDS,
+  }) : [];
+  const profileById = new Map(profileRows.map((p) => [p.user_id, mapProfile(p)]));
+  const membersByConversation = new Map<string, PublicProfile[]>();
+  for (const member of members) {
+    const profile = profileById.get(member.user_id);
+    if (!profile) continue;
+    const list = membersByConversation.get(member.conversation_id) ?? [];
+    list.push(profile);
+    membersByConversation.set(member.conversation_id, list);
+  }
 
-  summaries.sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
-  return summaries;
+  const membershipByConversation = new Map(memberships.map((m) => [m.conversation_id, m]));
+  const summaries = await Promise.all(convs.map(async (conv): Promise<ConversationSummary> => {
+    const mine = membershipByConversation.get(conv.id)!;
+    const [last] = await selectRows<MessageDbRow>("messages", {
+      conversation_id: `eq.${conv.id}`, select: MESSAGE_FIELDS,
+      order: "created_at.desc", limit: 1,
+    });
+    const unread = await selectRows<MessageDbRow>("messages", {
+      conversation_id: `eq.${conv.id}`, sender_id: `neq.${userId}`,
+      created_at: `gt.${mine.last_read_at}`, select: "id",
+    });
+    const sender = last ? profileById.get(last.sender_id) : undefined;
+    const lastMessage = last ? {
+      body: last.body, createdAt: new Date(last.created_at),
+      senderName: sender?.displayName ?? "?",
+    } : null;
+    const conversationMembersList = membersByConversation.get(conv.id) ?? [];
+    return {
+      id: conv.id, kind: conv.kind, title: conv.title, theme: conv.theme,
+      peer: conv.kind === "dm" ? conversationMembersList.find((p) => p.userId !== userId) ?? null : null,
+      memberCount: conversationMembersList.length,
+      lastMessage, unreadCount: unread.length,
+      lastActivityAt: lastMessage?.createdAt ?? new Date(conv.created_at),
+    };
+  }));
+  return summaries.sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
 }
 
-/** One thread's header data, or null when the student is not a member. */
 export async function getConversation(
-  conversationId: string,
-  userId: string,
+  conversationId: string, userId: string,
 ): Promise<{ id: string; kind: string; title: string | null; theme: string; members: PublicProfile[] } | null> {
   if (!(await isMember(conversationId, userId))) return null;
-
-  const [row] = await db
-    .select({ id: conversations.id, kind: conversations.kind, title: conversations.title, theme: conversations.theme })
-    .from(conversations)
-    .where(eq(conversations.id, conversationId))
-    .limit(1);
+  const [row] = await selectRows<ConversationDbRow>("conversations", {
+    id: `eq.${conversationId}`, select: CONVERSATION_FIELDS, limit: 1,
+  });
   if (!row) return null;
-
-  const members = await db
-    .select(profileColumns)
-    .from(conversationMembers)
-    .innerJoin(profiles, eq(profiles.userId, conversationMembers.userId))
-    .where(eq(conversationMembers.conversationId, conversationId))
-    .orderBy(asc(profiles.displayName));
-
-  return { ...row, members };
+  const memberRows = await selectRows<MemberDbRow>("conversation_members", {
+    conversation_id: `eq.${conversationId}`, select: MEMBER_FIELDS,
+  });
+  const ids = memberRows.map((m) => m.user_id);
+  const profilesForMembers = ids.length ? await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${ids.join(",")})`, select: PROFILE_FIELDS, order: "display_name.asc",
+  }) : [];
+  return { id: row.id, kind: row.kind, title: row.title, theme: row.theme,
+    members: profilesForMembers.map(mapProfile) };
 }
 
 // ── Messages ─────────────────────────────────────────────────────────────────
 
 export type MessageRow = {
-  id: string;
-  senderId: string;
-  senderName: string;
-  senderAvatarKey: string | null;
-  body: string;
-  imageKey: string | null;
-  createdAt: Date;
+  id: string; senderId: string; senderName: string; senderAvatarKey: string | null;
+  body: string; imageKey: string | null; createdAt: Date;
 };
 
-/**
- * The newest `limit` messages of a thread, returned oldest-first so the client
- * can append them straight into the list. `before` pages backwards.
- */
 export async function listMessages(
-  conversationId: string,
-  opts: { limit: number; before?: Date },
+  conversationId: string, opts: { limit: number; before?: Date },
 ): Promise<MessageRow[]> {
-  const rows = await db
-    .select({
-      id: messages.id,
-      senderId: messages.senderId,
-      senderName: profiles.displayName,
-      senderAvatarKey: profiles.avatarKey,
-      body: messages.body,
-      imageKey: messages.imageKey,
-      createdAt: messages.createdAt,
-    })
-    .from(messages)
-    .innerJoin(profiles, eq(profiles.userId, messages.senderId))
-    .where(
-      opts.before
-        ? and(eq(messages.conversationId, conversationId), sql`${messages.createdAt} < ${opts.before}`)
-        : eq(messages.conversationId, conversationId),
-    )
-    .orderBy(desc(messages.createdAt))
-    .limit(opts.limit);
-
-  return rows.reverse();
+  const query: Record<string, string | number | boolean> = {
+    conversation_id: `eq.${conversationId}`, select: MESSAGE_FIELDS,
+    order: "created_at.desc", limit: Math.max(1, Math.min(opts.limit, 100)),
+  };
+  if (opts.before) query.created_at = `lt.${opts.before.toISOString()}`;
+  const rows = await selectRows<MessageDbRow>("messages", query);
+  const senderIds = [...new Set(rows.map((r) => r.sender_id))];
+  const senderProfiles = senderIds.length ? await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${senderIds.join(",")})`, select: PROFILE_FIELDS,
+  }) : [];
+  const bySender = new Map(senderProfiles.map((p) => [p.user_id, mapProfile(p)]));
+  return rows.reverse().map((row) => {
+    const profile = bySender.get(row.sender_id);
+    return { id: row.id, senderId: row.sender_id, senderName: profile?.displayName ?? "?",
+      senderAvatarKey: profile?.avatarKey ?? null, body: row.body, imageKey: row.image_key,
+      createdAt: new Date(row.created_at) };
+  });
 }
 
 export async function sendMessage(input: {
-  conversationId: string;
-  senderId: string;
-  body: string;
-  imageKey?: string | null;
+  conversationId: string; senderId: string; body: string; imageKey?: string | null;
 }): Promise<MessageRow> {
-  const [row] = await db
-    .insert(messages)
-    .values({
-      conversationId: input.conversationId,
-      senderId: input.senderId,
-      body: input.body,
-      imageKey: input.imageKey ?? null,
-    })
-    .returning({ id: messages.id, createdAt: messages.createdAt });
-
-  const [profile] = await db
-    .select({ displayName: profiles.displayName, avatarKey: profiles.avatarKey })
-    .from(profiles)
-    .where(eq(profiles.userId, input.senderId))
-    .limit(1);
-
-  return {
-    id: row.id,
-    senderId: input.senderId,
-    senderName: profile?.displayName ?? "?",
-    senderAvatarKey: profile?.avatarKey ?? null,
-    body: input.body,
-    imageKey: input.imageKey ?? null,
-    createdAt: row.createdAt,
-  };
+  if (!(await isMember(input.conversationId, input.senderId))) {
+    throw new Error("Bạn không thuộc cuộc trò chuyện này.");
+  }
+  const [row] = await insertRows<MessageDbRow>("messages", {
+    conversation_id: input.conversationId, sender_id: input.senderId,
+    body: input.body, image_key: input.imageKey ?? null,
+  });
+  if (!row) throw new Error("Không gửi được tin nhắn.");
+  const profile = await getProfile(input.senderId);
+  return { id: row.id, senderId: input.senderId, senderName: profile?.displayName ?? "?",
+    senderAvatarKey: profile?.avatarKey ?? null, body: row.body, imageKey: row.image_key,
+    createdAt: new Date(row.created_at) };
 }
 
-/**
- * Delete one message. Only its sender may delete it — the WHERE clause carries
- * the permission check, so a student can never remove someone else's message.
- * Returns true when a row was actually removed.
- */
 export async function deleteMessage(messageId: string, userId: string): Promise<boolean> {
-  const removed = await db
-    .delete(messages)
-    .where(and(eq(messages.id, messageId), eq(messages.senderId, userId)))
-    .returning({ id: messages.id });
+  const removed = await deleteRows<MessageDbRow>("messages", {
+    id: `eq.${messageId}`, sender_id: `eq.${userId}`,
+  });
   return removed.length > 0;
 }
 
-/** Mark everything currently in the thread as read for this student. */
 export async function markRead(conversationId: string, userId: string): Promise<void> {
-  await db
-    .update(conversationMembers)
-    .set({ lastReadAt: new Date() })
-    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, userId)));
+  await updateRows("conversation_members", {
+    conversation_id: `eq.${conversationId}`, user_id: `eq.${userId}`,
+  }, { last_read_at: new Date().toISOString() });
 }
 
-/** Total unread across every thread — the badge on the menu card. */
 export async function countUnread(userId: string): Promise<number> {
-  const [row] = await db
-    .select({ value: sql<number>`count(*)::int` })
-    .from(messages)
-    .innerJoin(
-      conversationMembers,
-      and(
-        eq(conversationMembers.conversationId, messages.conversationId),
-        eq(conversationMembers.userId, userId),
-      ),
-    )
-    .where(and(ne(messages.senderId, userId), gt(messages.createdAt, conversationMembers.lastReadAt)));
-  return row?.value ?? 0;
+  const memberships = await selectRows<MemberDbRow>("conversation_members", {
+    user_id: `eq.${userId}`, select: MEMBER_FIELDS,
+  });
+  const counts = await Promise.all(memberships.map(async (m) => {
+    const rows = await selectRows<{id:string}>("messages", {
+      conversation_id: `eq.${m.conversation_id}`, sender_id: `neq.${userId}`,
+      created_at: `gt.${m.last_read_at}`, select: "id",
+    });
+    return rows.length;
+  }));
+  return counts.reduce((sum, value) => sum + value, 0);
 }
 
-/**
- * Students whose display name or login name contains `query`, excluding me and
- * anyone already in my contact list. Bounded, and only ever returns the public
- * card — never an email.
- */
 export async function searchProfiles(userId: string, query: string, limit: number): Promise<PublicProfile[]> {
-  const like = `%${query.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-  const rows = await db
-    .select(profileColumns)
-    .from(profiles)
-    .where(
-      and(
-        ne(profiles.userId, userId),
-        or(
-          sql`${profiles.displayName} ILIKE ${like}`,
-          sql`${profiles.username} ILIKE ${like}`,
-          sql`${profiles.publicId} ILIKE ${like}`,
-        ),
-      ),
-    )
-    .orderBy(asc(profiles.displayName))
-    .limit(limit);
-  return rows;
+  const escaped = query.replace(/[%,()]/g, "");
+  if (!escaped.trim()) return [];
+  const pattern = `* ${escaped} *`.replace(/\s+/g, "*");
+  const rows = await selectRows<ProfileDbRow>("profiles", {
+    or: `(display_name.ilike.${pattern},username.ilike.${pattern},public_id.ilike.${pattern})`,
+    user_id: `neq.${userId}`, select: PROFILE_FIELDS,
+    order: "display_name.asc", limit: Math.max(1, Math.min(limit, 100)),
+  });
+  return rows.map(mapProfile);
 }
 
-/** Every student, for the "khám phá" list. Bounded and public-card only. */
 export async function listAllProfiles(userId: string, limit: number): Promise<PublicProfile[]> {
-  return db
-    .select(profileColumns)
-    .from(profiles)
-    .where(ne(profiles.userId, userId))
-    .orderBy(desc(profiles.createdAt))
-    .limit(limit);
+  const rows = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `neq.${userId}`, select: PROFILE_FIELDS,
+    order: "created_at.desc", limit: Math.max(1, Math.min(limit, 100)),
+  });
+  return rows.map(mapProfile);
 }
 
-/** True when the student has not set a display name yet (first-run onboarding). */
 export async function needsOnboarding(userId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: profiles.id })
-    .from(profiles)
-    .where(and(eq(profiles.userId, userId), isNull(profiles.avatarKey)))
-    .limit(1);
-  return !row;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `eq.${userId}`, select: "user_id,avatar_key", limit: 1,
+  });
+  return !row || !row.avatar_key;
 }
 
 // ── Slideshow (Trình chiếu ảnh) ──────────────────────────────────────────────

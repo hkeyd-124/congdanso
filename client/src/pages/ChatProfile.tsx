@@ -38,7 +38,7 @@ export default function ChatProfile() {
     try {
       const { key, uploadUrl: url } = await uploadUrl.mutateAsync({
         name: file.name || "avatar.png",
-        contentType: file.type || "image/png",
+        contentType: (file.type || "image/png") as "image/png" | "image/jpeg" | "image/gif" | "image/webp",
       });
       const res = await fetch(url, { method: "PUT", body: file, headers: { "content-type": file.type } });
       if (!res.ok) throw new Error("Tải ảnh lên chưa được.");

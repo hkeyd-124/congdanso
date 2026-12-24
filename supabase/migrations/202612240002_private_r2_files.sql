@@ -23,9 +23,19 @@ revoke all on table public.files from public, anon, authenticated;
 grant all on table public.files to service_role;
 
 -- Canonical object keys prevent path traversal and ambiguous object aliases.
-alter table public.files
-  add constraint files_key_canonical_check
-  check (
-    key <> ''
-    and key !~ '(^/|//|(^|/)\.($|/)|(^|/)\.\.($|/)|[%\\\\])'
-  );
+do $
+begin
+  if not exists (
+    select 1
+      from pg_catalog.pg_constraint
+     where conname = 'files_key_canonical_check'
+       and conrelid = 'public.files'::regclass
+  ) then
+    alter table public.files
+      add constraint files_key_canonical_check
+      check (
+        key <> ''
+        and key !~ '(^/|//|(^|/)\.($|/)|(^|/)\.\.($|/)|[%\\\\])'
+      );
+  end if;
+end $;

@@ -24,6 +24,9 @@
   },
   "ignorePatterns": [
     "dist/**",
-    "drizzle/migrations/**"
+    "drizzle/migrations/**",
+    "client/public/san-pham-so/app.js",
+    "client/public/password-lab/app.js",
+    "client/public/bang-tin-bai-tap/app.js"
   ]
 }

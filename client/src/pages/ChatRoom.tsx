@@ -40,7 +40,7 @@ export default function ChatRoom() {
   const addMembers = trpc.chat.addMembers.useMutation({
     onSuccess: () => {
       void utils.chat.get.invalidate({ id });
-      utils.chat.list.invalidate();
+      void utils.chat.list.invalidate();
     },
   });
   const contacts = trpc.contacts.list.useQuery();

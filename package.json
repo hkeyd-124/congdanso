@@ -7,7 +7,7 @@
     "dev": "concurrently -k -n api,web -c blue,green \"pnpm dev:api\" \"pnpm dev:web\"",
     "dev:api": "tsx watch server/_core/index.ts",
     "dev:web": "vite",
-    "build": "pnpm build:web && pnpm build:api",
+    "build": "pnpm build:web && pnpm build:api && pnpm build:vercel-api",
     "build:web": "vite build",
     "build:api": "node scripts/build-server.mjs",
     "start": "node dist/index.js",
@@ -16,7 +16,8 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:init": "node scripts/init-db.mjs"
+    "db:init": "node scripts/init-db.mjs",
+    "build:vercel-api": "node scripts/build-vercel-api.mjs"
   },
   "dependencies": {
     "@hono/node-server": "2.1.11",

@@ -58,7 +58,7 @@ function hmac(key: Buffer | string, value: string) {
 function awsEncode(value: string) {
   return encodeURIComponent(value).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 }
-function signedUrl(op: Op, key: string, contentType?: string, expiresSeconds = 600): string {
+function signedUrl(op: Op, key: string, _contentType?: string, expiresSeconds = 600): string {
   const cfg = r2Config();
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
   const uri = `/${awsEncode(cfg.bucket)}/${key.split("/").map(awsEncode).join("/")}`;

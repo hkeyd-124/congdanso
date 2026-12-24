@@ -58,6 +58,10 @@ function hmac(key: Buffer | string, value: string) {
 function awsEncode(value: string) {
   return encodeURIComponent(value).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 }
+export function buildCanonicalRequest(method: string, uri: string, canonicalQuery: string, host: string): string {
+  return [method, uri, canonicalQuery, `host:${host}\\n`, "host", "UNSIGNED-PAYLOAD"].join("\\n");
+}
+
 function signedUrl(op: Op, key: string, _contentType?: string, expiresSeconds = 600): string {
   const cfg = r2Config();
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`;

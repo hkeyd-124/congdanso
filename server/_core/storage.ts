@@ -114,7 +114,7 @@ async function assertNotOwnedByOther(key: string, ownerId?: string | null) {
   const row = await storageGet(key);
   if (row && row.ownerId !== ownerId) throw new StorageError("File key belongs to another owner.", "forbidden");
 }
-export async function storageCommit(relKey: string, opts: {ownerId?: string|null; name?: string} = {}): Promise<FileRecord> {
+export async function storageCommit(relKey: string, opts: {ownerId?: string|null; name?: string; purpose?: "avatar" | "message_image" | "post_image" | "slide_image" | "user_upload"} = {}): Promise<FileRecord> {
   const key = canonicalKey(relKey);
   const existing = await storageGet(key);
   const ownerId = opts.ownerId ?? null;
@@ -123,10 +123,10 @@ export async function storageCommit(relKey: string, opts: {ownerId?: string|null
   const size = Number(response.headers.get("content-length") ?? 0);
   const contentType = response.headers.get("content-type");
   const values = { owner_id: ownerId, key, name: opts.name ?? key.split("/").pop() ?? key,
-    size, content_type: contentType, purpose: "user_upload" };
+    size, content_type: contentType, purpose: opts.purpose ?? "user_upload" };
   if (existing) {
     const [updated] = await updateRows<DbFile>("files",{key:`eq.${key}`,owner_id:ownerId===null?"is.null":`eq.${ownerId}`}, {
-      name: values.name,size,content_type:contentType,
+      name: values.name,size,content_type:contentType,purpose: values.purpose,
     });
     if (!updated) throw new StorageError("File ownership changed during commit.", "forbidden");
     return mapFile(updated);

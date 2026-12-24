@@ -26,8 +26,10 @@ type TrpcServerOptions = Parameters<typeof trpcServer>[0];
  */
 export function keepStagedHeaders(handler: MiddlewareHandler): MiddlewareHandler {
   return async (c, next) => {
-    void c.res;
-    return handler(c, next);
+    // Read once to initialize Hono's staged response before the tRPC handler runs.
+    const stagedResponse = c.res;
+    const response = await handler(c, next);
+    return response ?? stagedResponse;
   };
 }
 

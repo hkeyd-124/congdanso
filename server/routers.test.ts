@@ -67,7 +67,6 @@ const { sanitizeBasename } = await import("./routers");
 const { storageDeleteOwned, StorageError } = await import("./_core/storage");
 const db = await import("./db");
 
-const anon = { c: {} as never, user: null };
 const user = (id = "user-1") => ({ c: {} as never, user: { id } as never });
 
 // ── sanitizeBasename (regression suite kept from the template) ───────────────

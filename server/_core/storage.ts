@@ -1,7 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { env } from "./env";
-import { deleteRows, insertRows, selectRows, updateRows } from "../services/supabase";
+import { countRows, deleteRows, insertRows, selectRows, updateRows } from "../services/supabase";
 
 type Op = "put" | "get" | "head" | "delete";
 export type StorageErrorCode = "not_found" | "forbidden" | "not_configured" | "failed";
@@ -155,12 +155,10 @@ export async function storageListAll(opts:{limit?:number;offset?:number}={}):Pro
   return (await selectRows<DbFile>("files",{select:"*",order:"created_at.desc",limit:p.limit,offset:p.offset})).map(mapFile);
 }
 export async function storageCountByOwner(ownerId:string):Promise<number> {
-  const rows=await selectRows<DbFile>("files",{owner_id:`eq.${ownerId}`,select:"id"});
-  return rows.length;
+  return countRows("files",{owner_id:`eq.${ownerId}`});
 }
 export async function storageCountAll():Promise<number> {
-  const rows=await selectRows<DbFile>("files",{select:"id"});
-  return rows.length;
+  return countRows("files",{});
 }
 async function deleteRowThenObject(key:string,ownerFilter?:string|null,any=false):Promise<boolean> {
   const query:Record<string,string>={key:`eq.${key}`};

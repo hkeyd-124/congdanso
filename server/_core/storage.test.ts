@@ -174,7 +174,8 @@ describe("R2 presigned URLs", () => {
     await expect(storagePutUrl("docs/report.pdf", "application/pdf", { ownerId: "u2" })).rejects.toMatchObject({ code: "forbidden" });
   });
 
-  it("redirects downloads to a signed GET URL", async () => {
+  it("redirects downloads to a signed GET URL only for committed metadata", async () => {
+    db.rows = [ROW];
     const state: { redirect?: [string, number]; header?: [string, string] } = {};
     const context = {
       req: { path: "/app-storage/docs/report.pdf" },

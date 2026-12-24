@@ -12,3 +12,8 @@ overrides:
   postcss@<8.5.23: ^8.5.23
   shell-quote@<1.11.0: ^1.11.0
   source-map-js@<1.2.2: ^1.2.2
+
+peerDependencyRules:
+  allowedVersions:
+    "@trpc/client": 11.36.7
+    "@trpc/server": 11.36.7

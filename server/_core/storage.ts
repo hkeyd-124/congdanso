@@ -1,6 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
-import { and, eq } from "../services/supabase";
 import { env } from "./env";
 import { deleteRows, insertRows, selectRows, updateRows } from "../services/supabase";
 
@@ -53,9 +52,6 @@ function r2Config() {
     throw new StorageError("Cloudflare R2 is not configured on the server.", "not_configured");
   }
 }
-function sha256(value: string) {
-  return createHmac("sha256", "").update(value).digest("hex");
-}
 function hmac(key: Buffer | string, value: string) {
   return createHmac("sha256", key).update(value).digest();
 }
@@ -79,11 +75,10 @@ function signedUrl(op: Op, key: string, contentType?: string, expiresSeconds = 6
     "X-Amz-Expires":String(expiresSeconds),
     "X-Amz-SignedHeaders":headers,
   };
-  if (contentType && op === "put") params["response-content-type"] = contentType;
   const canonicalQuery = Object.entries(params).sort(([a],[b])=>a.localeCompare(b))
     .map(([k,v])=>`${awsEncode(k)}=${awsEncode(v)}`).join("&");
   const canonicalRequest = [method,uri,canonicalQuery,`host:${host}\n`,headers,"UNSIGNED-PAYLOAD"].join("\n");
-  const stringToSign = ["AWS4-HMAC-SHA256",amzDate,scope,createHmac("sha256","").update(canonicalRequest).digest("hex")].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256",amzDate,scope,createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
   const kDate = hmac("AWS4"+cfg.secretAccessKey,date);
   const kRegion = hmac(kDate,"auto");
   const kService = hmac(kRegion,"s3");
@@ -192,7 +187,7 @@ export async function storagePutUrl(relKey:string,contentType?:string,opts:{owne
 export async function serveAppStorage(c:Context):Promise<Response> {
   try {
     const key=canonicalKey(c.req.path.replace(/^\/app-storage\//,""));
-    const {url}=await objectRequest("get",key);
+    const url=signedUrl("get",key);
     c.header("Cache-Control","private, no-store");
     return c.redirect(url,307);
   } catch (error) {

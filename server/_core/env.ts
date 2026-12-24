@@ -60,7 +60,7 @@ export function checkJwtSecret(secret: string, prod: boolean): string {
 // RESERVED_ENV_KEYS on the backend exactly — tests/test_webapp_builder_docs.py
 // asserts the two are identical.
 const RESERVED_ENV_KEYS = new Set([
-  "DATABASE_URL", "DB_DRIVER", "DB_POOL_MAX", "JWT_SECRET", "AUTH_PROVIDER",
+  "JWT_SECRET", "AUTH_PROVIDER",
   "APP_SLUG", "APP_STORAGE_PRESIGN_URL", "APP_STORAGE_TOKEN",
   "NODE_ENV", "PORT", "API_PORT", "JOB_SIGNING_SECRET",
 ]);
@@ -83,23 +83,6 @@ function userVar(name: string): string | undefined {
 
 export const env = {
   isProd,
-  databaseUrl: required("DATABASE_URL"),
-  // DB driver select (see db.ts). "tcp" = node-postgres pool (default, portable,
-  // right for a resident process); "http" = Neon serverless HTTP (Neon DSN +
-  // scale-to-zero only). Absent ⇒ "tcp" so the template works on any Postgres.
-  dbDriver: (process.env.DB_DRIVER ?? "tcp") as "tcp" | "http",
-  // Max TCP connections this app's pool may hold. Only the "tcp" driver has a
-  // pool; "http" opens a connection per request and ignores this.
-  //
-  // 5, not node-postgres' default of 10: that default suits an app that owns its
-  // database server. On the platform every app gets its own database on ONE
-  // SHARED cluster, so the number that matters is (apps under active iteration
-  // x max), and a handful of idle-but-open pools can exhaust the cluster's
-  // connection slots long before any single app needs ten.
-  //
-  // `|| 5` also catches a non-numeric value: `Number("八")` is NaN, and a pool
-  // built with max: NaN is a subtle production fault rather than a startup error.
-  dbPoolMax: Math.max(1, Number(process.env.DB_POOL_MAX) || 5),
   jwtSecret: checkJwtSecret(required("JWT_SECRET"), isProd),
   // The default MUST stay "local": apps created before the none mode existed
   // have no AUTH_PROVIDER in their .env and must keep email/password accounts.

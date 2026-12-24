@@ -29,8 +29,8 @@ export default function ChatRoom() {
   });
   const del = trpc.chat.deleteMessage.useMutation({
     onSuccess: () => {
-      utils.chat.messages.invalidate({ id });
-      utils.chat.list.invalidate();
+      void utils.chat.messages.invalidate({ id });
+      void utils.chat.list.invalidate();
     },
   });
   const markRead = trpc.chat.markRead.useMutation();
@@ -39,7 +39,7 @@ export default function ChatRoom() {
   });
   const addMembers = trpc.chat.addMembers.useMutation({
     onSuccess: () => {
-      void void utils.chat.get.invalidate({ id });
+      void utils.chat.get.invalidate({ id });
       utils.chat.list.invalidate();
     },
   });

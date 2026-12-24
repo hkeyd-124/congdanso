@@ -1,6 +1,6 @@
 # Supabase + Cloudflare R2 setup
 
-This guide is for the private-object-storage migration. It does not make the current application fully migrated by itself: the API storage adapter and the remaining Drizzle-backed business routers must be migrated before R2 is used in production.
+This guide covers the private R2 adapter now implemented on the migration branch. The storage adapter and file-record operations use Supabase + Cloudflare R2; remaining Drizzle-backed business modules are still being migrated, and runtime validation is pending until R2 credentials are configured.
 
 ## Supabase
 
@@ -14,19 +14,19 @@ This guide is for the private-object-storage migration. It does not make the cur
 1. Create an R2 bucket for this application. Keep **Public Development URL** and custom public domain access disabled.
 2. Create an R2 API token scoped to this bucket with Object Read and Object Write permissions. Do not use an account-wide token if a bucket-scoped token is available.
 3. Record the account ID, access key ID, secret access key, and bucket name. Store them only in the server's deployment environment; never commit them or send them in chat.
-4. Configure bucket CORS only if the final upload adapter uses browser-to-R2 presigned PUT requests. Allow the exact production and preview origins that need uploads, methods `PUT`, `GET`, and `HEAD`, and the `Content-Type` request header. Do not use wildcard origins for authenticated application uploads.
+4. The current slideshow upload path sends bytes from the application server to R2, so browser-to-R2 CORS is not required for that flow. Configure CORS only if a future route deliberately uploads directly from the browser; then allow exact origins and only required methods/headers.
 5. Keep the bucket private. Application reads and writes must go through short-lived presigned URLs issued only after the API verifies the user/session capability and the file record.
 
 ## Required application configuration (for the R2 adapter)
 
-The planned adapter uses these server-only variables:
+The implemented adapter reads these server-only variables:
 
 - `R2_ACCOUNT_ID`
 - `R2_ACCESS_KEY_ID`
 - `R2_SECRET_ACCESS_KEY`
 - `R2_BUCKET_NAME`
 
-The current repository branch has not yet wired these variables into the running storage routes. Adding them to Vercel before the adapter is merged will not activate R2. Never put the secret access key in a `VITE_*` variable.
+The migration branch's storage adapter reads these values at runtime. Add them to Vercel only after the migration branch is deployed. Never put the secret access key in a `VITE_*` variable.
 
 ## Security and rollout checks
 

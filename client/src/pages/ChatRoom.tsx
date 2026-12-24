@@ -101,7 +101,7 @@ export default function ChatRoom() {
     try {
       const { key, uploadUrl: signedUrl } = await uploadUrl.mutateAsync({
         name: file.name || "message-image",
-        contentType: file.type,
+        contentType: file.type as "image/png" | "image/jpeg" | "image/gif" | "image/webp",
       });
       const response = await fetch(signedUrl, {
         method: "PUT",

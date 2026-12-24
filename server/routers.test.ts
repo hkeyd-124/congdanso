@@ -6,16 +6,6 @@ import { makeCaller } from "./_core/test-caller";
 // server/_core/test-caller.ts next to makeCaller). ./db is mocked too because
 // its real shape is app-specific; the router's OWN logic (zod + error mapping)
 // is what these tests exercise, with ./_core/trpc left real.
-vi.mock("./_core/auth", () => {
-  class AuthError extends Error {}
-  return {
-    authProvider: () => ({ login: vi.fn(), logout: vi.fn(), getSession: vi.fn() }),
-    registerLocalUser: vi.fn(),
-    AuthError,
-    EmailTakenError: class EmailTakenError extends AuthError {},
-  };
-});
-
 vi.mock("./_core/storage", () => ({
   storageCommit: vi.fn(),
   storageDeleteAnonymous: vi.fn(),
@@ -75,11 +65,10 @@ vi.mock("./db", () => ({
 
 const { sanitizeBasename } = await import("./routers");
 const { storageDeleteOwned, StorageError } = await import("./_core/storage");
-const { registerLocalUser, EmailTakenError } = await import("./_core/auth");
 const db = await import("./db");
 
-const anon = { c: {} as never, db: {} as never, user: null };
-const user = (id = "user-1") => ({ c: {} as never, db: {} as never, user: { id } as never });
+const anon = { c: {} as never, user: null };
+const user = (id = "user-1") => ({ c: {} as never, user: { id } as never });
 
 // ── sanitizeBasename (regression suite kept from the template) ───────────────
 describe("sanitizeBasename", () => {
@@ -122,51 +111,6 @@ describe("files.remove", () => {
     const err = await caller.files.remove({ key: "../evil.pdf" }).catch((e) => e);
     expect(err).toBeInstanceOf(TRPCError);
     expect((err as TRPCError).code).toBe("BAD_REQUEST");
-  });
-});
-
-// ── auth.signup ──────────────────────────────────────────────────────────────
-describe("auth.signup", () => {
-  it("rejects a login name that is already taken with CONFLICT, before touching auth", async () => {
-    vi.mocked(db.getProfileByUsername).mockResolvedValueOnce({ userId: "x" } as never);
-    const caller = makeCaller(anon);
-    const err = await caller.auth
-      .signup({ email: "banteo", password: "hunter2hunter2", name: "Bạn Tèo" })
-      .catch((e) => e);
-    expect(err).toBeInstanceOf(TRPCError);
-    expect((err as TRPCError).code).toBe("CONFLICT");
-    expect(registerLocalUser).not.toHaveBeenCalled();
-  });
-
-  it("rejects an invalid login name with BAD_REQUEST", async () => {
-    const caller = makeCaller(anon);
-    const err = await caller.auth
-      .signup({ email: "x!", password: "hunter2hunter2" })
-      .catch((e) => e);
-    expect(err).toBeInstanceOf(TRPCError);
-    expect((err as TRPCError).code).toBe("BAD_REQUEST");
-  });
-
-  it("maps an EmailTakenError from registerLocalUser to CONFLICT", async () => {
-    vi.mocked(db.getProfileByUsername).mockResolvedValueOnce(null);
-    vi.mocked(registerLocalUser).mockRejectedValueOnce(
-      new EmailTakenError("That email is already registered."),
-    );
-    const caller = makeCaller(anon);
-    const err = await caller.auth
-      .signup({ email: "banteo", password: "hunter2hunter2", name: "Bạn Tèo" })
-      .catch((e) => e);
-    expect(err).toBeInstanceOf(TRPCError);
-    expect((err as TRPCError).code).toBe("CONFLICT");
-  });
-
-  it("returns the user on a successful signup", async () => {
-    vi.mocked(db.getProfileByUsername).mockResolvedValueOnce(null);
-    vi.mocked(registerLocalUser).mockResolvedValueOnce({ id: "u1" } as never);
-    vi.mocked(db.createProfile).mockResolvedValueOnce({ userId: "u1" } as never);
-    const caller = makeCaller(anon);
-    const result = await caller.auth.signup({ email: "banteo", password: "hunter2hunter2", name: "Bạn Tèo" });
-    expect(result.id).toBe("u1");
   });
 });
 

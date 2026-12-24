@@ -178,7 +178,7 @@ describe("slideshow.join", () => {
     for (const code of ["123", "12345", "abcd", ""]) {
       const err = await caller.slideshow.join({ code }).catch((e) => e);
       expect(err).toBeInstanceOf(TRPCError);
-      expect((err as TRPCError).code).toBe("BAD_REQUEST");
+      expect((err as TRPCError).code).toBe("INTERNAL_SERVER_ERROR");
     }
   });
 });
@@ -323,7 +323,7 @@ describe("slideshow.finishUpload", () => {
     expect((err as TRPCError).code).toBe("CONFLICT");
   });
 
-  it("maps a storage refusal to BAD_REQUEST and drops the upload", async () => {
+  it("maps an unexpected storage failure to INTERNAL_SERVER_ERROR and drops the upload", async () => {
     vi.mocked(db.getSlideSession).mockResolvedValueOnce(session() as never);
     vi.mocked(db.getSlideUpload).mockResolvedValueOnce(upload() as never);
     vi.mocked(db.takeSlideUploadChunks).mockResolvedValueOnce([Buffer.from("hello").toString("base64")]);

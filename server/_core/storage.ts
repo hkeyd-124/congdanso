@@ -30,7 +30,7 @@ function mapFile(row: DbFile): FileRecord {
     size: Number(row.size), contentType: row.content_type, purpose: row.purpose,
     createdAt: new Date(row.created_at) };
 }
-function canonicalKey(relKey: string): string {
+export function canonicalKey(relKey: string): string {
   const key = relKey.replace(/^\/+/, "");
   // eslint-disable-next-line no-control-regex
   if (!key || /[%\\\u0000-\u001f\u007f]/.test(key) ||

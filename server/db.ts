@@ -3,6 +3,7 @@
 // function that touches a student's own rows takes their `userId` and filters by
 // it — the WHERE clause is the permission check, not the router.
 import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { deleteRows, insertRows, selectRows, SupabaseRequestError, updateRows, upsertRows } from "./services/supabase";
 import { db } from "./_core/db";
 import { isUniqueViolation } from "./_core/db-errors";
 import {
@@ -27,136 +28,107 @@ export type PublicProfile = {
   theme: string;
 };
 
-const profileColumns = {
-  userId: profiles.userId,
-  username: profiles.username,
-  displayName: profiles.displayName,
-  avatarKey: profiles.avatarKey,
-  publicId: profiles.publicId,
-  theme: profiles.theme,
+type ProfileDbRow = {
+  user_id: string; username: string; display_name: string;
+  avatar_key: string | null; public_id: string; theme: string;
 };
+function mapProfile(row: ProfileDbRow): PublicProfile {
+  return { userId: row.user_id, username: row.username, displayName: row.display_name,
+    avatarKey: row.avatar_key, publicId: row.public_id, theme: row.theme };
+}
+const PROFILE_FIELDS = "user_id,username,display_name,avatar_key,public_id,theme";
 
 /** Raised when a login name is already taken. A typed error, not a string match. */
 export class UsernameTakenError extends Error {}
-
 /** Raised when the 5-digit code space is exhausted (practically unreachable). */
 export class PublicIdExhaustedError extends Error {}
 
 // ── Profiles ─────────────────────────────────────────────────────────────────
 
 export async function getProfile(userId: string): Promise<PublicProfile | null> {
-  const [row] = await db.select(profileColumns).from(profiles).where(eq(profiles.userId, userId)).limit(1);
-  return row ?? null;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `eq.${userId}`, select: PROFILE_FIELDS, limit: 1,
+  });
+  return row ? mapProfile(row) : null;
 }
-
-/**
- * Create the profile row for a freshly registered user, assigning a unique
- * 5-digit `publicId`.
- *
- * The code is drawn at random and the UNIQUE index on `public_id` is what
- * enforces uniqueness: a collision makes the INSERT fail, and we simply draw
- * again. That is a bounded retry (10 attempts) rather than a read-then-write,
- * so two students registering in the same instant cannot end up with the same
- * code — the database decides, not a check we did a moment earlier.
- */
 export async function createProfile(input: {
-  userId: string;
-  username: string;
-  displayName: string;
+  userId: string; username: string; displayName: string;
 }): Promise<PublicProfile> {
   for (let attempt = 0; attempt < 10; attempt++) {
     const publicId = String(Math.floor(Math.random() * 100000)).padStart(5, "0");
     try {
-      const [row] = await db
-        .insert(profiles)
-        .values({
-          userId: input.userId,
-          username: input.username,
-          displayName: input.displayName,
-          publicId,
-        })
-        .returning(profileColumns);
-      return row;
-    } catch (e) {
-      if (!isUniqueViolation(e)) throw e;
-      // Which index did we hit? A taken username is the caller's problem; a
-      // taken publicId is ours, so draw another one and try again.
-      const taken = await getProfileByUsername(input.username);
-      if (taken) throw new UsernameTakenError("Tên đăng nhập này đã có bạn dùng rồi.");
+      const [row] = await insertRows<ProfileDbRow>("profiles", {
+        user_id: input.userId, username: input.username.toLowerCase(),
+        display_name: input.displayName, public_id: publicId,
+      });
+      if (row) return mapProfile(row);
+    } catch (error) {
+      if (!(error instanceof SupabaseRequestError) || error.status !== 409) throw error;
+      if (await getProfileByUsername(input.username)) {
+        throw new UsernameTakenError("Tên đăng nhập này đã có bạn dùng rồi.");
+      }
     }
   }
   throw new PublicIdExhaustedError("Không tạo được mã số, em thử lại giúp nhé.");
 }
-
 export async function getProfileByUsername(username: string): Promise<PublicProfile | null> {
-  const [row] = await db
-    .select(profileColumns)
-    .from(profiles)
-    .where(eq(profiles.username, username.toLowerCase()))
-    .limit(1);
-  return row ?? null;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    username: `eq.${username.toLowerCase()}`, select: PROFILE_FIELDS, limit: 1,
+  });
+  return row ? mapProfile(row) : null;
 }
-
 export async function getProfileByPublicId(publicId: string): Promise<PublicProfile | null> {
-  const [row] = await db.select(profileColumns).from(profiles).where(eq(profiles.publicId, publicId)).limit(1);
-  return row ?? null;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    public_id: `eq.${publicId}`, select: PROFILE_FIELDS, limit: 1,
+  });
+  return row ? mapProfile(row) : null;
 }
-
 export async function updateProfile(
   userId: string,
   patch: { displayName?: string; avatarKey?: string | null; theme?: string },
 ): Promise<PublicProfile> {
-  const [row] = await db
-    .update(profiles)
-    .set(patch)
-    .where(eq(profiles.userId, userId))
-    .returning(profileColumns);
-  return row;
+  const body: Record<string, unknown> = {};
+  if (patch.displayName !== undefined) body.display_name = patch.displayName;
+  if (patch.avatarKey !== undefined) body.avatar_key = patch.avatarKey;
+  if (patch.theme !== undefined) body.theme = patch.theme;
+  const [row] = await updateRows<ProfileDbRow>("profiles", {
+    user_id: `eq.${userId}`,
+  }, body);
+  if (!row) throw new Error("Không tìm thấy hồ sơ người dùng.");
+  return mapProfile(row);
 }
 
 // ── Contacts ─────────────────────────────────────────────────────────────────
 
 export async function listContacts(userId: string): Promise<PublicProfile[]> {
-  // Friendship is mutual: a row in EITHER direction puts the other student in
-  // both lists. `addContact` writes both rows, and this OR also covers rows
-  // written before that change.
-  const rows = await db
-    .select(profileColumns)
-    .from(contacts)
-    .innerJoin(
-      profiles,
-      or(
-        and(eq(contacts.userId, userId), eq(profiles.userId, contacts.contactUserId)),
-        and(eq(contacts.contactUserId, userId), eq(profiles.userId, contacts.userId)),
-      ),
-    )
-    .where(or(eq(contacts.userId, userId), eq(contacts.contactUserId, userId)))
-    .orderBy(asc(profiles.displayName));
-  const seen = new Set<string>();
-  return rows.filter((r) => (seen.has(r.userId) ? false : (seen.add(r.userId), true)));
+  const [outgoing, incoming] = await Promise.all([
+    selectRows<{contact_user_id:string}>("contacts", {
+      user_id: `eq.${userId}`, select: "contact_user_id",
+    }),
+    selectRows<{user_id:string}>("contacts", {
+      contact_user_id: `eq.${userId}`, select: "user_id",
+    }),
+  ]);
+  const ids = [...new Set([
+    ...outgoing.map((row) => row.contact_user_id),
+    ...incoming.map((row) => row.user_id),
+  ])].filter((id) => id !== userId);
+  if (!ids.length) return [];
+  const profilesForContacts = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${ids.join(",")})`, select: PROFILE_FIELDS, order: "display_name.asc",
+  });
+  return profilesForContacts.map(mapProfile);
 }
-
-/** Add a contact. Idempotent, and mutual: both students end up in each other's list. */
 export async function addContact(userId: string, contactUserId: string): Promise<void> {
   if (userId === contactUserId) return;
-  await db
-    .insert(contacts)
-    .values([
-      { userId, contactUserId },
-      { userId: contactUserId, contactUserId: userId },
-    ])
-    .onConflictDoNothing();
+  await upsertRows("contacts", [
+    { user_id: userId, contact_user_id: contactUserId },
+    { user_id: contactUserId, contact_user_id: userId },
+  ], "user_id,contact_user_id");
 }
-
 export async function removeContact(userId: string, contactUserId: string): Promise<void> {
-  await db
-    .delete(contacts)
-    .where(
-      or(
-        and(eq(contacts.userId, userId), eq(contacts.contactUserId, contactUserId)),
-        and(eq(contacts.userId, contactUserId), eq(contacts.contactUserId, userId)),
-      ),
-    );
+  await deleteRows("contacts", { user_id: `eq.${userId}`, contact_user_id: `eq.${contactUserId}` });
+  await deleteRows("contacts", { user_id: `eq.${contactUserId}`, contact_user_id: `eq.${userId}` });
 }
 
 // ── Conversations ────────────────────────────────────────────────────────────

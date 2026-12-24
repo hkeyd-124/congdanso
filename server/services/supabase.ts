@@ -105,7 +105,7 @@ export function insertRows<T>(
 
 export function upsertRows<T>(
   table: string,
-  rows: unknown | unknown[],
+  rows: unknown,
   onConflict: string,
 ): Promise<T[]> {
   return supabaseRequest<T[]>(table, {

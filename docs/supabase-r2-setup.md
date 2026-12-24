@@ -1,11 +1,11 @@
 # Supabase + Cloudflare R2 setup
 
-This guide covers the private R2 adapter now implemented on the migration branch. The storage adapter and file-record operations use Supabase + Cloudflare R2; remaining Drizzle-backed business modules are still being migrated, and runtime validation is pending until R2 credentials are configured.
+This guide covers the private R2 adapter now implemented on the migration branch. The storage adapter, chat/profile data access, slideshow, and social/feed data access now use Supabase + Cloudflare R2 on this branch. Runtime validation is pending until R2 credentials are configured and the migrations are applied.
 
 ## Supabase
 
 1. Open the Supabase SQL Editor for the project.
-2. Apply `supabase/migrations/202612240002_private_r2_files.sql`.
+2. Apply `supabase/migrations/202612240002_private_r2_files.sql`.\n3. Apply `supabase/migrations/202612240003_social_engagement_rpc.sql` for efficient feed reaction/comment aggregates.
 3. Confirm that `public.files` exists and RLS is enabled.
 4. Do not add anon/authenticated policies for this table. The server uses the service-role key and must enforce owner checks in every operation.
 

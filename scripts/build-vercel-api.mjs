@@ -10,6 +10,6 @@ await esbuild.build({
   packages: "external",
   format: "esm",
   target: "node22",
-  outfile: "api/index.mjs",
+  outfile: "api/index.js",
   logLevel: "info",
 });

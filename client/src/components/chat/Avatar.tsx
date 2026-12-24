@@ -15,7 +15,7 @@ export function Avatar({
   className?: string;
 }) {
   const initials = initialsOf(name);
-  const hue = [...name].reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 360;
+  const hue = Array.from(name).reduce((acc, ch) => acc + ch.codePointAt(0)!, 0) % 360;
 
   if (avatarKey) {
     return (

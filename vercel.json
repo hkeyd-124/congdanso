@@ -2,17 +2,29 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build:web",
+  "buildCommand": "pnpm build:web && pnpm build:vercel-api",
   "outputDirectory": "dist/public",
   "functions": {
-    "api/index.ts": {
+    "api/index.js": {
       "maxDuration": 30
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/trpc/(.*)", "destination": "/api/index" },
-    { "source": "/app-storage/(.*)", "destination": "/api/index" },
-    { "source": "/((?!api/|trpc/|app-storage/|assets/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/trpc/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/app-storage/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/((?!api/|trpc/|app-storage/|assets/).*)",
+      "destination": "/index.html"
+    }
   ]
 }

@@ -1,21 +1,6 @@
 // ── AGENT-OWNED: business data-access ─────────────────────────────────────────
-// All chat queries live here so the procedures in routers.ts stay thin. Every
-// function that touches a student's own rows takes their `userId` and filters by
-// it — the WHERE clause is the permission check, not the router.
-import { and, asc, desc, eq, gt, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
-import { db } from "./_core/db";
-import { isUniqueViolation } from "./_core/db-errors";
-import {
-  contacts,
-  conversationMembers,
-  conversations,
-  messages,
-  profiles,
-  slideImages,
-  slideSessions,
-  slideUploadChunks,
-  slideUploads,
-} from "../drizzle/schema";
+// Supabase PostgREST is the sole persistence path for this module.
+import { countRows, deleteRows, insertRows, selectRows, SupabaseRequestError, updateRows, upsertRows } from "./services/supabase";
 
 /** A student's public card — never carries an email or a password hash. */
 export type PublicProfile = {
@@ -27,790 +12,529 @@ export type PublicProfile = {
   theme: string;
 };
 
-const profileColumns = {
-  userId: profiles.userId,
-  username: profiles.username,
-  displayName: profiles.displayName,
-  avatarKey: profiles.avatarKey,
-  publicId: profiles.publicId,
-  theme: profiles.theme,
+type ProfileDbRow = {
+  user_id: string; username: string; display_name: string;
+  avatar_key: string | null; public_id: string; theme: string;
 };
+function mapProfile(row: ProfileDbRow): PublicProfile {
+  return { userId: row.user_id, username: row.username, displayName: row.display_name,
+    avatarKey: row.avatar_key, publicId: row.public_id, theme: row.theme };
+}
+const PROFILE_FIELDS = "user_id,username,display_name,avatar_key,public_id,theme";
 
 /** Raised when a login name is already taken. A typed error, not a string match. */
 export class UsernameTakenError extends Error {}
-
 /** Raised when the 5-digit code space is exhausted (practically unreachable). */
 export class PublicIdExhaustedError extends Error {}
 
 // ── Profiles ─────────────────────────────────────────────────────────────────
 
 export async function getProfile(userId: string): Promise<PublicProfile | null> {
-  const [row] = await db.select(profileColumns).from(profiles).where(eq(profiles.userId, userId)).limit(1);
-  return row ?? null;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `eq.${userId}`, select: PROFILE_FIELDS, limit: 1,
+  });
+  return row ? mapProfile(row) : null;
 }
-
-/**
- * Create the profile row for a freshly registered user, assigning a unique
- * 5-digit `publicId`.
- *
- * The code is drawn at random and the UNIQUE index on `public_id` is what
- * enforces uniqueness: a collision makes the INSERT fail, and we simply draw
- * again. That is a bounded retry (10 attempts) rather than a read-then-write,
- * so two students registering in the same instant cannot end up with the same
- * code — the database decides, not a check we did a moment earlier.
- */
 export async function createProfile(input: {
-  userId: string;
-  username: string;
-  displayName: string;
+  userId: string; username: string; displayName: string;
 }): Promise<PublicProfile> {
   for (let attempt = 0; attempt < 10; attempt++) {
     const publicId = String(Math.floor(Math.random() * 100000)).padStart(5, "0");
     try {
-      const [row] = await db
-        .insert(profiles)
-        .values({
-          userId: input.userId,
-          username: input.username,
-          displayName: input.displayName,
-          publicId,
-        })
-        .returning(profileColumns);
-      return row;
-    } catch (e) {
-      if (!isUniqueViolation(e)) throw e;
-      // Which index did we hit? A taken username is the caller's problem; a
-      // taken publicId is ours, so draw another one and try again.
-      const taken = await getProfileByUsername(input.username);
-      if (taken) throw new UsernameTakenError("Tên đăng nhập này đã có bạn dùng rồi.");
+      const [row] = await insertRows<ProfileDbRow>("profiles", {
+        user_id: input.userId, username: input.username.toLowerCase(),
+        display_name: input.displayName, public_id: publicId,
+      });
+      if (row) return mapProfile(row);
+    } catch (error) {
+      if (!(error instanceof SupabaseRequestError) || error.status !== 409) throw error;
+      if (await getProfileByUsername(input.username)) {
+        throw new UsernameTakenError("Tên đăng nhập này đã có bạn dùng rồi.");
+      }
     }
   }
   throw new PublicIdExhaustedError("Không tạo được mã số, em thử lại giúp nhé.");
 }
-
 export async function getProfileByUsername(username: string): Promise<PublicProfile | null> {
-  const [row] = await db
-    .select(profileColumns)
-    .from(profiles)
-    .where(eq(profiles.username, username.toLowerCase()))
-    .limit(1);
-  return row ?? null;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    username: `eq.${username.toLowerCase()}`, select: PROFILE_FIELDS, limit: 1,
+  });
+  return row ? mapProfile(row) : null;
 }
-
 export async function getProfileByPublicId(publicId: string): Promise<PublicProfile | null> {
-  const [row] = await db.select(profileColumns).from(profiles).where(eq(profiles.publicId, publicId)).limit(1);
-  return row ?? null;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    public_id: `eq.${publicId}`, select: PROFILE_FIELDS, limit: 1,
+  });
+  return row ? mapProfile(row) : null;
 }
-
 export async function updateProfile(
   userId: string,
   patch: { displayName?: string; avatarKey?: string | null; theme?: string },
 ): Promise<PublicProfile> {
-  const [row] = await db
-    .update(profiles)
-    .set(patch)
-    .where(eq(profiles.userId, userId))
-    .returning(profileColumns);
-  return row;
+  const body: Record<string, unknown> = {};
+  if (patch.displayName !== undefined) body.display_name = patch.displayName;
+  if (patch.avatarKey !== undefined) body.avatar_key = patch.avatarKey;
+  if (patch.theme !== undefined) body.theme = patch.theme;
+  const [row] = await updateRows<ProfileDbRow>("profiles", {
+    user_id: `eq.${userId}`,
+  }, body);
+  if (!row) throw new Error("Không tìm thấy hồ sơ người dùng.");
+  return mapProfile(row);
 }
 
 // ── Contacts ─────────────────────────────────────────────────────────────────
 
 export async function listContacts(userId: string): Promise<PublicProfile[]> {
-  // Friendship is mutual: a row in EITHER direction puts the other student in
-  // both lists. `addContact` writes both rows, and this OR also covers rows
-  // written before that change.
-  const rows = await db
-    .select(profileColumns)
-    .from(contacts)
-    .innerJoin(
-      profiles,
-      or(
-        and(eq(contacts.userId, userId), eq(profiles.userId, contacts.contactUserId)),
-        and(eq(contacts.contactUserId, userId), eq(profiles.userId, contacts.userId)),
-      ),
-    )
-    .where(or(eq(contacts.userId, userId), eq(contacts.contactUserId, userId)))
-    .orderBy(asc(profiles.displayName));
-  const seen = new Set<string>();
-  return rows.filter((r) => (seen.has(r.userId) ? false : (seen.add(r.userId), true)));
+  const [outgoing, incoming] = await Promise.all([
+    selectRows<{contact_user_id:string}>("contacts", {
+      user_id: `eq.${userId}`, select: "contact_user_id",
+    }),
+    selectRows<{user_id:string}>("contacts", {
+      contact_user_id: `eq.${userId}`, select: "user_id",
+    }),
+  ]);
+  const ids = [...new Set([
+    ...outgoing.map((row) => row.contact_user_id),
+    ...incoming.map((row) => row.user_id),
+  ])].filter((id) => id !== userId);
+  if (!ids.length) return [];
+  const profilesForContacts = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${ids.join(",")})`, select: PROFILE_FIELDS, order: "display_name.asc",
+  });
+  return profilesForContacts.map(mapProfile);
 }
-
-/** Add a contact. Idempotent, and mutual: both students end up in each other's list. */
 export async function addContact(userId: string, contactUserId: string): Promise<void> {
   if (userId === contactUserId) return;
-  await db
-    .insert(contacts)
-    .values([
-      { userId, contactUserId },
-      { userId: contactUserId, contactUserId: userId },
-    ])
-    .onConflictDoNothing();
+  await upsertRows("contacts", [
+    { user_id: userId, contact_user_id: contactUserId },
+    { user_id: contactUserId, contact_user_id: userId },
+  ], "user_id,contact_user_id");
 }
-
 export async function removeContact(userId: string, contactUserId: string): Promise<void> {
-  await db
-    .delete(contacts)
-    .where(
-      or(
-        and(eq(contacts.userId, userId), eq(contacts.contactUserId, contactUserId)),
-        and(eq(contacts.userId, contactUserId), eq(contacts.contactUserId, userId)),
-      ),
-    );
+  await deleteRows("contacts", { user_id: `eq.${userId}`, contact_user_id: `eq.${contactUserId}` });
+  await deleteRows("contacts", { user_id: `eq.${contactUserId}`, contact_user_id: `eq.${userId}` });
 }
 
 // ── Conversations ────────────────────────────────────────────────────────────
 
-/** The sorted pair key that makes a 1-1 thread unique. */
+type ConversationDbRow = {
+  id: string; kind: string; title: string | null; theme: string;
+  created_by: string; dm_key: string | null; created_at: string;
+};
+type MemberDbRow = {
+  id: string; conversation_id: string; user_id: string;
+  last_read_at: string; joined_at: string;
+};
+type MessageDbRow = {
+  id: string; conversation_id: string; sender_id: string; body: string;
+  image_key: string | null; created_at: string;
+};
+const CONVERSATION_FIELDS = "id,kind,title,theme,created_by,dm_key,created_at";
+const MEMBER_FIELDS = "id,conversation_id,user_id,last_read_at,joined_at";
+const MESSAGE_FIELDS = "id,conversation_id,sender_id,body,image_key,created_at";
+
 function dmKeyFor(a: string, b: string): string {
   return [a, b].sort().join(":");
 }
 
-/**
- * Open (or re-open) the 1-1 thread between two students.
- *
- * `onConflictDoNothing` + a follow-up read is the whole concurrency story: if
- * two people tap "nhắn tin" at the same instant, one INSERT wins and the other
- * reads the winner's row. No transaction needed — the UNIQUE index on `dm_key`
- * is the arbiter.
- */
 export async function openDirectConversation(userId: string, otherUserId: string): Promise<string> {
+  if (userId === otherUserId) throw new Error("Không thể tự tạo cuộc trò chuyện với chính mình.");
   const dmKey = dmKeyFor(userId, otherUserId);
-  const [created] = await db
-    .insert(conversations)
-    .values({ kind: "dm", createdBy: userId, dmKey })
-    .onConflictDoNothing({ target: conversations.dmKey })
-    .returning({ id: conversations.id });
-
-  let conversationId = created?.id;
-  if (!conversationId) {
-    const [existing] = await db
-      .select({ id: conversations.id })
-      .from(conversations)
-      .where(eq(conversations.dmKey, dmKey))
-      .limit(1);
-    conversationId = existing?.id;
+  let [row] = await selectRows<ConversationDbRow>("conversations", {
+    dm_key: `eq.${dmKey}`, select: CONVERSATION_FIELDS, limit: 1,
+  });
+  if (!row) {
+    try {
+      [row] = await insertRows<ConversationDbRow>("conversations", {
+        kind: "dm", created_by: userId, dm_key: dmKey,
+      });
+    } catch (error) {
+      if (!(error instanceof SupabaseRequestError) || error.status !== 409) throw error;
+      [row] = await selectRows<ConversationDbRow>("conversations", {
+        dm_key: `eq.${dmKey}`, select: CONVERSATION_FIELDS, limit: 1,
+      });
+    }
   }
-  if (!conversationId) throw new Error("Không mở được cuộc trò chuyện.");
-
-  // Both sides are members. onConflictDoNothing keeps a re-open idempotent and
-  // — importantly — does NOT reset lastReadAt for someone already in the thread.
-  await db
-    .insert(conversationMembers)
-    .values([
-      { conversationId, userId },
-      { conversationId, userId: otherUserId },
-    ])
-    .onConflictDoNothing();
-
-  return conversationId;
-}
-
-export async function createGroupConversation(
-  creatorId: string,
-  title: string,
-  memberIds: string[],
-): Promise<string> {
-  const [row] = await db
-    .insert(conversations)
-    .values({ kind: "group", title, createdBy: creatorId })
-    .returning({ id: conversations.id });
-
-  const unique = [...new Set([creatorId, ...memberIds])];
-  await db
-    .insert(conversationMembers)
-    .values(unique.map((userId) => ({ conversationId: row.id, userId })))
-    .onConflictDoNothing();
-
+  if (!row) throw new Error("Không mở được cuộc trò chuyện.");
+  await upsertRows("conversation_members", [
+    { conversation_id: row.id, user_id: userId },
+    { conversation_id: row.id, user_id: otherUserId },
+  ], "conversation_id,user_id");
   return row.id;
 }
 
-/** True when `userId` is a member of `conversationId`. The read gate. */
+export async function createGroupConversation(
+  creatorId: string, title: string, memberIds: string[],
+): Promise<string> {
+  const [row] = await insertRows<ConversationDbRow>("conversations", {
+    kind: "group", title, created_by: creatorId,
+  });
+  if (!row) throw new Error("Không tạo được nhóm trò chuyện.");
+  const unique = [...new Set([creatorId, ...memberIds])];
+  await upsertRows("conversation_members",
+    unique.map((userId) => ({ conversation_id: row.id, user_id: userId })),
+    "conversation_id,user_id");
+  return row.id;
+}
+
 export async function isMember(conversationId: string, userId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: conversationMembers.id })
-    .from(conversationMembers)
-    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, userId)))
-    .limit(1);
+  const [row] = await selectRows<MemberDbRow>("conversation_members", {
+    conversation_id: `eq.${conversationId}`, user_id: `eq.${userId}`,
+    select: "id", limit: 1,
+  });
   return Boolean(row);
 }
 
 export async function addMembers(conversationId: string, userIds: string[]): Promise<void> {
-  if (userIds.length === 0) return;
-  await db
-    .insert(conversationMembers)
-    .values(userIds.map((userId) => ({ conversationId, userId })))
-    .onConflictDoNothing();
+  if (!userIds.length) return;
+  await upsertRows("conversation_members",
+    [...new Set(userIds)].map((userId) => ({ conversation_id: conversationId, user_id: userId })),
+    "conversation_id,user_id");
 }
 
 export async function setConversationTheme(conversationId: string, theme: string): Promise<void> {
-  await db.update(conversations).set({ theme }).where(eq(conversations.id, conversationId));
+  await updateRows("conversations", { id: `eq.${conversationId}` }, { theme });
 }
-
 export async function renameGroup(conversationId: string, title: string): Promise<void> {
-  await db.update(conversations).set({ title }).where(eq(conversations.id, conversationId));
+  await updateRows("conversations", { id: `eq.${conversationId}`, kind: "eq.group" }, { title });
 }
 
 export type ConversationSummary = {
-  id: string;
-  kind: string;
-  title: string | null;
-  theme: string;
-  /** For a 1-1 thread: the other student. Null for a group. */
-  peer: PublicProfile | null;
-  memberCount: number;
+  id: string; kind: string; title: string | null; theme: string;
+  peer: PublicProfile | null; memberCount: number;
   lastMessage: { body: string; createdAt: Date; senderName: string } | null;
-  unreadCount: number;
-  lastActivityAt: Date;
+  unreadCount: number; lastActivityAt: Date;
 };
 
-/**
- * Every thread this student is in, newest activity first, with the last message
- * and an unread count.
- *
- * Three queries rather than one clever join: the member rows, the profiles of
- * everyone involved, and the last message per thread. Doing it in SQL with a
- * lateral join would be shorter but far harder to read, and a student has a
- * handful of threads, not thousands.
- */
 export async function listConversations(userId: string): Promise<ConversationSummary[]> {
-  const mine = await db
-    .select({
-      conversationId: conversationMembers.conversationId,
-      lastReadAt: conversationMembers.lastReadAt,
-      kind: conversations.kind,
-      title: conversations.title,
-      theme: conversations.theme,
-      createdAt: conversations.createdAt,
-    })
-    .from(conversationMembers)
-    .innerJoin(conversations, eq(conversations.id, conversationMembers.conversationId))
-    .where(eq(conversationMembers.userId, userId));
-
-  if (mine.length === 0) return [];
-  const ids = mine.map((m) => m.conversationId);
-
-  // Everyone in those threads, so a 1-1 thread can name its other side and a
-  // group can show how many people are in it.
-  const memberRows = await db
-    .select({ conversationId: conversationMembers.conversationId, ...profileColumns })
-    .from(conversationMembers)
-    .innerJoin(profiles, eq(profiles.userId, conversationMembers.userId))
-    .where(inArray(conversationMembers.conversationId, ids));
-
-  const byConversation = new Map<string, PublicProfile[]>();
-  for (const row of memberRows) {
-    const list = byConversation.get(row.conversationId) ?? [];
-    list.push({
-      userId: row.userId,
-      username: row.username,
-      displayName: row.displayName,
-      avatarKey: row.avatarKey,
-      publicId: row.publicId,
-      theme: row.theme,
-    });
-    byConversation.set(row.conversationId, list);
-  }
-
-  // Last message per thread. DISTINCT ON is Postgres-specific and exactly right
-  // here: one row per conversation, the newest.
-  const lastRows = await db
-    .select({
-      conversationId: messages.conversationId,
-      body: messages.body,
-      createdAt: messages.createdAt,
-      senderName: profiles.displayName,
-    })
-    .from(messages)
-    .innerJoin(profiles, eq(profiles.userId, messages.senderId))
-    .where(inArray(messages.conversationId, ids))
-    .orderBy(desc(messages.createdAt));
-
-  const lastByConversation = new Map<string, { body: string; createdAt: Date; senderName: string }>();
-  for (const row of lastRows) {
-    if (!lastByConversation.has(row.conversationId)) {
-      lastByConversation.set(row.conversationId, {
-        body: row.body,
-        createdAt: row.createdAt,
-        senderName: row.senderName,
-      });
-    }
-  }
-
-  // Unread = messages in the thread, not written by me, newer than my lastReadAt.
-  const unreadRows = await db
-    .select({ conversationId: messages.conversationId, value: sql<number>`count(*)::int` })
-    .from(messages)
-    .innerJoin(
-      conversationMembers,
-      and(
-        eq(conversationMembers.conversationId, messages.conversationId),
-        eq(conversationMembers.userId, userId),
-      ),
-    )
-    .where(
-      and(
-        inArray(messages.conversationId, ids),
-        ne(messages.senderId, userId),
-        gt(messages.createdAt, conversationMembers.lastReadAt),
-      ),
-    )
-    .groupBy(messages.conversationId);
-
-  const unreadByConversation = new Map(unreadRows.map((r) => [r.conversationId, r.value]));
-
-  const summaries: ConversationSummary[] = mine.map((m) => {
-    const members = byConversation.get(m.conversationId) ?? [];
-    const peer = m.kind === "dm" ? (members.find((p) => p.userId !== userId) ?? null) : null;
-    const last = lastByConversation.get(m.conversationId) ?? null;
-    return {
-      id: m.conversationId,
-      kind: m.kind,
-      title: m.title,
-      theme: m.theme,
-      peer,
-      memberCount: members.length,
-      lastMessage: last,
-      unreadCount: unreadByConversation.get(m.conversationId) ?? 0,
-      lastActivityAt: last?.createdAt ?? m.createdAt,
-    };
+  const memberships = await selectRows<MemberDbRow>("conversation_members", {
+    user_id: `eq.${userId}`, select: MEMBER_FIELDS, order: "joined_at.desc",
   });
+  if (!memberships.length) return [];
+  const ids = memberships.map((m) => m.conversation_id);
+  const [convs, members] = await Promise.all([
+    selectRows<ConversationDbRow>("conversations", {
+      id: `in.(${ids.join(",")})`, select: CONVERSATION_FIELDS,
+    }),
+    selectRows<MemberDbRow>("conversation_members", {
+      conversation_id: `in.(${ids.join(",")})`, select: MEMBER_FIELDS,
+    }),
+  ]);
+  const userIds = [...new Set(members.map((m) => m.user_id))];
+  const profileRows = userIds.length ? await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${userIds.join(",")})`, select: PROFILE_FIELDS,
+  }) : [];
+  const profileById = new Map(profileRows.map((p) => [p.user_id, mapProfile(p)]));
+  const membersByConversation = new Map<string, PublicProfile[]>();
+  for (const member of members) {
+    const profile = profileById.get(member.user_id);
+    if (!profile) continue;
+    const list = membersByConversation.get(member.conversation_id) ?? [];
+    list.push(profile);
+    membersByConversation.set(member.conversation_id, list);
+  }
 
-  summaries.sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
-  return summaries;
+  const membershipByConversation = new Map(memberships.map((m) => [m.conversation_id, m]));
+  const summaries = await Promise.all(convs.map(async (conv): Promise<ConversationSummary> => {
+    const mine = membershipByConversation.get(conv.id)!;
+    const [last] = await selectRows<MessageDbRow>("messages", {
+      conversation_id: `eq.${conv.id}`, select: MESSAGE_FIELDS,
+      order: "created_at.desc", limit: 1,
+    });
+    const unreadCount = await countRows("messages", {
+      conversation_id: `eq.${conv.id}`, sender_id: `neq.${userId}`,
+      created_at: `gt.${mine.last_read_at}`,
+    });
+    const sender = last ? profileById.get(last.sender_id) : undefined;
+    const lastMessage = last ? {
+      body: last.body, createdAt: new Date(last.created_at),
+      senderName: sender?.displayName ?? "?",
+    } : null;
+    const conversationMembersList = membersByConversation.get(conv.id) ?? [];
+    return {
+      id: conv.id, kind: conv.kind, title: conv.title, theme: conv.theme,
+      peer: conv.kind === "dm" ? conversationMembersList.find((p) => p.userId !== userId) ?? null : null,
+      memberCount: conversationMembersList.length,
+      lastMessage, unreadCount,
+      lastActivityAt: lastMessage?.createdAt ?? new Date(conv.created_at),
+    };
+  }));
+  return summaries.sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
 }
 
-/** One thread's header data, or null when the student is not a member. */
 export async function getConversation(
-  conversationId: string,
-  userId: string,
+  conversationId: string, userId: string,
 ): Promise<{ id: string; kind: string; title: string | null; theme: string; members: PublicProfile[] } | null> {
   if (!(await isMember(conversationId, userId))) return null;
-
-  const [row] = await db
-    .select({ id: conversations.id, kind: conversations.kind, title: conversations.title, theme: conversations.theme })
-    .from(conversations)
-    .where(eq(conversations.id, conversationId))
-    .limit(1);
+  const [row] = await selectRows<ConversationDbRow>("conversations", {
+    id: `eq.${conversationId}`, select: CONVERSATION_FIELDS, limit: 1,
+  });
   if (!row) return null;
-
-  const members = await db
-    .select(profileColumns)
-    .from(conversationMembers)
-    .innerJoin(profiles, eq(profiles.userId, conversationMembers.userId))
-    .where(eq(conversationMembers.conversationId, conversationId))
-    .orderBy(asc(profiles.displayName));
-
-  return { ...row, members };
+  const memberRows = await selectRows<MemberDbRow>("conversation_members", {
+    conversation_id: `eq.${conversationId}`, select: MEMBER_FIELDS,
+  });
+  const ids = memberRows.map((m) => m.user_id);
+  const profilesForMembers = ids.length ? await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${ids.join(",")})`, select: PROFILE_FIELDS, order: "display_name.asc",
+  }) : [];
+  return { id: row.id, kind: row.kind, title: row.title, theme: row.theme,
+    members: profilesForMembers.map(mapProfile) };
 }
 
 // ── Messages ─────────────────────────────────────────────────────────────────
 
 export type MessageRow = {
-  id: string;
-  senderId: string;
-  senderName: string;
-  senderAvatarKey: string | null;
-  body: string;
-  imageKey: string | null;
-  createdAt: Date;
+  id: string; senderId: string; senderName: string; senderAvatarKey: string | null;
+  body: string; imageKey: string | null; createdAt: Date;
 };
 
-/**
- * The newest `limit` messages of a thread, returned oldest-first so the client
- * can append them straight into the list. `before` pages backwards.
- */
 export async function listMessages(
-  conversationId: string,
-  opts: { limit: number; before?: Date },
+  conversationId: string, opts: { limit: number; before?: Date },
 ): Promise<MessageRow[]> {
-  const rows = await db
-    .select({
-      id: messages.id,
-      senderId: messages.senderId,
-      senderName: profiles.displayName,
-      senderAvatarKey: profiles.avatarKey,
-      body: messages.body,
-      imageKey: messages.imageKey,
-      createdAt: messages.createdAt,
-    })
-    .from(messages)
-    .innerJoin(profiles, eq(profiles.userId, messages.senderId))
-    .where(
-      opts.before
-        ? and(eq(messages.conversationId, conversationId), sql`${messages.createdAt} < ${opts.before}`)
-        : eq(messages.conversationId, conversationId),
-    )
-    .orderBy(desc(messages.createdAt))
-    .limit(opts.limit);
-
-  return rows.reverse();
+  const query: Record<string, string | number | boolean> = {
+    conversation_id: `eq.${conversationId}`, select: MESSAGE_FIELDS,
+    order: "created_at.desc", limit: Math.max(1, Math.min(opts.limit, 100)),
+  };
+  if (opts.before) query.created_at = `lt.${opts.before.toISOString()}`;
+  const rows = await selectRows<MessageDbRow>("messages", query);
+  const senderIds = [...new Set(rows.map((r) => r.sender_id))];
+  const senderProfiles = senderIds.length ? await selectRows<ProfileDbRow>("profiles", {
+    user_id: `in.(${senderIds.join(",")})`, select: PROFILE_FIELDS,
+  }) : [];
+  const bySender = new Map(senderProfiles.map((p) => [p.user_id, mapProfile(p)]));
+  return rows.reverse().map((row) => {
+    const profile = bySender.get(row.sender_id);
+    return { id: row.id, senderId: row.sender_id, senderName: profile?.displayName ?? "?",
+      senderAvatarKey: profile?.avatarKey ?? null, body: row.body, imageKey: row.image_key,
+      createdAt: new Date(row.created_at) };
+  });
 }
 
 export async function sendMessage(input: {
-  conversationId: string;
-  senderId: string;
-  body: string;
-  imageKey?: string | null;
+  conversationId: string; senderId: string; body: string; imageKey?: string | null;
 }): Promise<MessageRow> {
-  const [row] = await db
-    .insert(messages)
-    .values({
-      conversationId: input.conversationId,
-      senderId: input.senderId,
-      body: input.body,
-      imageKey: input.imageKey ?? null,
-    })
-    .returning({ id: messages.id, createdAt: messages.createdAt });
-
-  const [profile] = await db
-    .select({ displayName: profiles.displayName, avatarKey: profiles.avatarKey })
-    .from(profiles)
-    .where(eq(profiles.userId, input.senderId))
-    .limit(1);
-
-  return {
-    id: row.id,
-    senderId: input.senderId,
-    senderName: profile?.displayName ?? "?",
-    senderAvatarKey: profile?.avatarKey ?? null,
-    body: input.body,
-    imageKey: input.imageKey ?? null,
-    createdAt: row.createdAt,
-  };
+  if (!(await isMember(input.conversationId, input.senderId))) {
+    throw new Error("Bạn không thuộc cuộc trò chuyện này.");
+  }
+  const [row] = await insertRows<MessageDbRow>("messages", {
+    conversation_id: input.conversationId, sender_id: input.senderId,
+    body: input.body, image_key: input.imageKey ?? null,
+  });
+  if (!row) throw new Error("Không gửi được tin nhắn.");
+  const profile = await getProfile(input.senderId);
+  return { id: row.id, senderId: input.senderId, senderName: profile?.displayName ?? "?",
+    senderAvatarKey: profile?.avatarKey ?? null, body: row.body, imageKey: row.image_key,
+    createdAt: new Date(row.created_at) };
 }
 
-/**
- * Delete one message. Only its sender may delete it — the WHERE clause carries
- * the permission check, so a student can never remove someone else's message.
- * Returns true when a row was actually removed.
- */
 export async function deleteMessage(messageId: string, userId: string): Promise<boolean> {
-  const removed = await db
-    .delete(messages)
-    .where(and(eq(messages.id, messageId), eq(messages.senderId, userId)))
-    .returning({ id: messages.id });
+  const removed = await deleteRows<MessageDbRow>("messages", {
+    id: `eq.${messageId}`, sender_id: `eq.${userId}`,
+  });
   return removed.length > 0;
 }
 
-/** Mark everything currently in the thread as read for this student. */
 export async function markRead(conversationId: string, userId: string): Promise<void> {
-  await db
-    .update(conversationMembers)
-    .set({ lastReadAt: new Date() })
-    .where(and(eq(conversationMembers.conversationId, conversationId), eq(conversationMembers.userId, userId)));
+  await updateRows("conversation_members", {
+    conversation_id: `eq.${conversationId}`, user_id: `eq.${userId}`,
+  }, { last_read_at: new Date().toISOString() });
 }
 
-/** Total unread across every thread — the badge on the menu card. */
 export async function countUnread(userId: string): Promise<number> {
-  const [row] = await db
-    .select({ value: sql<number>`count(*)::int` })
-    .from(messages)
-    .innerJoin(
-      conversationMembers,
-      and(
-        eq(conversationMembers.conversationId, messages.conversationId),
-        eq(conversationMembers.userId, userId),
-      ),
-    )
-    .where(and(ne(messages.senderId, userId), gt(messages.createdAt, conversationMembers.lastReadAt)));
-  return row?.value ?? 0;
+  const memberships = await selectRows<MemberDbRow>("conversation_members", {
+    user_id: `eq.${userId}`, select: MEMBER_FIELDS,
+  });
+  const counts = await Promise.all(memberships.map((membership) => countRows("messages", {
+    conversation_id: `eq.${membership.conversation_id}`,
+    sender_id: `neq.${userId}`,
+    created_at: `gt.${membership.last_read_at}`,
+  })));
+  return counts.reduce((sum, count) => sum + count, 0);
 }
 
-/**
- * Students whose display name or login name contains `query`, excluding me and
- * anyone already in my contact list. Bounded, and only ever returns the public
- * card — never an email.
- */
 export async function searchProfiles(userId: string, query: string, limit: number): Promise<PublicProfile[]> {
-  const like = `%${query.replace(/[%_\\]/g, (c) => `\\${c}`)}%`;
-  const rows = await db
-    .select(profileColumns)
-    .from(profiles)
-    .where(
-      and(
-        ne(profiles.userId, userId),
-        or(
-          sql`${profiles.displayName} ILIKE ${like}`,
-          sql`${profiles.username} ILIKE ${like}`,
-          sql`${profiles.publicId} ILIKE ${like}`,
-        ),
-      ),
-    )
-    .orderBy(asc(profiles.displayName))
-    .limit(limit);
-  return rows;
+  const escaped = query.replace(/[%,()*"\\\\]/g, "");
+  if (!escaped.trim()) return [];
+  const pattern = `* ${escaped} *`.replace(/\s+/g, "*");
+  const rows = await selectRows<ProfileDbRow>("profiles", {
+    or: `(display_name.ilike.${pattern},username.ilike.${pattern},public_id.ilike.${pattern})`,
+    user_id: `neq.${userId}`, select: PROFILE_FIELDS,
+    order: "display_name.asc", limit: Math.max(1, Math.min(limit, 100)),
+  });
+  return rows.map(mapProfile);
 }
 
-/** Every student, for the "khám phá" list. Bounded and public-card only. */
 export async function listAllProfiles(userId: string, limit: number): Promise<PublicProfile[]> {
-  return db
-    .select(profileColumns)
-    .from(profiles)
-    .where(ne(profiles.userId, userId))
-    .orderBy(desc(profiles.createdAt))
-    .limit(limit);
+  const rows = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `neq.${userId}`, select: PROFILE_FIELDS,
+    order: "created_at.desc", limit: Math.max(1, Math.min(limit, 100)),
+  });
+  return rows.map(mapProfile);
 }
 
-/** True when the student has not set a display name yet (first-run onboarding). */
 export async function needsOnboarding(userId: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: profiles.id })
-    .from(profiles)
-    .where(and(eq(profiles.userId, userId), isNull(profiles.avatarKey)))
-    .limit(1);
-  return !row;
+  const [row] = await selectRows<ProfileDbRow>("profiles", {
+    user_id: `eq.${userId}`, select: "user_id,avatar_key", limit: 1,
+  });
+  return !row || !row.avatar_key;
 }
 
 // ── Slideshow (Trình chiếu ảnh) ──────────────────────────────────────────────
-//
-// No identity anywhere: a session is guarded by its 4-digit `code` (to join and
-// send) and by `hostToken` (to delete an image or close the session). The
-// queries below therefore take those capabilities as arguments instead of a
-// userId, and the WHERE clause is still the permission check.
+// Guest capability model is preserved: 4-digit session code for joining and
+// hostToken for host-only actions. No account is required for guests.
 
-/** A photo sent to a session. Never carries the storage key's owner. */
 export type SlideImage = {
-  id: string;
-  key: string;
-  name: string;
-  size: number;
-  createdAt: Date;
+  id: string; key: string; name: string; size: number; createdAt: Date;
 };
-
 export type SlideSession = {
-  id: string;
-  code: string;
-  hostToken: string;
-  createdAt: Date;
-  lastActivityAt: Date;
+  id: string; code: string; hostToken: string; createdAt: Date; lastActivityAt: Date;
 };
-
-/** Raised when every 4-digit code is taken (practically unreachable). */
 export class SessionCodeExhaustedError extends Error {}
 
-const slideImageColumns = {
-  id: slideImages.id,
-  key: slideImages.key,
-  name: slideImages.name,
-  size: slideImages.size,
-  createdAt: slideImages.createdAt,
+type SlideSessionDbRow = {
+  id: string; code: string; host_token: string; created_at: string; last_activity_at: string;
 };
+type SlideImageDbRow = {
+  id: string; session_id: string; key: string; name: string; size: number | string;
+  content_type: string | null; created_at: string;
+};
+type SlideUploadDbRow = {
+  id: string; session_id: string; name: string; content_type: string;
+  size: number | string; part_count: number; created_at: string;
+};
+type SlideChunkDbRow = {
+  id: string; upload_id: string; idx: number; data: string; created_at: string;
+};
+function mapSlideSession(row: SlideSessionDbRow): SlideSession {
+  return { id: row.id, code: row.code, hostToken: row.host_token,
+    createdAt: new Date(row.created_at), lastActivityAt: new Date(row.last_activity_at) };
+}
+function mapSlideImage(row: SlideImageDbRow): SlideImage {
+  return { id: row.id, key: row.key, name: row.name, size: Number(row.size),
+    createdAt: new Date(row.created_at) };
+}
+const SLIDE_SESSION_FIELDS = "id,code,host_token,created_at,last_activity_at";
+const SLIDE_IMAGE_FIELDS = "id,session_id,key,name,size,content_type,created_at";
+const SLIDE_UPLOAD_FIELDS = "id,session_id,name,content_type,size,part_count,created_at";
 
-/**
- * Open a session with a fresh 4-digit code.
- *
- * The code is drawn at random and the UNIQUE index on `code` is what enforces
- * uniqueness: a collision makes the INSERT fail and we draw again. That is a
- * bounded retry rather than a read-then-write, so two operators opening a
- * session in the same instant cannot end up sharing a code — the database
- * decides, not a check we did a moment earlier.
- */
 export async function createSlideSession(): Promise<SlideSession> {
-  // Two UUIDs of entropy: this token is the ONLY thing that can delete an image
-  // or close the session, and it never leaves the operator's browser.
   const hostToken = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, "");
   for (let attempt = 0; attempt < 20; attempt++) {
     const code = String(1000 + Math.floor(Math.random() * 9000));
     try {
-      const [row] = await db.insert(slideSessions).values({ code, hostToken }).returning();
-      return row;
-    } catch (e) {
-      if (!isUniqueViolation(e)) throw e;
+      const [row] = await insertRows<SlideSessionDbRow>("slide_sessions", {
+        code, host_token: hostToken,
+      });
+      if (row) return mapSlideSession(row);
+    } catch (error) {
+      if (!(error instanceof SupabaseRequestError) || error.status !== 409) throw error;
     }
   }
   throw new SessionCodeExhaustedError("Hết mã trống, thầy/cô thử lại giúp em nhé.");
 }
-
-/** Look a session up by the code shown on the projector. */
 export async function getSlideSessionByCode(code: string): Promise<SlideSession | null> {
-  const [row] = await db.select().from(slideSessions).where(eq(slideSessions.code, code)).limit(1);
-  return row ?? null;
+  const [row] = await selectRows<SlideSessionDbRow>("slide_sessions", {
+    code: `eq.${code}`, select: SLIDE_SESSION_FIELDS, limit: 1,
+  });
+  return row ? mapSlideSession(row) : null;
 }
-
-/** Look a session up by id. */
 export async function getSlideSession(id: string): Promise<SlideSession | null> {
-  const [row] = await db.select().from(slideSessions).where(eq(slideSessions.id, id)).limit(1);
-  return row ?? null;
+  const [row] = await selectRows<SlideSessionDbRow>("slide_sessions", {
+    id: `eq.${id}`, select: SLIDE_SESSION_FIELDS, limit: 1,
+  });
+  return row ? mapSlideSession(row) : null;
 }
-
-/** Every photo in a session, oldest first — the order they were sent in. */
 export async function listSlideImages(sessionId: string, limit = 200): Promise<SlideImage[]> {
-  return db
-    .select(slideImageColumns)
-    .from(slideImages)
-    .where(eq(slideImages.sessionId, sessionId))
-    .orderBy(asc(slideImages.createdAt))
-    .limit(Math.max(1, Math.min(limit, 200)));
+  const rows = await selectRows<SlideImageDbRow>("slide_images", {
+    session_id: `eq.${sessionId}`, select: SLIDE_IMAGE_FIELDS,
+    order: "created_at.asc", limit: Math.max(1, Math.min(limit, 200)),
+  });
+  return rows.map(mapSlideImage);
 }
-
-/** Record a photo that has already landed in object storage. */
 export async function addSlideImage(input: {
-  sessionId: string;
-  key: string;
-  name: string;
-  size: number;
-  contentType: string | null;
+  sessionId: string; key: string; name: string; size: number; contentType: string | null;
 }): Promise<SlideImage> {
-  const [row] = await db
-    .insert(slideImages)
-    .values({
-      sessionId: input.sessionId,
-      key: input.key,
-      name: input.name,
-      size: input.size,
-      contentType: input.contentType,
-    })
-    .returning(slideImageColumns);
-  return row;
+  const [row] = await insertRows<SlideImageDbRow>("slide_images", {
+    session_id: input.sessionId, key: input.key, name: input.name,
+    size: input.size, content_type: input.contentType,
+  });
+  if (!row) throw new Error("Không lưu được ảnh vào phiên trình chiếu.");
+  return mapSlideImage(row);
 }
-
-/** One photo, but only when it really belongs to `sessionId`. */
 export async function getSlideImage(sessionId: string, imageId: string): Promise<SlideImage | null> {
-  const [row] = await db
-    .select(slideImageColumns)
-    .from(slideImages)
-    .where(and(eq(slideImages.id, imageId), eq(slideImages.sessionId, sessionId)))
-    .limit(1);
-  return row ?? null;
+  const [row] = await selectRows<SlideImageDbRow>("slide_images", {
+    id: `eq.${imageId}`, session_id: `eq.${sessionId}`,
+    select: SLIDE_IMAGE_FIELDS, limit: 1,
+  });
+  return row ? mapSlideImage(row) : null;
 }
-
-/** Remove one photo row. Returns false when it was not in that session. */
 export async function deleteSlideImage(sessionId: string, imageId: string): Promise<boolean> {
-  const removed = await db
-    .delete(slideImages)
-    .where(and(eq(slideImages.id, imageId), eq(slideImages.sessionId, sessionId)))
-    .returning({ id: slideImages.id });
-  return removed.length > 0;
+  const rows = await deleteRows<SlideImageDbRow>("slide_images", {
+    id: `eq.${imageId}`, session_id: `eq.${sessionId}`,
+  });
+  return rows.length > 0;
 }
-
-/** Mark a session as still in use, so the sweep leaves it alone. */
 export async function touchSlideSession(sessionId: string): Promise<void> {
-  await db.update(slideSessions).set({ lastActivityAt: new Date() }).where(eq(slideSessions.id, sessionId));
+  await updateRows("slide_sessions", { id: `eq.${sessionId}` }, {
+    last_activity_at: new Date().toISOString(),
+  });
 }
-
-/** Delete a session. Its photos go with it (ON DELETE CASCADE). */
 export async function deleteSlideSession(sessionId: string): Promise<boolean> {
-  const removed = await db
-    .delete(slideSessions)
-    .where(eq(slideSessions.id, sessionId))
-    .returning({ id: slideSessions.id });
-  return removed.length > 0;
+  const rows = await deleteRows<SlideSessionDbRow>("slide_sessions", { id: `eq.${sessionId}` });
+  return rows.length > 0;
 }
-
-/**
- * Sessions nobody has touched for `olderThanHours`, with their photo keys.
- *
- * A projector session is meant to be closed by hand, but a browser tab that is
- * simply shut leaves the row behind forever — and its photos with it. The
- * router sweeps these on every new session so the table cannot grow without
- * bound, and deletes the storage objects before the rows.
- */
-export async function listStaleSlideSessions(
-  olderThanHours = 12,
-): Promise<{ id: string; keys: string[] }[]> {
-  const cutoff = new Date(Date.now() - olderThanHours * 60 * 60 * 1000);
-  const stale = await db
-    .select({ id: slideSessions.id })
-    .from(slideSessions)
-    .where(lt(slideSessions.lastActivityAt, cutoff))
-    .limit(50);
-  if (stale.length === 0) return [];
+export async function listStaleSlideSessions(olderThanHours = 12): Promise<{id:string;keys:string[]}[]> {
+  const cutoff = new Date(Date.now() - olderThanHours * 60 * 60 * 1000).toISOString();
+  const stale = await selectRows<SlideSessionDbRow>("slide_sessions", {
+    last_activity_at: `lt.${cutoff}`, select: SLIDE_SESSION_FIELDS,
+    order: "last_activity_at.asc", limit: 50,
+  });
+  if (!stale.length) return [];
   const ids = stale.map((s) => s.id);
-  const rows = await db
-    .select({ sessionId: slideImages.sessionId, key: slideImages.key })
-    .from(slideImages)
-    .where(inArray(slideImages.sessionId, ids));
-  return stale.map((s) => ({
-    id: s.id,
-    keys: rows.filter((r) => r.sessionId === s.id).map((r) => r.key),
+  const images = await selectRows<SlideImageDbRow>("slide_images", {
+    session_id: `in.(${ids.join(",")})`, select: "session_id,key",
+  });
+  return stale.map((session) => ({
+    id: session.id, keys: images.filter((image) => image.session_id === session.id).map((image) => image.key),
   }));
 }
 
-// ── In-flight uploads (the browser cannot PUT to the bucket itself) ───────────
-
+// ── In-flight uploads (guest images are sent in bounded base64 chunks) ────────
 export type SlideUpload = {
-  id: string;
-  sessionId: string;
-  name: string;
-  contentType: string;
-  size: number;
-  partCount: number;
+  id: string; sessionId: string; name: string; contentType: string; size: number; partCount: number;
 };
-
-/** Start an upload. The bytes arrive in parts, each a small tRPC call. */
+function mapSlideUpload(row: SlideUploadDbRow): SlideUpload {
+  return { id: row.id, sessionId: row.session_id, name: row.name,
+    contentType: row.content_type, size: Number(row.size), partCount: row.part_count };
+}
 export async function createSlideUpload(input: {
-  sessionId: string;
-  name: string;
-  contentType: string;
-  size: number;
-  partCount: number;
+  sessionId: string; name: string; contentType: string; size: number; partCount: number;
 }): Promise<SlideUpload> {
-  const [row] = await db
-    .insert(slideUploads)
-    .values({
-      sessionId: input.sessionId,
-      name: input.name,
-      contentType: input.contentType,
-      size: input.size,
-      partCount: input.partCount,
-    })
-    .returning({
-      id: slideUploads.id,
-      sessionId: slideUploads.sessionId,
-      name: slideUploads.name,
-      contentType: slideUploads.contentType,
-      size: slideUploads.size,
-      partCount: slideUploads.partCount,
-    });
-  return row;
+  const [row] = await insertRows<SlideUploadDbRow>("slide_uploads", {
+    session_id: input.sessionId, name: input.name, content_type: input.contentType,
+    size: input.size, part_count: input.partCount,
+  });
+  if (!row) throw new Error("Không khởi tạo được lượt tải ảnh.");
+  return mapSlideUpload(row);
 }
-
-/** One upload, only when it belongs to `sessionId`. */
 export async function getSlideUpload(sessionId: string, uploadId: string): Promise<SlideUpload | null> {
-  const [row] = await db
-    .select({
-      id: slideUploads.id,
-      sessionId: slideUploads.sessionId,
-      name: slideUploads.name,
-      contentType: slideUploads.contentType,
-      size: slideUploads.size,
-      partCount: slideUploads.partCount,
-    })
-    .from(slideUploads)
-    .where(and(eq(slideUploads.id, uploadId), eq(slideUploads.sessionId, sessionId)))
-    .limit(1);
-  return row ?? null;
+  const [row] = await selectRows<SlideUploadDbRow>("slide_uploads", {
+    id: `eq.${uploadId}`, session_id: `eq.${sessionId}`,
+    select: SLIDE_UPLOAD_FIELDS, limit: 1,
+  });
+  return row ? mapSlideUpload(row) : null;
 }
-
-/** Store one base64 part. Re-sending the same index just replaces it. */
 export async function putSlideUploadChunk(uploadId: string, idx: number, data: string): Promise<void> {
-  await db
-    .insert(slideUploadChunks)
-    .values({ uploadId, idx, data })
-    .onConflictDoUpdate({ target: [slideUploadChunks.uploadId, slideUploadChunks.idx], set: { data } });
+  await upsertRows("slide_upload_chunks", [{ upload_id: uploadId, idx, data }], "upload_id,idx");
 }
-
-/**
- * Hand the parts over, read out in full and in order, then delete them.
- *
- * Returns null when the parts are not all there yet — the caller maps that to
- * a "try again" message rather than assembling a half file.
- */
 export async function takeSlideUploadChunks(uploadId: string): Promise<string[] | null> {
-  const rows = await db
-    .select({ idx: slideUploadChunks.idx, data: slideUploadChunks.data })
-    .from(slideUploadChunks)
-    .where(eq(slideUploadChunks.uploadId, uploadId))
-    .orderBy(asc(slideUploadChunks.idx));
-  if (rows.length === 0) return null;
-  const ordered = rows.map((r) => r.data);
-  if (ordered.some((d) => d.length === 0)) return null;
-  await db.delete(slideUploadChunks).where(eq(slideUploadChunks.uploadId, uploadId));
-  return ordered;
+  const rows = await selectRows<SlideChunkDbRow>("slide_upload_chunks", {
+    upload_id: `eq.${uploadId}`, select: "id,upload_id,idx,data,created_at", order: "idx.asc",
+  });
+  if (!rows.length || rows.some((row, index) => row.idx !== index || !row.data)) return null;
+  await deleteRows<SlideChunkDbRow>("slide_upload_chunks", { upload_id: `eq.${uploadId}` });
+  return rows.map((row) => row.data);
 }
-
-/** Drop an in-flight upload and any parts it accumulated. */
 export async function deleteSlideUpload(uploadId: string): Promise<void> {
-  await db.delete(slideUploads).where(eq(slideUploads.id, uploadId));
+  await deleteRows<SlideUploadDbRow>("slide_uploads", { id: `eq.${uploadId}` });
 }

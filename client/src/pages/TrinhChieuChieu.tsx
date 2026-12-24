@@ -75,15 +75,16 @@ export default function TrinhChieuChieu() {
 
   const sessionGone = !!stateQ.error;
   useEffect(() => {
-    if (closingRef.current || closing) return;
-    if (sessionGone && host) {
+    if (closingRef.current || closing || !sessionGone || !host) return;
+    const task = window.setTimeout(() => {
       clearHostSession();
       setHost(null);
       void openSession();
-    }
+    }, 0);
+    return () => window.clearTimeout(task);
   }, [sessionGone, host, openSession, closing]);
 
-  const images = stateQ.data?.images ?? [];
+  const images = useMemo(() => stateQ.data?.images ?? [], [stateQ.data?.images]);
   const code = stateQ.data?.code ?? host?.code ?? "····";
 
   // ── Layout: as many columns as make every photo as large as possible ─────
@@ -117,9 +118,13 @@ export default function TrinhChieuChieu() {
   const [viewingId, setViewingId] = useState<string | null>(null);
   const viewing = viewingId ? images.find((i) => i.id === viewingId) ?? null : null;
 
+  const imageIds = useMemo(() => new Set(images.map((image) => image.id)), [images]);
   useEffect(() => {
-    if (viewingId && !images.some((i) => i.id === viewingId)) setViewingId(null);
-  }, [images, viewingId]);
+    if (viewingId && !imageIds.has(viewingId)) {
+      const task = window.setTimeout(() => setViewingId(null), 0);
+      return () => window.clearTimeout(task);
+    }
+  }, [imageIds, viewingId]);
 
   useEffect(() => {
     if (!viewing) return;
@@ -140,8 +145,8 @@ export default function TrinhChieuChieu() {
   // brings it back for a few seconds. Hovering it keeps it there.
   useEffect(() => {
     if (images.length === 0) {
-      setChromeVisible(true);
-      return;
+      const task = window.setTimeout(() => setChromeVisible(true), 0);
+      return () => window.clearTimeout(task);
     }
     const wake = () => {
       setChromeVisible(true);
@@ -345,7 +350,7 @@ export default function TrinhChieuChieu() {
         >
           <button
             type="button"
-            onClick={onCopyCode}
+            onClick={() => { void onCopyCode(); }}
             className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100"
             title="Sao chép mã"
             data-testid="host-copy-code"
@@ -361,7 +366,7 @@ export default function TrinhChieuChieu() {
 
           <button
             type="button"
-            onClick={onDownloadAll}
+            onClick={() => { void onDownloadAll(); }}
             disabled={images.length === 0 || downloading}
             className="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
             title="Tải tất cả ảnh (zip)"
@@ -444,7 +449,7 @@ export default function TrinhChieuChieu() {
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={() => { void onClose(); }}
                 className="rounded-xl bg-red-500 px-4 py-2 text-sm font-semibold text-white hover:bg-red-600"
                 data-testid="close-confirm"
               >

@@ -98,7 +98,7 @@ export default function BangTinProfile() {
             </div>
           )}
 
-          <form onSubmit={onSaveName} className="mb-6 space-y-2 rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-4">
+          <form onSubmit={(event) => { void onSaveName(event); }} className="mb-6 space-y-2 rounded-2xl border border-[var(--chat-line)] bg-[var(--chat-surface)] p-4">
             <Label htmlFor="displayName">Tên hiển thị</Label>
             <div className="flex gap-2">
               <Input

@@ -49,12 +49,14 @@ export default function TrinhChieuNap() {
   );
 
   useEffect(() => {
-    if (guest && stateQ.error) {
-      // The operator closed the room: the code no longer works.
+    if (!guest || !stateQ.error) return;
+    // Defer the session reset to the next task to avoid cascading renders in the effect.
+    const task = window.setTimeout(() => {
       clearGuestSession();
       setGuest(null);
       setJoinError("Phòng chiếu đã đóng. Hãy nhập mã mới nếu thầy/cô mở phòng khác.");
-    }
+    }, 0);
+    return () => window.clearTimeout(task);
   }, [guest, stateQ.error]);
 
   async function onJoin(e: React.FormEvent) {
@@ -204,7 +206,7 @@ export default function TrinhChieuNap() {
           <p className="mt-2 text-center text-sm text-slate-500">
             Nhập mã 4 số đang hiện trên màn hình lớn.
           </p>
-          <form onSubmit={onJoin} className="mt-6 space-y-3">
+          <form onSubmit={(event) => { void onJoin(event); }} className="mt-6 space-y-3">
             <input
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, "").slice(0, 4))}

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { timingSafeEqual } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { router, publicProcedure, protectedProcedure } from "./_core/trpc";
-import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_core/auth";
+import { authProvider, AuthError } from "./_core/supabase-auth-provider";
+import { createStudentAccount } from "./services/supabase-auth";
 import {
   storageCommit,
   storageDeleteAnonymous,
@@ -16,7 +17,7 @@ import {
   StorageError,
 } from "./_core/storage";
 import { putSlideObject, SLIDE_IMAGE_TYPES, SLIDE_MAX_UPLOAD_BYTES } from "./slide-storage";
-import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN, usernameToEmail } from "../shared/chat";
+import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN } from "../shared/chat";
 import * as q from "./db";
 import * as social from "./social-db";
 
@@ -49,50 +50,39 @@ const authRouter = router({
       const username = input.email.trim().toLowerCase();
       const displayName = (input.name ?? username).trim();
 
-      // Give a clean message for a taken login name before hitting the users
-      // table, so the student hears "already in use" rather than a 500.
-      if (await q.getProfileByUsername(username)) {
-        throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã có bạn dùng rồi." });
-      }
-
-      let user;
       try {
-        user = await registerLocalUser(usernameToEmail(username), input.password, displayName);
-      } catch (e) {
-        if (e instanceof EmailTakenError) {
+        const user = await createStudentAccount({
+          username,
+          password: input.password,
+          displayName,
+        });
+        await authProvider.login(ctx.c, username, input.password);
+        return user;
+      } catch (error) {
+        if (error instanceof AuthError) throw error;
+        const status = (error as { status?: number })?.status;
+        if (status === 400 || status === 409 || status === 422) {
           throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã có bạn dùng rồi." });
         }
-        throw e;
+        throw error;
       }
-
-      try {
-        await q.createProfile({ userId: user.id, username, displayName });
-      } catch (e) {
-        if (e instanceof q.UsernameTakenError) {
-          throw new TRPCError({ code: "CONFLICT", message: e.message });
-        }
-        throw e;
-      }
-
-      await authProvider().login(ctx.c, usernameToEmail(username), input.password);
-      return user;
     }),
 
   login: publicProcedure
     .input(z.object({ email: z.string().min(3).max(60), password: z.string().min(1).max(100) }))
     .mutation(async ({ ctx, input }) => {
-      const raw = input.email.trim().toLowerCase();
-      const email = raw.includes("@") ? raw : usernameToEmail(raw);
       try {
-        return await authProvider().login(ctx.c, email, input.password);
-      } catch (e) {
-        if (e instanceof AuthError) throw new TRPCError({ code: "UNAUTHORIZED", message: "Sai tên đăng nhập hoặc mật khẩu." });
-        throw e;
+        return await authProvider.login(ctx.c, input.email, input.password);
+      } catch (error) {
+        if (error instanceof AuthError) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: "Sai tên đăng nhập hoặc mật khẩu." });
+        }
+        throw error;
       }
     }),
 
   logout: publicProcedure.mutation(async ({ ctx }) => {
-    await authProvider().logout(ctx.c);
+    await authProvider.logout(ctx.c);
     return { ok: true };
   }),
 });

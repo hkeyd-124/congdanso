@@ -53,7 +53,7 @@ export default function Signup() {
           <CardDescription>Chỉ cần một tên đăng nhập và mật khẩu — không cần email.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form onSubmit={(event) => { void onSubmit(event); }} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">Tên đăng nhập</Label>
               <Input

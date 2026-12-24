@@ -12,7 +12,6 @@ import { serveAppStorage } from "./storage";
 import { handleJobCallback } from "./jobs";
 import { mountClient } from "./serve";
 import { env } from "./env";
-import { closeDb } from "./db";
 import { createShutdown } from "./shutdown";
 import { TRPC_MAX_BATCH_SIZE } from "../../shared/constants";
 
@@ -66,6 +65,7 @@ console.log(`[server] listening on :${port} (${env.isProd ? "prod" : "dev-api"})
 
 // SIGTERM: Cloud Run scale-in / new revision. SIGINT: Ctrl-C in dev.
 // Drain in-flight requests, then close the DB pool (see shutdown.ts).
-const shutdown = createShutdown({ server, closeDb });
+const closeDatabaseResources = async (): Promise<void> => {};
+const shutdown = createShutdown({ server, closeDb: closeDatabaseResources });
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));

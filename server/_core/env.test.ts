@@ -3,7 +3,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 // env.ts 在导入时就 required() 了一批变量,所以每个用例前把它们补齐,
 // 再用 vi.resetModules 拿一份新的。
 const PLATFORM = {
-  DATABASE_URL: "postgresql://u:p@h/db",
   JWT_SECRET: "dummy-jwt-secret-for-tests-0123456789",
   APP_SLUG: "demo",
 };
@@ -27,7 +26,7 @@ describe("user-supplied configuration and secrets", () => {
     // An app that could read (or set) JOB_SIGNING_SECRET through config could
     // sign its own "platform" job callbacks.
     const env = await loadEnv();
-    for (const name of ["JWT_SECRET", "DATABASE_URL", "JOB_SIGNING_SECRET"]) {
+    for (const name of ["JWT_SECRET", "JOB_SIGNING_SECRET"]) {
       expect(() => env.config(name)).toThrow();
       expect(() => env.secret(name)).toThrow();
     }
@@ -98,7 +97,6 @@ describe("user-supplied configuration and secrets", () => {
 
   it("refuses to read a platform variable through the user accessors", async () => {
     const env = await loadEnv();
-    expect(() => env.config("DATABASE_URL")).toThrow(/platform/i);
     expect(() => env.secret("JWT_SECRET")).toThrow(/platform/i);
   });
 });

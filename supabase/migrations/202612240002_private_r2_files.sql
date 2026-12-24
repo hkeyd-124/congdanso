@@ -23,7 +23,7 @@ revoke all on table public.files from public, anon, authenticated;
 grant all on table public.files to service_role;
 
 -- Canonical object keys prevent path traversal and ambiguous object aliases.
-do $
+do $$
 begin
   if not exists (
     select 1
@@ -38,4 +38,4 @@ begin
         and key !~ '(^/|//|(^|/)\.($|/)|(^|/)\.\.($|/)|[%\\\\])'
       );
   end if;
-end $;
+end $$;

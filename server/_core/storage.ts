@@ -75,7 +75,7 @@ function signedUrl(op: Op, key: string, _contentType?: string, expiresSeconds = 
     "X-Amz-Expires":String(expiresSeconds),
     "X-Amz-SignedHeaders":headers,
   };
-  const canonicalQuery = Object.entries(params).sort(([a],[b])=>a.localeCompare(b))
+  const canonicalQuery = Object.entries(params).sort(([a],[b])=>a < b ? -1 : a > b ? 1 : 0)
     .map(([k,v])=>`${awsEncode(k)}=${awsEncode(v)}`).join("&");
   const canonicalRequest = [method,uri,canonicalQuery,`host:${host}`,headers,"UNSIGNED-PAYLOAD"].join("\n");
   const stringToSign = ["AWS4-HMAC-SHA256",amzDate,scope,createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");

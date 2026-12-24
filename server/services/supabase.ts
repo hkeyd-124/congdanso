@@ -139,3 +139,38 @@ export function deleteRows<T>(
     prefer: "return=representation",
   });
 }
+
+/** Exact PostgREST count without downloading every matching row. */
+export async function countRows(
+  table: string,
+  query: Record<string, QueryValue | undefined>,
+): Promise<number> {
+  const { baseUrl, key } = credentials();
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(name, String(value));
+  }
+  if (!params.has("select")) params.set("select", "id");
+  const url = `${baseUrl}/rest/v1/${table}?${params.toString()}`;
+  let response: Response;
+  try {
+    response = await outboundFetch(url, {
+      method: "HEAD",
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Prefer: "count=exact",
+      },
+      timeoutMs: 15_000,
+    });
+  } catch {
+    throw new SupabaseRequestError("Không thể kết nối tới Supabase.", 503);
+  }
+  if (!response.ok) {
+    throw new SupabaseRequestError(`Supabase count failed (${response.status}).`, response.status);
+  }
+  const range = response.headers.get("content-range");
+  const total = range?.split("/").at(-1);
+  if (!total || total === "*") throw new SupabaseRequestError("Supabase không trả về exact count.", 502);
+  return Number(total);
+}

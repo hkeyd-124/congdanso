@@ -15,7 +15,7 @@ type AuthUser = {
   user_metadata?: { name?: string };
 };
 
-type AuthToken = {
+export type AuthToken = {
   access_token: string;
   refresh_token: string;
   expires_in: number;

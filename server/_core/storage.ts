@@ -193,6 +193,9 @@ export async function storagePutUrl(relKey:string,contentType?:string,opts:{owne
 export async function serveAppStorage(c:Context):Promise<Response> {
   try {
     const key=canonicalKey(c.req.path.replace(/^\/app-storage\//,""));
+    // Only serve objects with committed metadata; do not expose arbitrary bucket keys.
+    const record = await storageGet(key);
+    if (!record) return c.text("Not found",404);
     const url=signedUrl("get",key);
     c.header("Cache-Control","private, no-store");
     return c.redirect(url,307);

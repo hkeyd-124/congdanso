@@ -165,16 +165,4 @@ export async function getApplicationUser(authUser: AuthUser): Promise<SessionUse
   };
 }
 
-async function generatePublicId(): Promise<string> {
-  // Public IDs are short, non-secret discovery codes. Retry collisions at DB level.
-  for (let attempt = 0; attempt < 8; attempt++) {
-    const value = String(Math.floor(10_000 + Math.random() * 90_000));
-    const existing = await selectRows<{ id: string }>("profiles", {
-      select: "id",
-      public_id: `eq.${value}`,
-      limit: 1,
-    });
-    if (existing.length === 0) return value;
-  }
-  throw new Error("Không thể tạo mã học sinh, vui lòng thử lại.");
-}
+async 

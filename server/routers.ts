@@ -550,11 +550,17 @@ const slideshowRouter = router({
         record = await putSlideObject(relKey, upload.contentType, bytes);
       } catch (e) {
         await q.deleteSlideUpload(upload.id);
+        if (e instanceof StorageError && e.code === "not_configured") {
+          throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "Kho ảnh chưa được cấu hình trên máy chủ." });
+        }
+        if (e instanceof StorageError && e.code === "not_found") {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Không tìm thấy ảnh trong kho lưu trữ." });
+        }
+        if (e instanceof StorageError && e.code === "forbidden") {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Không có quyền truy cập ảnh này." });
+        }
         if (e instanceof StorageError) {
-          throw new TRPCError({
-            code: "BAD_REQUEST",
-            message: "Ảnh này không được hỗ trợ — hãy dùng ảnh PNG/JPEG/GIF/WebP.",
-          });
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Kho ảnh gặp lỗi khi tải ảnh lên. Vui lòng thử lại." });
         }
         throw e;
       }

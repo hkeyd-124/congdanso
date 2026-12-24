@@ -165,4 +165,3 @@ export async function getApplicationUser(authUser: AuthUser): Promise<SessionUse
   };
 }
 
-async 

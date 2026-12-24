@@ -50,6 +50,12 @@ const authRouter = router({
       const username = input.email.trim().toLowerCase();
       const displayName = (input.name ?? username).trim();
 
+      // Check the application profile namespace first. A failed Supabase
+      // Auth/Database request must never be mislabeled as a duplicate username.
+      if (await q.getProfileByUsername(username)) {
+        throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã có bạn dùng rồi." });
+      }
+
       try {
         const user = await createStudentAccount({
           username,
@@ -60,11 +66,26 @@ const authRouter = router({
         return user;
       } catch (error) {
         if (error instanceof AuthError) throw error;
+
         const status = (error as { status?: number })?.status;
-        if (status === 400 || status === 409 || status === 422) {
+        const detail = error instanceof Error ? error.message : String(error);
+        const duplicateIdentity =
+          /already registered|already exists|user exists|duplicate key|unique constraint|profiles_username|app_users_email_lower_idx/i.test(detail);
+
+        if ((status === 409 || status === 422) && duplicateIdentity) {
           throw new TRPCError({ code: "CONFLICT", message: "Tên đăng nhập này đã có bạn dùng rồi." });
         }
-        throw error;
+
+        // Keep the real failure in Vercel Runtime Logs without returning
+        // database/provider internals or secrets to the browser.
+        console.error("[auth.signup] account creation failed", {
+          status: status ?? null,
+          detail: detail.slice(0, 500),
+        });
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Chưa thể tạo tài khoản do lỗi hệ thống. Vui lòng thử lại sau.",
+        });
       }
     }),
 

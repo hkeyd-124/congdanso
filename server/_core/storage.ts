@@ -77,7 +77,7 @@ function signedUrl(op: Op, key: string, _contentType?: string, expiresSeconds = 
   };
   const canonicalQuery = Object.entries(params).sort(([a],[b])=>a.localeCompare(b))
     .map(([k,v])=>`${awsEncode(k)}=${awsEncode(v)}`).join("&");
-  const canonicalRequest = [method,uri,canonicalQuery,`host:${host}\n`,headers,"UNSIGNED-PAYLOAD"].join("\n");
+  const canonicalRequest = [method,uri,canonicalQuery,`host:${host}`,headers,"UNSIGNED-PAYLOAD"].join("\n");
   const stringToSign = ["AWS4-HMAC-SHA256",amzDate,scope,createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
   const kDate = hmac("AWS4"+cfg.secretAccessKey,date);
   const kRegion = hmac(kDate,"auto");

@@ -23,8 +23,8 @@ export default function ChatRoom() {
   );
   const send = trpc.chat.send.useMutation({
     onSuccess: () => {
-      utils.chat.messages.invalidate({ id });
-      utils.chat.list.invalidate();
+      void utils.chat.messages.invalidate({ id });
+      void utils.chat.list.invalidate();
     },
   });
   const del = trpc.chat.deleteMessage.useMutation({
@@ -39,7 +39,7 @@ export default function ChatRoom() {
   });
   const addMembers = trpc.chat.addMembers.useMutation({
     onSuccess: () => {
-      utils.chat.get.invalidate({ id });
+      void void utils.chat.get.invalidate({ id });
       utils.chat.list.invalidate();
     },
   });
@@ -400,7 +400,7 @@ export default function ChatRoom() {
       </div>
 
       <form
-        onSubmit={onSubmit}
+        onSubmit={(event) => { void onSubmit(event); }}
         className="flex items-center gap-2 border-t border-[var(--chat-line)] bg-[var(--chat-surface)] px-3 py-3"
       >
         <Input

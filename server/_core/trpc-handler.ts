@@ -26,7 +26,7 @@ type TrpcServerOptions = Parameters<typeof trpcServer>[0];
  */
 export function keepStagedHeaders(handler: MiddlewareHandler): MiddlewareHandler {
   return async (c, next) => {
-    c.res;
+    void c.res;
     return handler(c, next);
   };
 }

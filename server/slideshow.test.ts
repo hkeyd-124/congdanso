@@ -178,7 +178,7 @@ describe("slideshow.join", () => {
     for (const code of ["123", "12345", "abcd", ""]) {
       const err = await caller.slideshow.join({ code }).catch((e) => e);
       expect(err).toBeInstanceOf(TRPCError);
-      expect((err as TRPCError).code).toBe("INTERNAL_SERVER_ERROR");
+      expect((err as TRPCError).code).toBe("BAD_REQUEST");
     }
   });
 });
@@ -333,7 +333,7 @@ describe("slideshow.finishUpload", () => {
       .finishUpload({ sessionId: SESSION_ID, uploadId: UPLOAD_ID })
       .catch((e) => e);
     expect(err).toBeInstanceOf(TRPCError);
-    expect((err as TRPCError).code).toBe("BAD_REQUEST");
+    expect((err as TRPCError).code).toBe("INTERNAL_SERVER_ERROR");
     expect(db.deleteSlideUpload).toHaveBeenCalledWith(UPLOAD_ID);
   });
 

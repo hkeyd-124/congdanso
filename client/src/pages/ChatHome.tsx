@@ -141,10 +141,10 @@ export default function ChatHome() {
               type="button"
               aria-label="Đăng xuất"
               className="flex h-10 w-10 items-center justify-center rounded-full text-lg hover:bg-[var(--chat-bg)]"
-              onClick={async () => {
+              onClick={() => { void (async () => {
                 await logout();
                 navigate("/nhan-tin/dang-nhap");
-              }}
+              })(); }}
             >
               ↪
             </button>

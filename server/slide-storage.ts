@@ -39,5 +39,5 @@ export async function putSlideObject(relKey: string, contentType: string, bytes:
   if (!res.ok) {
     throw new StorageError(`storage put failed: ${res.status}`, "failed");
   }
-  return storageCommit(relKey, { name: relKey.split("/").pop() ?? relKey });
+  return storageCommit(relKey, { name: relKey.split("/").pop() ?? relKey, purpose: "slide_image" });
 }

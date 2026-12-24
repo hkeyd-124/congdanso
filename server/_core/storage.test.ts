@@ -83,7 +83,7 @@ describe("SigV4 canonical request", () => {
       "",
       "host",
       "UNSIGNED-PAYLOAD",
-    ].join("\\n"));
+    ].join("\n"));
   });
 });
 

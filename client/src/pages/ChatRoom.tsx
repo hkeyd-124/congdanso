@@ -22,10 +22,31 @@ export default function ChatRoom() {
   const conv = trpc.chat.get.useQuery({ id }, { enabled: Boolean(id) });
   const messages = trpc.chat.messages.useQuery(
     { id, limit: 100 },
-    { enabled: Boolean(id), refetchInterval: 3000 },
+    { enabled: Boolean(id), refetchInterval: 1500 },
   );
+  // Optimistic send: the bubble appears the moment "Gửi" is pressed, then the
+  // server list replaces it. On failure the optimistic bubble is rolled back.
   const send = trpc.chat.send.useMutation({
-    onSuccess: () => {
+    onMutate: async (input) => {
+      const key = { id, limit: 100 };
+      await utils.chat.messages.cancel(key);
+      const prev = utils.chat.messages.getData(key);
+      const temp = {
+        id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        senderId: profile.data?.userId ?? "",
+        senderName: profile.data?.displayName ?? "Bạn",
+        senderAvatarKey: profile.data?.avatarKey ?? null,
+        body: input.body ?? "",
+        imageKey: input.imageKey ?? null,
+        createdAt: new Date(),
+      };
+      utils.chat.messages.setData(key, (old) => [...(old ?? []), temp] as NonNullable<typeof old>);
+      return { prev, key };
+    },
+    onError: (_err, _input, ctx) => {
+      if (ctx?.prev) utils.chat.messages.setData(ctx.key, ctx.prev);
+    },
+    onSettled: () => {
       void utils.chat.messages.invalidate({ id });
       void utils.chat.list.invalidate();
     },
@@ -153,10 +174,19 @@ export default function ChatRoom() {
     e.preventDefault();
     const body = text.trim();
     if (!body && !imageKey) return;
-    await send.mutateAsync({ id, body, imageKey });
+    const sentText = text;
+    const sentImage = imageKey;
+    // Clear the composer right away so the next message can be typed at once.
     setText("");
     setImageKey(null);
     setUploadError(null);
+    try {
+      await send.mutateAsync({ id, body, imageKey: sentImage });
+    } catch (err) {
+      setText(sentText);
+      setImageKey(sentImage);
+      setUploadError(err instanceof Error ? err.message : "Không gửi được tin nhắn.");
+    }
   }
 
   const themeId = conv.data?.theme ?? profile.data?.theme ?? "hong";

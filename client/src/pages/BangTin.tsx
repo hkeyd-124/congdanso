@@ -35,8 +35,8 @@ export default function BangTin() {
   const utils = trpc.useUtils();
 
   const profile = trpc.profile.me.useQuery();
-  const feed = trpc.social.feed.useQuery({ limit: 30 }, { refetchInterval: 15000 });
-  const unread = trpc.social.unreadNotifications.useQuery(undefined, { refetchInterval: 15000 });
+  const feed = trpc.social.feed.useQuery({ limit: 30 }, { refetchInterval: 4000 });
+  const unread = trpc.social.unreadNotifications.useQuery(undefined, { refetchInterval: 4000 });
 
   const [body, setBody] = useState("");
   const [imageKey, setImageKey] = useState<string | null>(null);
@@ -48,13 +48,45 @@ export default function BangTin() {
 
   const uploadUrl = trpc.files.uploadUrl.useMutation();
   const commit = trpc.files.commit.useMutation();
+  // Optimistic post: the new card shows up the instant "Đăng bài" is pressed.
   const createPost = trpc.social.createPost.useMutation({
+    onMutate: async (input) => {
+      const key = { limit: 30 };
+      await utils.social.feed.cancel(key);
+      const prev = utils.social.feed.getData(key);
+      const me = profile.data;
+      const temp: FeedPost = {
+        id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        author: {
+          userId: me?.userId ?? "",
+          username: me?.username ?? "",
+          displayName: me?.displayName ?? "Bạn",
+          avatarKey: me?.avatarKey ?? null,
+          publicId: me?.publicId ?? "",
+        },
+        body: input.body ?? "",
+        imageKey: input.imageKey ?? null,
+        createdAt: new Date(),
+        reactionCounts: { like: 0, heart: 0, haha: 0, wow: 0, sad: 0, angry: 0 },
+        reactionTotal: 0,
+        myReaction: null,
+        commentCount: 0,
+        sharedFrom: null,
+      };
+      utils.social.feed.setData(key, (old) => [temp, ...(old ?? [])] as NonNullable<typeof old>);
+      return { prev, key };
+    },
+    onError: (e, _input, ctx) => {
+      if (ctx?.prev) utils.social.feed.setData(ctx.key, ctx.prev);
+      setError(e.message);
+    },
     onSuccess: () => {
       setBody("");
       setImageKey(null);
+    },
+    onSettled: () => {
       void utils.social.feed.invalidate();
     },
-    onError: (e) => setError(e.message),
   });
 
   const themeId = profile.data?.theme ?? "hong";
@@ -281,7 +313,7 @@ export default function BangTin() {
           ) : (
             <div className="space-y-4">
               {(feed.data as FeedPost[]).map((p) => (
-                <PostCard key={p.id} post={p} myUserId={profile.data?.userId ?? null} />
+                <PostCard key={p.id} post={p} myUserId={profile.data?.userId ?? null} me={profile.data ?? null} />
               ))}
             </div>
           )}
@@ -350,18 +382,56 @@ function NotificationPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-function PostCard({ post, myUserId }: { post: FeedPost; myUserId: string | null }) {
+function PostCard({
+  post,
+  myUserId,
+  me,
+}: {
+  post: FeedPost;
+  myUserId: string | null;
+  me: { userId: string; username: string; displayName: string; avatarKey: string | null; publicId: string } | null;
+}) {
   const utils = trpc.useUtils();
   const [showComments, setShowComments] = useState(false);
   const [comment, setComment] = useState("");
   const [sharing, setSharing] = useState(false);
   const [shareBody, setShareBody] = useState("");
 
+  // Optimistic reaction: the emoji lights up and the count moves immediately.
   const react = trpc.social.react.useMutation({
-    onSuccess: () => void utils.social.feed.invalidate(),
+    onMutate: async (input) => {
+      const key = { limit: 30 };
+      await utils.social.feed.cancel(key);
+      const prev = utils.social.feed.getData(key);
+      utils.social.feed.setData(key, (old) =>
+        (old ?? []).map((p) => {
+          if (p.id !== input.postId) return p;
+          const counts = { ...p.reactionCounts };
+          if (p.myReaction) counts[p.myReaction] = Math.max(0, (counts[p.myReaction] ?? 0) - 1);
+          if (input.kind) counts[input.kind] = (counts[input.kind] ?? 0) + 1;
+          const total = Object.values(counts).reduce((a, b) => a + b, 0);
+          return { ...p, reactionCounts: counts, reactionTotal: total, myReaction: input.kind };
+        }),
+      );
+      return { prev, key };
+    },
+    onError: (_e, _input, ctx) => {
+      if (ctx?.prev) utils.social.feed.setData(ctx.key, ctx.prev);
+    },
+    onSettled: () => void utils.social.feed.invalidate(),
   });
   const remove = trpc.social.deletePost.useMutation({
-    onSuccess: () => void utils.social.feed.invalidate(),
+    onMutate: async (input) => {
+      const key = { limit: 30 };
+      await utils.social.feed.cancel(key);
+      const prev = utils.social.feed.getData(key);
+      utils.social.feed.setData(key, (old) => (old ?? []).filter((p) => p.id !== input.id));
+      return { prev, key };
+    },
+    onError: (_e, _input, ctx) => {
+      if (ctx?.prev) utils.social.feed.setData(ctx.key, ctx.prev);
+    },
+    onSettled: () => void utils.social.feed.invalidate(),
   });
   const share = trpc.social.share.useMutation({
     onSuccess: () => {
@@ -370,16 +440,69 @@ function PostCard({ post, myUserId }: { post: FeedPost; myUserId: string | null 
       void utils.social.feed.invalidate();
     },
   });
-  const comments = trpc.social.comments.useQuery({ postId: post.id }, { enabled: showComments });
+  const comments = trpc.social.comments.useQuery(
+    { postId: post.id },
+    { enabled: showComments, refetchInterval: showComments ? 4000 : false },
+  );
+  // Optimistic comment: it appears in the thread and the counter ticks up at once.
   const addComment = trpc.social.addComment.useMutation({
-    onSuccess: () => {
-      setComment("");
+    onMutate: async (input) => {
+      const ckey = { postId: post.id };
+      const fkey = { limit: 30 };
+      await utils.social.comments.cancel(ckey);
+      await utils.social.feed.cancel(fkey);
+      const prevComments = utils.social.comments.getData(ckey);
+      const prevFeed = utils.social.feed.getData(fkey);
+      const temp = {
+        id: `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        postId: post.id,
+        author: {
+          userId: me?.userId ?? "",
+          username: me?.username ?? "",
+          displayName: me?.displayName ?? "Bạn",
+          avatarKey: me?.avatarKey ?? null,
+          publicId: me?.publicId ?? "",
+        },
+        body: input.body,
+        createdAt: new Date(),
+      };
+      utils.social.comments.setData(ckey, (old) => [...(old ?? []), temp] as NonNullable<typeof old>);
+      utils.social.feed.setData(fkey, (old) =>
+        (old ?? []).map((p) => (p.id === post.id ? { ...p, commentCount: p.commentCount + 1 } : p)),
+      );
+      return { prevComments, prevFeed, ckey, fkey };
+    },
+    onError: (_e, _input, ctx) => {
+      if (ctx?.prevComments) utils.social.comments.setData(ctx.ckey, ctx.prevComments);
+      if (ctx?.prevFeed) utils.social.feed.setData(ctx.fkey, ctx.prevFeed);
+    },
+    onSuccess: () => setComment(""),
+    onSettled: () => {
       void utils.social.comments.invalidate({ postId: post.id });
       void utils.social.feed.invalidate();
     },
   });
   const delComment = trpc.social.deleteComment.useMutation({
-    onSuccess: () => {
+    onMutate: async (input) => {
+      const ckey = { postId: post.id };
+      const fkey = { limit: 30 };
+      await utils.social.comments.cancel(ckey);
+      await utils.social.feed.cancel(fkey);
+      const prevComments = utils.social.comments.getData(ckey);
+      const prevFeed = utils.social.feed.getData(fkey);
+      utils.social.comments.setData(ckey, (old) => (old ?? []).filter((c) => c.id !== input.id));
+      utils.social.feed.setData(fkey, (old) =>
+        (old ?? []).map((p) =>
+          p.id === post.id ? { ...p, commentCount: Math.max(0, p.commentCount - 1) } : p,
+        ),
+      );
+      return { prevComments, prevFeed, ckey, fkey };
+    },
+    onError: (_e, _input, ctx) => {
+      if (ctx?.prevComments) utils.social.comments.setData(ctx.ckey, ctx.prevComments);
+      if (ctx?.prevFeed) utils.social.feed.setData(ctx.fkey, ctx.prevFeed);
+    },
+    onSettled: () => {
       void utils.social.comments.invalidate({ postId: post.id });
       void utils.social.feed.invalidate();
     },

@@ -4,6 +4,7 @@ import { trpc } from "@/_core/trpc";
 import { useAuth } from "@/_core/useAuth";
 import { Avatar } from "@/components/chat/Avatar";
 import { ChatShell } from "@/components/chat/ChatShell";
+import { GameFrame } from "@/components/GameFrame";
 import { shortTime } from "@shared/chat";
 
 type Found = {
@@ -108,9 +109,21 @@ export default function ChatHome() {
 
   return (
     <ChatShell themeId={themeId}>
-      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6">
+      <div
+        className={
+          tab === "homework"
+            ? "mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col overflow-hidden px-0 pb-0 pt-0 sm:px-6 sm:pb-4 sm:pt-5 [@media(max-height:700px)]:pb-2 [@media(max-height:700px)]:pt-2"
+            : "mx-auto flex w-full max-w-2xl flex-1 flex-col overflow-y-auto px-4 pb-12 pt-5 sm:px-6"
+        }
+      >
         {/* Header */}
-        <header className="mb-4 flex items-center justify-between gap-3">
+        <header
+          className={
+            tab === "homework"
+              ? "mb-4 flex items-center justify-between gap-3 [@media(max-height:700px)]:mb-2 [@media(max-height:700px)]:hidden"
+              : "mb-4 flex items-center justify-between gap-3"
+          }
+        >
           <div className="flex items-center gap-3">
             <span
               className="flex h-11 w-11 items-center justify-center rounded-2xl text-xl text-white shadow-sm"
@@ -152,7 +165,13 @@ export default function ChatHome() {
         </header>
 
         {/* Tabs */}
-        <div className="mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1">
+        <div
+          className={
+            tab === "homework"
+              ? "mx-4 mb-2 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1 sm:mx-0 sm:mb-4 [@media(max-height:700px)]:mb-2"
+              : "mb-4 flex rounded-full border border-[var(--chat-line)] bg-[var(--chat-surface)] p-1"
+          }
+        >
           <button
             type="button"
             onClick={() => setTab("chat")}
@@ -180,15 +199,10 @@ export default function ChatHome() {
         </div>
 
         {tab === "homework" ? (
-          <div className="rounded-3xl border border-dashed border-[var(--chat-line)] bg-[var(--chat-surface)] px-6 py-12 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[var(--chat-bg)] text-2xl">
-              📚
-            </div>
-            <p className="font-display text-lg font-bold">Chưa có bài tập nào</p>
-            <p className="mt-1 text-sm text-[var(--chat-ink-soft)]">
-              Mục này để dành cho bài tập thầy cô giao — hiện chưa có bài nào.
-            </p>
-          </div>
+          <GameFrame
+            title="Bài tập — Nhắn tin lễ phép"
+            src="/nhan-tin-bai-tap/index.html"
+          />
         ) : (
           <>
             {/* Search */}

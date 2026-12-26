@@ -14,7 +14,7 @@ export type Author = {
 export type FeedPost = {
   id: string; author: Author; body: string; imageKey: string | null; createdAt: Date;
   reactionCounts: Record<ReactionKind, number>; reactionTotal: number; myReaction: ReactionKind | null;
-  commentCount: number;
+  commentCount: number; shareCount: number;
   sharedFrom: { id: string; author: Author; body: string; imageKey: string | null; createdAt: Date } | null;
 };
 type ProfileRow = {
@@ -58,18 +58,25 @@ async function buildFeed(rows: PostRow[], viewerId: string): Promise<FeedPost[]>
   if (!rows.length) return [];
   const ids = rows.map((row) => row.id);
   const originIds = [...new Set(rows.map((row) => row.shared_from_post_id).filter((id): id is string => Boolean(id)))];
-  const [origins, engagement] = await Promise.all([
+  const [origins, engagement, shareRows] = await Promise.all([
     originIds.length ? selectRows<PostRow>("posts", {
       id: `in.(${originIds.join(",")})`, select: POST_FIELDS,
     }) : Promise.resolve([]),
     supabaseRequest<EngagementRow[]>("get_post_engagement", {
       method: "POST", isRpc: true, body: { p_post_ids: ids, p_viewer_id: viewerId },
     }),
+    selectRows<{ shared_from_post_id: string }>("posts", {
+      shared_from_post_id: `in.(${ids.join(",")})`, select: "shared_from_post_id",
+    }),
   ]);
   const authorMap = await authorsFor([...rows.map((r) => r.author_id), ...origins.map((r) => r.author_id)]);
   const countsByPost = new Map<string, Record<ReactionKind, number>>();
   const mineByPost = new Map<string, ReactionKind>();
   const commentsByPost = new Map<string, number>();
+  const sharesByPost = new Map<string, number>();
+  for (const row of shareRows) {
+    sharesByPost.set(row.shared_from_post_id, (sharesByPost.get(row.shared_from_post_id) ?? 0) + 1);
+  }
   for (const row of engagement) {
     const counts = countsByPost.get(row.post_id) ?? emptyCounts();
     if (row.reaction_kind && (REACTION_KINDS as readonly string[]).includes(row.reaction_kind)) {
@@ -91,6 +98,7 @@ async function buildFeed(rows: PostRow[], viewerId: string): Promise<FeedPost[]>
       body: post.body, imageKey: post.image_key, createdAt: new Date(post.created_at),
       reactionCounts: counts, reactionTotal: Object.values(counts).reduce((sum, n) => sum + n, 0),
       myReaction: mineByPost.get(post.id) ?? null, commentCount: commentsByPost.get(post.id) ?? 0,
+      shareCount: sharesByPost.get(post.id) ?? 0,
       sharedFrom: origin ? {
         id: origin.id, author: authorMap.get(origin.author_id) ?? fallbackAuthor(origin.author_id),
         body: origin.body, imageKey: origin.image_key, createdAt: new Date(origin.created_at),
@@ -99,13 +107,38 @@ async function buildFeed(rows: PostRow[], viewerId: string): Promise<FeedPost[]>
   });
 }
 
-/** Feed ordered newest-first. */
-export async function listFeed(viewerId: string, limit = 20, before?: Date): Promise<FeedPost[]> {
+export type FeedSort = "newest" | "engagement" | "comments" | "shares";
+
+/** Feed ordered by the chosen filter. "newest" is newest-first; the other
+ *  filters rank the most recent 200 posts by their metric, with ties broken
+ *  in priority order: newest -> engagement -> comments -> shares. */
+export async function listFeed(
+  viewerId: string, limit = 20, before?: Date, sort: FeedSort = "newest",
+): Promise<FeedPost[]> {
+  const cap = Math.max(1, Math.min(limit, 50));
+  if (sort === "newest") {
+    const rows = await selectRows<PostRow>("posts", {
+      ...(before ? { created_at: `lt.${before.toISOString()}` } : {}),
+      select: POST_FIELDS, order: "created_at.desc", limit: cap,
+    });
+    return buildFeed(rows, viewerId);
+  }
   const rows = await selectRows<PostRow>("posts", {
-    ...(before ? { created_at: `lt.${before.toISOString()}` } : {}),
-    select: POST_FIELDS, order: "created_at.desc", limit: Math.max(1, Math.min(limit, 50)),
+    select: POST_FIELDS, order: "created_at.desc", limit: 200,
   });
-  return buildFeed(rows, viewerId);
+  const posts = await buildFeed(rows, viewerId);
+  const score = (p: FeedPost) =>
+    sort === "engagement" ? p.reactionTotal + p.commentCount + p.shareCount
+      : sort === "comments" ? p.commentCount
+        : p.shareCount;
+  return posts
+    .sort((a, b) =>
+      score(b) - score(a)
+      || b.reactionTotal - a.reactionTotal
+      || b.commentCount - a.commentCount
+      || b.shareCount - a.shareCount
+      || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, cap);
 }
 
 /** Posts authored by one student, newest-first. */

@@ -620,8 +620,12 @@ const reactionKindSchema = z.enum(social.REACTION_KINDS);
 
 const socialRouter = router({
   feed: protectedProcedure
-    .input(z.object({ limit: z.number().int().min(1).max(50).default(20), before: z.date().optional() }))
-    .query(({ ctx, input }) => social.listFeed(ctx.user.id, input.limit, input.before)),
+    .input(z.object({
+      limit: z.number().int().min(1).max(50).default(20),
+      before: z.date().optional(),
+      sort: z.enum(["newest", "engagement", "comments", "shares"]).default("newest"),
+    }))
+    .query(({ ctx, input }) => social.listFeed(ctx.user.id, input.limit, input.before, input.sort)),
 
   myPosts: protectedProcedure.query(({ ctx }) => social.listPostsByAuthor(ctx.user.id)),
 

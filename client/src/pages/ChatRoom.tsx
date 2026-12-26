@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { Link, useRoute } from "wouter";
 import { trpc } from "@/_core/trpc";
 import { Avatar } from "@/components/chat/Avatar";
@@ -10,6 +10,9 @@ import { CHAT_THEMES, shortTime } from "@shared/chat";
 // One chat room: a 1-1 thread or a group. Polls for new messages every 3s
 // (there is no WebSocket capability on this platform — see AGENT.md).
 // Swipe a message you sent to the left to reveal a trash button and delete it.
+const SWIPE_W = 84;
+const UNDO_MS = 5000;
+
 export default function ChatRoom() {
   const [, params] = useRoute("/nhan-tin/chat/:id");
   const id = params?.id ?? "";
@@ -58,11 +61,18 @@ export default function ChatRoom() {
   const [memberPick, setMemberPick] = useState<string[]>([]);
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null);
   const [dragX, setDragX] = useState<Record<string, number>>({});
-  const touchStart = useRef<{ id: string; x: number; y: number } | null>(null);
-  // Latest drag offset, kept in a ref so touchend reads the value the last
-  // touchmove wrote (state in the closure would still be the pre-drag one).
+  const pointerStart = useRef<{ id: string; x: number; y: number; active: boolean } | null>(null);
+  // Latest drag offset, kept in a ref so pointerup reads the value the last
+  // pointermove wrote (state in the closure would still be the pre-drag one).
   const dragRef = useRef<Record<string, number>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
+  // Delete flow: swipe -> "Xóa" -> confirm -> 5s undo window -> real delete.
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [undo, setUndo] = useState<{ id: string; seconds: number } | null>(null);
+  const pendingTimers = useRef<Record<string, number>>({});
+  const delRef = useRef(del.mutate);
+  delRef.current = del.mutate;
 
   const memberSearchQ = trpc.profile.search.useQuery(
     { query: memberSearch.trim(), limit: 10 },
@@ -86,6 +96,27 @@ export default function ChatRoom() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [messages.data?.length]);
+
+  // Countdown for the undo toast (one tick per second while it is visible).
+  useEffect(() => {
+    if (!undo) return;
+    const timer = window.setInterval(() => {
+      setUndo((cur) => (cur ? { ...cur, seconds: cur.seconds - 1 } : cur));
+    }, 1000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [undo?.id]);
+
+  // Leaving the room commits any delete still inside its undo window.
+  useEffect(() => {
+    return () => {
+      for (const id of Object.keys(pendingTimers.current)) {
+        window.clearTimeout(pendingTimers.current[id]);
+        delRef.current({ id });
+      }
+      pendingTimers.current = {};
+    };
+  }, []);
 
   async function onPickImage(file: File) {
     setUploadError(null);
@@ -137,36 +168,88 @@ export default function ChatRoom() {
   const memberIds = new Set((conv.data?.members ?? []).map((m) => m.userId));
   const candidates = (contacts.data ?? []).filter((c) => !memberIds.has(c.userId));
 
-  function onTouchStart(mid: string, e: TouchEvent<HTMLDivElement>) {
-    const t = e.touches[0];
-    touchStart.current = { id: mid, x: t.clientX, y: t.clientY };
+  function onPointerDown(mid: string, e: PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    pointerStart.current = { id: mid, x: e.clientX, y: e.clientY, active: false };
+    // Keep receiving move/up even when the finger leaves the bubble.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* older browsers: the drag still works while the finger stays on the bubble */
+    }
   }
 
-  function onTouchMove(mid: string, e: TouchEvent<HTMLDivElement>) {
-    const start = touchStart.current;
+  function onPointerMove(mid: string, e: PointerEvent<HTMLDivElement>) {
+    const start = pointerStart.current;
     if (!start || start.id !== mid) return;
-    const t = e.touches[0];
-    const dx = t.clientX - start.x;
-    const dy = t.clientY - start.y;
-    if (Math.abs(dy) > Math.abs(dx)) return; // vertical scroll wins
-    const base = openSwipeId === mid ? -72 : 0;
-    const next = Math.max(-72, Math.min(0, base + dx));
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (!start.active) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx)) {
+        pointerStart.current = null; // vertical scroll wins
+        return;
+      }
+      start.active = true;
+    }
+    const base = openSwipeId === mid ? -SWIPE_W : 0;
+    const next = Math.max(-SWIPE_W, Math.min(0, base + dx));
     dragRef.current[mid] = next;
     setDragX((prev) => ({ ...prev, [mid]: next }));
   }
 
-  function onTouchEnd(mid: string) {
-    const start = touchStart.current;
-    touchStart.current = null;
+  function onPointerUp(mid: string) {
+    const start = pointerStart.current;
+    pointerStart.current = null;
     if (!start || start.id !== mid) return;
-    const x = dragRef.current[mid] ?? (openSwipeId === mid ? -72 : 0);
-    setOpenSwipeId(x < -36 ? mid : null);
+    if (!start.active) return; // a plain tap, not a swipe
+    const x = dragRef.current[mid] ?? (openSwipeId === mid ? -SWIPE_W : 0);
+    setOpenSwipeId(x < -SWIPE_W / 2 ? mid : null);
     delete dragRef.current[mid];
     setDragX((prev) => {
       const copy = { ...prev };
       delete copy[mid];
       return copy;
     });
+  }
+
+  function onPointerCancel(mid: string) {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    if (!start || start.id !== mid) return;
+    delete dragRef.current[mid];
+    setDragX((prev) => {
+      const copy = { ...prev };
+      delete copy[mid];
+      return copy;
+    });
+  }
+
+  function commitDelete(id: string) {
+    window.clearTimeout(pendingTimers.current[id]);
+    delete pendingTimers.current[id];
+    setPendingIds((prev) => prev.filter((x) => x !== id));
+    setUndo((cur) => (cur?.id === id ? null : cur));
+    delRef.current({ id });
+  }
+
+  function confirmDelete() {
+    const id = confirmId;
+    if (!id) return;
+    setConfirmId(null);
+    setOpenSwipeId(null);
+    setPendingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    setUndo({ id, seconds: UNDO_MS / 1000 });
+    pendingTimers.current[id] = window.setTimeout(() => commitDelete(id), UNDO_MS);
+  }
+
+  function undoDelete() {
+    const cur = undo;
+    if (!cur) return;
+    window.clearTimeout(pendingTimers.current[cur.id]);
+    delete pendingTimers.current[cur.id];
+    setPendingIds((prev) => prev.filter((x) => x !== cur.id));
+    setUndo(null);
   }
 
   return (
@@ -370,10 +453,10 @@ export default function ChatRoom() {
             </p>
           </div>
         )}
-        {messages.data?.map((m) => {
+        {messages.data?.filter((m) => !pendingIds.includes(m.id)).map((m) => {
           const mine = m.senderId === profile.data?.userId;
           const open = openSwipeId === m.id;
-          const offset = dragX[m.id] ?? (open ? -72 : 0);
+          const offset = dragX[m.id] ?? (open ? -SWIPE_W : 0);
           return (
             <div
               key={m.id}
@@ -395,17 +478,18 @@ export default function ChatRoom() {
                       aria-label="Xoá tin nhắn"
                       onClick={() => {
                         setOpenSwipeId(null);
-                        del.mutate({ id: m.id });
+                        setConfirmId(m.id);
                       }}
-                      className="absolute inset-y-0 right-0 flex w-[72px] items-center justify-center bg-destructive text-lg text-white"
+                      className="absolute inset-y-0 right-0 flex w-[84px] items-center justify-center bg-destructive text-sm font-semibold text-white"
                     >
-                      🗑
+                      Xóa
                     </button>
                   )}
                   <div
-                    onTouchStart={mine ? (e) => onTouchStart(m.id, e) : undefined}
-                    onTouchMove={mine ? (e) => onTouchMove(m.id, e) : undefined}
-                    onTouchEnd={mine ? () => onTouchEnd(m.id) : undefined}
+                    onPointerDown={mine ? (e) => onPointerDown(m.id, e) : undefined}
+                    onPointerMove={mine ? (e) => onPointerMove(m.id, e) : undefined}
+                    onPointerUp={mine ? () => onPointerUp(m.id) : undefined}
+                    onPointerCancel={mine ? () => onPointerCancel(m.id) : undefined}
                     onClick={() => {
                       if (openSwipeId && openSwipeId !== m.id) setOpenSwipeId(null);
                     }}
@@ -413,6 +497,8 @@ export default function ChatRoom() {
                     style={{
                       transform: `translateX(${offset}px)`,
                       transition: dragX[m.id] === undefined ? "transform 0.18s ease" : "none",
+                      touchAction: mine ? "pan-y" : undefined,
+                      userSelect: dragX[m.id] === undefined ? undefined : "none",
                       backgroundColor: mine ? "var(--chat-bubble)" : "var(--chat-bubble-in)",
                       color: mine ? "var(--chat-accent-ink)" : "var(--chat-ink)",
                       border: mine ? "none" : "1px solid var(--chat-line)",
@@ -477,6 +563,48 @@ export default function ChatRoom() {
           </Button>
         </div>
       </form>
+      {confirmId && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xác nhận xóa tin nhắn"
+        >
+          <div className="w-full max-w-xs rounded-2xl bg-[var(--chat-surface)] p-5 text-center shadow-xl">
+            <p className="font-display text-lg font-bold">Xóa tin nhắn này?</p>
+            <p className="mt-1 text-sm text-[var(--chat-ink-soft)]">
+              Tin nhắn sẽ bị xóa với mọi người trong cuộc trò chuyện.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmId(null)}
+                className="flex-1 rounded-full border border-[var(--chat-line)] px-4 py-2 text-sm font-semibold"
+              >
+                Không
+              </button>
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="flex-1 rounded-full bg-destructive px-4 py-2 text-sm font-semibold text-white"
+              >
+                Có, xóa
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {undo && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-40 flex justify-center px-4">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-[var(--chat-ink)] px-4 py-2 text-sm text-[var(--chat-surface)] shadow-lg">
+            <span>Đã xóa tin nhắn</span>
+            <button type="button" onClick={undoDelete} className="font-semibold underline">
+              Hoàn tác ({Math.max(0, undo.seconds)})
+            </button>
+          </div>
+        </div>
+      )}
     </ChatShell>
   );
 }

@@ -6,7 +6,7 @@ import { Avatar } from "@/components/chat/Avatar";
 import { ChatShell } from "@/components/chat/ChatShell";
 import { GameFrame } from "@/components/GameFrame";
 import { Button } from "@/components/ui/button";
-import { REACTIONS, timeAgo, type ReactionKind } from "@shared/social";
+import { FEED_SORTS, REACTIONS, timeAgo, type FeedSort, type ReactionKind } from "@shared/social";
 
 type FeedPost = {
   id: string;
@@ -18,6 +18,7 @@ type FeedPost = {
   reactionTotal: number;
   myReaction: ReactionKind | null;
   commentCount: number;
+  shareCount: number;
   sharedFrom: {
     id: string;
     author: { userId: string; username: string; displayName: string; avatarKey: string | null; publicId: string };
@@ -35,7 +36,11 @@ export default function BangTin() {
   const utils = trpc.useUtils();
 
   const profile = trpc.profile.me.useQuery();
-  const feed = trpc.social.feed.useQuery({ limit: 30 }, { refetchInterval: 4000 });
+  // Bộ lọc tự động: mặc định "Tin mới nhất" (ưu tiên 1) — tin mới tự hiện lên đầu
+  // mà không cần thao tác gì; các bộ lọc còn lại tự sắp xếp lại mỗi lần dữ liệu đổi.
+  const [sort, setSort] = useState<FeedSort>("newest");
+  const feedKey = { limit: 30, sort };
+  const feed = trpc.social.feed.useQuery(feedKey, { refetchInterval: 3000 });
   const unread = trpc.social.unreadNotifications.useQuery(undefined, { refetchInterval: 4000 });
 
   const [body, setBody] = useState("");
@@ -51,7 +56,7 @@ export default function BangTin() {
   // Optimistic post: the new card shows up the instant "Đăng bài" is pressed.
   const createPost = trpc.social.createPost.useMutation({
     onMutate: async (input) => {
-      const key = { limit: 30 };
+      const key = feedKey;
       await utils.social.feed.cancel(key);
       const prev = utils.social.feed.getData(key);
       const me = profile.data;
@@ -71,6 +76,7 @@ export default function BangTin() {
         reactionTotal: 0,
         myReaction: null,
         commentCount: 0,
+        shareCount: 0,
         sharedFrom: null,
       };
       utils.social.feed.setData(key, (old) => [temp, ...(old ?? [])] as NonNullable<typeof old>);
@@ -295,6 +301,29 @@ export default function BangTin() {
             </div>
           </form>
 
+          {/* Bộ lọc — tự xoay vòng, bấm để ghim */}
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            {FEED_SORTS.map((f) => {
+              const on = sort === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  onClick={() => setSort(f.key)}
+                  className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors"
+                  style={{
+                    borderColor: on ? "var(--chat-accent)" : "var(--chat-line)",
+                    backgroundColor: on ? "var(--chat-accent)" : "var(--chat-surface)",
+                    color: on ? "var(--chat-accent-ink)" : "var(--chat-ink-soft)",
+                  }}
+                >
+                  <span>{f.emoji}</span>
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
+
           {/* Danh sách bài */}
           {feed.isLoading ? (
             <p className="py-10 text-center text-sm text-[var(--chat-ink-soft)]">Đang tải bảng tin…</p>
@@ -313,7 +342,7 @@ export default function BangTin() {
           ) : (
             <div className="space-y-4">
               {(feed.data as FeedPost[]).map((p) => (
-                <PostCard key={p.id} post={p} myUserId={profile.data?.userId ?? null} me={profile.data ?? null} />
+                <PostCard key={p.id} post={p} myUserId={profile.data?.userId ?? null} me={profile.data ?? null} feedKey={feedKey} />
               ))}
             </div>
           )}
@@ -386,10 +415,12 @@ function PostCard({
   post,
   myUserId,
   me,
+  feedKey,
 }: {
   post: FeedPost;
   myUserId: string | null;
   me: { userId: string; username: string; displayName: string; avatarKey: string | null; publicId: string } | null;
+  feedKey: { limit: number; sort: FeedSort };
 }) {
   const utils = trpc.useUtils();
   const [showComments, setShowComments] = useState(false);
@@ -400,7 +431,7 @@ function PostCard({
   // Optimistic reaction: the emoji lights up and the count moves immediately.
   const react = trpc.social.react.useMutation({
     onMutate: async (input) => {
-      const key = { limit: 30 };
+      const key = feedKey;
       await utils.social.feed.cancel(key);
       const prev = utils.social.feed.getData(key);
       utils.social.feed.setData(key, (old) =>
@@ -422,7 +453,7 @@ function PostCard({
   });
   const remove = trpc.social.deletePost.useMutation({
     onMutate: async (input) => {
-      const key = { limit: 30 };
+      const key = feedKey;
       await utils.social.feed.cancel(key);
       const prev = utils.social.feed.getData(key);
       utils.social.feed.setData(key, (old) => (old ?? []).filter((p) => p.id !== input.id));
@@ -448,7 +479,7 @@ function PostCard({
   const addComment = trpc.social.addComment.useMutation({
     onMutate: async (input) => {
       const ckey = { postId: post.id };
-      const fkey = { limit: 30 };
+      const fkey = feedKey;
       await utils.social.comments.cancel(ckey);
       await utils.social.feed.cancel(fkey);
       const prevComments = utils.social.comments.getData(ckey);
@@ -485,7 +516,7 @@ function PostCard({
   const delComment = trpc.social.deleteComment.useMutation({
     onMutate: async (input) => {
       const ckey = { postId: post.id };
-      const fkey = { limit: 30 };
+      const fkey = feedKey;
       await utils.social.comments.cancel(ckey);
       await utils.social.feed.cancel(fkey);
       const prevComments = utils.social.comments.getData(ckey);

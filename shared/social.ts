@@ -2,7 +2,7 @@
 
 export const REACTIONS = [
   { kind: "like", emoji: "👍", label: "Thích" },
-  { kind: "heart", emoji: "♥️", label: "Yêu thích" },
+  { kind: "heart", emoji: "❤️", label: "Yêu thích" },
   { kind: "haha", emoji: "😆", label: "Haha" },
   { kind: "wow", emoji: "😲", label: "Wow" },
   { kind: "sad", emoji: "😭", label: "Buồn" },
@@ -10,6 +10,16 @@ export const REACTIONS = [
 ] as const;
 
 export type ReactionKind = (typeof REACTIONS)[number]["kind"];
+
+/** Bộ lọc bảng tin — thứ tự ưu tiên: mới nhất, tương tác, bình luận, chia sẻ. */
+export const FEED_SORTS = [
+  { key: "newest", label: "Tin mới nhất", emoji: "🆕" },
+  { key: "engagement", label: "Nhiều tương tác", emoji: "🔥" },
+  { key: "comments", label: "Nhiều bình luận", emoji: "💬" },
+  { key: "shares", label: "Nhiều chia sẻ", emoji: "🔁" },
+] as const;
+
+export type FeedSort = (typeof FEED_SORTS)[number]["key"];
 
 export const REACTION_KINDS = REACTIONS.map((r) => r.kind) as ReactionKind[];
 

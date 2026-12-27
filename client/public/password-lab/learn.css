@@ -153,14 +153,15 @@
 .try-tips { margin: 8px 0 0; padding-left: 20px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); }
 
 /* ---------- Lưới 3x3 cho khóa hình vẽ ---------- */
-.pat-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.pat-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; }
 .pat-grid {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 64px);
   grid-template-rows: repeat(3, 64px);
-  gap: 10px;
-  padding: 14px;
+  gap: 30px;
+  padding: 18px;
+  margin: 0 auto;
   background: var(--sky-soft);
   border: 2px solid #bfe0f3;
   border-radius: var(--radius);
@@ -223,7 +224,7 @@
   justify-content: center;
   border: 2px solid #fff;
 }
-.pat-side { flex: 1 1 220px; min-width: 0; }
+.pat-side { width: 100%; min-width: 0; }
 .pat-code {
   font-family: var(--font-display);
   font-weight: 800;
@@ -241,5 +242,5 @@
 }
 @media (max-width: 640px) {
   .subtab { padding: 8px 14px; font-size: 14px; }
-  .pat-grid { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 8px; }
+  .pat-grid { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 24px; padding: 14px; }
 }

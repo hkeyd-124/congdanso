@@ -1,4 +1,4 @@
-import { Link } from "wouter";
+import { AppHeader } from "@/components/AppHeader";
 
 // App "Phòng thí nghiệm bảo mật" (Password Lab) — a standalone page served as a
 // static file from client/public/password-lab/ and embedded here in a
@@ -7,14 +7,7 @@ import { Link } from "wouter";
 export default function PasswordLab() {
   return (
     <div className="flex h-full flex-col bg-background">
-      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <Link to="/">
-          <a className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">
-            ← Về menu
-          </a>
-        </Link>
-        <span className="text-sm font-semibold text-muted-foreground">Phòng thí nghiệm bảo mật</span>
-      </div>
+      <AppHeader title="Phòng thí nghiệm bảo mật" />
       <iframe
         title="Phòng thí nghiệm bảo mật"
         src="/password-lab/index.html"

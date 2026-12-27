@@ -14,6 +14,7 @@ import {
   type UploadEntry,
 } from "@/lib/slideshow";
 import { LogIn, Plus, Camera, X, Send } from "lucide-react";
+import { AppHeader } from "@/components/AppHeader";
 
 // ── Luồng Nạp — the uploader's page (a student on a phone) ──────────────────
 //
@@ -192,10 +193,12 @@ export default function TrinhChieuNap() {
     setUploadError(null);
   }
 
-  // ── Not joined yet: the code form ────────────────────────────────────────
+  // ── Not joined yet: the code form ─────────────────────────────────────────
   if (!guest) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-white px-5">
+      <main className="flex min-h-screen flex-col bg-white">
+        <AppHeader title="Trình chiếu ảnh" backTo="/trinh-chieu-anh" />
+        <div className="flex flex-1 items-center justify-center px-5">
         <div className="w-full max-w-sm">
           <h1
             className="text-center text-3xl font-bold tracking-tight text-slate-900"
@@ -246,15 +249,17 @@ export default function TrinhChieuNap() {
             </div>
           </form>
         </div>
+        </div>
       </main>
     );
   }
 
   const roomHistory = history.filter((h) => h.code === guest.code);
 
-  // ── Joined: one plus in the middle, one line of history ──────────────────
+  // ── Joined: one plus in the middle, one line of history ───────────────────
   return (
     <main className="relative flex min-h-screen flex-col bg-white">
+      <AppHeader title="Trình chiếu ảnh" backTo="/trinh-chieu-anh" />
       <input
         ref={fileRef}
         type="file"

@@ -31,28 +31,20 @@
    </div>
   </header>
 
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Bốn chức năng của phòng thí nghiệm">
-   <button class="tab" type="button" role="tab" id="tab-learn" data-tab="learn" aria-selected="false" aria-controls="panel-learn">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Hai phần của phòng thí nghiệm">
+   <button class="tab is-active" type="button" role="tab" id="tab-learn" data-tab="learn" aria-selected="true" aria-controls="panel-learn">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 7.5h7M8 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     <span>Tìm hiểu chung</span>
    </button>
-   <button class="tab is-active" type="button" role="tab" id="tab-decode" data-tab="decode" aria-selected="true" aria-controls="panel-decode">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/></svg>
-    <span>Giải mã</span>
-   </button>
-   <button class="tab" type="button" role="tab" id="tab-create" data-tab="create" aria-selected="false" aria-controls="panel-create">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12.5 12H21M17 12v3.5M20 12v2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <span>Tự tạo</span>
-   </button>
-   <button class="tab" type="button" role="tab" id="tab-challenge" data-tab="challenge" aria-selected="false" aria-controls="panel-challenge">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 2.6v5.6c0 4.4-3 7.6-7 9.2-4-1.6-7-4.8-7-9.2V5.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2.2 2.2L15.2 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <span>Thử thách</span>
+   <button class="tab" type="button" role="tab" id="tab-practice" data-tab="practice" aria-selected="false" aria-controls="panel-practice">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="18" r="2.2" fill="currentColor"/></svg>
+    <span>Bài tập</span>
    </button>
   </nav>
 
   <main>
    <!-- 0. TÌM HIỂU CHUNG -->
-   <section id="panel-learn" class="panel" role="tabpanel" aria-labelledby="tab-learn" hidden>
+   <section id="panel-learn" class="panel" role="tabpanel" aria-labelledby="tab-learn">
     <div class="panel-head">
      <h2 class="screen-title">Tìm hiểu chung</h2>
      <p class="panel-sub">Ba cách bảo vệ tài khoản: mật khẩu ký tự, khóa hình vẽ và sinh trắc học.</p>
@@ -85,6 +77,13 @@
     </div>
    </section>
 
+   <!-- BÀI TẬP: 3 phần -->
+   <section id="panel-practice" class="panel" role="tabpanel" aria-labelledby="tab-practice" hidden>
+    <div class="subtab-bar" role="tablist" aria-label="Ba phần bài tập">
+     <button class="subtab is-active" type="button" role="tab" data-subtab="decode" aria-selected="true">🔒 Giải mã</button>
+     <button class="subtab" type="button" role="tab" data-subtab="create" aria-selected="false">🧪 Tự tạo</button>
+     <button class="subtab" type="button" role="tab" data-subtab="challenge" aria-selected="false">🛡️ Thử thách</button>
+    </div>
    <!-- 1. GIẢI MÃ -->
    <section id="panel-decode" class="panel" role="tabpanel" aria-labelledby="tab-decode">
     <div class="panel-head">
@@ -218,6 +217,8 @@
       <button class="btn primary big" id="ch-final" hidden>🎉 Xem màn chúc mừng</button> <button class="btn ghost" id="ch-more">Chơi thêm 10 tình huống</button>
      </div>
     </div>
+   </section>
+
    </section>
 
    <!-- CHÚC MỪNG -->

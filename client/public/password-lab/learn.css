@@ -3,31 +3,51 @@
    (mật khẩu ký tự · khóa hình vẽ · sinh trắc học)
    ============================================================ */
 
-/* Màu tab theo data-tab (thay cho :nth-child của style.css
-   vì tab mới được chèn lên đầu danh sách). */
+/* Màu hai thẻ lớn: "Tìm hiểu chung" (vàng cam) và "Bài tập" (xanh dương) */
 .tab[data-tab="learn"] { background: #fff4e0; border-color: #f0d79a; color: #a9761a; }
 .tab[data-tab="learn"].is-active {
   background: linear-gradient(180deg, #f7c96a, #e0a53a);
   border-color: #e0a53a;
   box-shadow: 0 4px 0 #b9822a, 0 10px 20px rgba(224, 165, 58, .35);
 }
-.tab[data-tab="decode"] { background: #eaf6fd; border-color: #a9d8f2; color: #2f7fb0; }
-.tab[data-tab="create"] { background: #e6f7ef; border-color: #a6e0c8; color: #2f8f6b; }
-.tab[data-tab="challenge"] { background: #f0eafc; border-color: #c9b8ef; color: #6a4fb8; }
-.tab[data-tab="decode"].is-active {
+.tab[data-tab="practice"] { background: #eaf6fd; border-color: #a9d8f2; color: #2f7fb0; }
+.tab[data-tab="practice"].is-active {
   background: linear-gradient(180deg, #7cc4ea, #4fa3d4);
   border-color: #4fa3d4;
   box-shadow: 0 4px 0 #3a86b3, 0 10px 20px rgba(79, 163, 212, .35);
 }
-.tab[data-tab="create"].is-active {
-  background: linear-gradient(180deg, #6fd3a8, #3fae83);
-  border-color: #3fae83;
-  box-shadow: 0 4px 0 #2f8f6b, 0 10px 20px rgba(63, 174, 131, .35);
+
+/* Hai thẻ lớn chia đều chiều ngang */
+.tabs .tab { flex: 1 1 0; justify-content: center; }
+
+/* ---------- Thanh 3 phần con trong "Bài tập" ---------- */
+.subtab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: clamp(12px, 2vw, 18px);
 }
-.tab[data-tab="challenge"].is-active {
-  background: linear-gradient(180deg, #a98ee6, #7f63c9);
-  border-color: #7f63c9;
-  box-shadow: 0 4px 0 #6a4fb8, 0 10px 20px rgba(127, 99, 201, .35);
+.subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 2px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--card);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 15.5px;
+  color: var(--ink-2);
+  box-shadow: 0 2px 0 rgba(47, 58, 92, .08);
+  transition: background .15s ease, color .15s ease, border-color .15s ease, transform .15s ease;
+}
+.subtab:hover { transform: translateY(-1px); }
+.subtab.is-active {
+  background: linear-gradient(180deg, #7cc4ea, #4fa3d4);
+  border-color: #4fa3d4;
+  color: #fff;
+  box-shadow: 0 3px 0 #3a86b3;
 }
 
 /* ---------- 3 thẻ ---------- */
@@ -135,6 +155,7 @@
 /* ---------- Lưới 3x3 cho khóa hình vẽ ---------- */
 .pat-wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .pat-grid {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(3, 64px);
   grid-template-rows: repeat(3, 64px);
@@ -147,8 +168,33 @@
   user-select: none;
   -webkit-user-select: none;
 }
+.pat-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  overflow: visible;
+}
+.pat-path {
+  fill: none;
+  stroke: var(--sky);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .85;
+}
+.pat-live {
+  stroke: var(--sky);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity .1s ease;
+}
 .pat-dot {
   position: relative;
+  z-index: 1;
   border-radius: 50%;
   border: 3px solid #8fb9d6;
   background: #fff;
@@ -194,5 +240,6 @@
   .tab span { font-size: 11px; line-height: 1.1; text-align: center; word-break: break-word; }
 }
 @media (max-width: 640px) {
+  .subtab { padding: 8px 14px; font-size: 14px; }
   .pat-grid { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); gap: 8px; }
 }

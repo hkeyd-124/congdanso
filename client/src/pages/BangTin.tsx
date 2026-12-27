@@ -7,6 +7,7 @@ import { ChatShell } from "@/components/chat/ChatShell";
 import { GameFrame } from "@/components/GameFrame";
 import { Button } from "@/components/ui/button";
 import { FEED_SORTS, REACTIONS, timeAgo, type FeedSort, type ReactionKind } from "@shared/social";
+import { AppHeader } from "@/components/AppHeader";
 
 type FeedPost = {
   id: string;
@@ -128,12 +129,7 @@ export default function BangTin() {
 
   return (
     <div className="flex h-full flex-col bg-background">
-      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <Link to="/">
-          <a className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">← Về menu</a>
-        </Link>
-        <span className="text-sm font-semibold text-muted-foreground">Bảng tin</span>
-      </div>
+      <AppHeader title="Bảng tin" />
 
       <ChatShell themeId={themeId} className="min-h-0 flex-1">
         <div
@@ -198,7 +194,7 @@ export default function BangTin() {
                   navigate("/nhan-tin/dang-nhap");
                 })(); }}
               >
-                ↪
+                ↩
               </button>
             </div>
           </header>

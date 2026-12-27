@@ -105,6 +105,17 @@
     if (main) main.classList.remove("is-final");
   }
 
+  /* Gọi lại hàm khởi động của app.js cho một phần bài tập.
+     app.js chỉ nghe click trên [data-tab] nên ta bắn một click giả. */
+  function runAppTab(name) {
+    var tmp = document.createElement("button");
+    tmp.setAttribute("data-tab", name);
+    tmp.style.display = "none";
+    document.body.appendChild(tmp);
+    tmp.click();
+    tmp.remove();
+  }
+
   function hideAllPanels() {
     var lp = $("#panel-learn");
     if (lp) lp.hidden = true;
@@ -131,6 +142,7 @@
       e.stopImmediatePropagation();
       var sub = $('.subtab[data-subtab="' + currentSub + '"]');
       if (sub) { bypass = true; sub.click(); bypass = false; }
+      runAppTab(currentSub);
       showPracticeTab(currentSub);
       return;
     }
@@ -138,12 +150,12 @@
     var subBtn = e.target.closest("[data-subtab]");
     if (subBtn) {
       currentSub = subBtn.getAttribute("data-subtab");
-      setTimeout(function () { showPracticeTab(currentSub); }, 0);
+      setTimeout(function () { runAppTab(currentSub); showPracticeTab(currentSub); }, 0);
       return;
     }
 
     if (e.target.closest("#brand-home") || e.target.closest("#final-back") || e.target.closest("#final-back-2")) {
-      setTimeout(function () { showPracticeTab("decode"); }, 0);
+      setTimeout(function () { runAppTab("decode"); showPracticeTab("decode"); }, 0);
       return;
     }
 
@@ -153,7 +165,7 @@
     }
 
     if (e.target.closest("#btn-replay")) {
-      setTimeout(function () { showPracticeTab("decode"); }, 0);
+      setTimeout(function () { runAppTab("decode"); showPracticeTab("decode"); }, 0);
     }
   }, true);
 

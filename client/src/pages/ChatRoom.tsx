@@ -6,6 +6,7 @@ import { ChatShell } from "@/components/chat/ChatShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CHAT_THEMES, shortTime } from "@shared/chat";
+import { AppHeader } from "@/components/AppHeader";
 
 // One chat room: a 1-1 thread or a group. Polls for new messages every 3s
 // (there is no WebSocket capability on this platform — see AGENT.md).
@@ -87,7 +88,7 @@ export default function ChatRoom() {
   // pointermove wrote (state in the closure would still be the pre-drag one).
   const dragRef = useRef<Record<string, number>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
-  // Delete flow: swipe -> "Xóa" -> confirm -> 5s undo window -> real delete.
+  // Delete flow: swipe -> "Xoá" -> confirm -> 5s undo window -> real delete.
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [pendingIds, setPendingIds] = useState<string[]>([]);
   const [undo, setUndo] = useState<{ id: string; seconds: number } | null>(null);
@@ -284,6 +285,7 @@ export default function ChatRoom() {
 
   return (
     <ChatShell themeId={themeId}>
+      <AppHeader title="Nhắn tin" />
       <header className="flex items-center gap-3 border-b border-[var(--chat-line)] bg-[var(--chat-surface)] px-4 py-3">
         <Link to="/nhan-tin">
           <a
@@ -512,7 +514,7 @@ export default function ChatRoom() {
                       }}
                       className="absolute inset-y-0 right-0 flex w-[84px] items-center justify-center bg-destructive text-sm font-semibold text-white"
                     >
-                      Xóa
+                      Xoá
                     </button>
                   )}
                   <div

@@ -49,22 +49,30 @@
   };
 
   /* ---------- Quản lý tab ----------
-     app.js chỉ biết 3 tab gốc (decode/create/challenge) và sẽ đẩy mọi tên tab
-     lạ về "decode". Vì vậy learn.js tự bắt sự kiện ở pha capture (chạy trước
-     listener của app.js) để mở tab "Tìm hiểu chung", và tự ẩn panel này khi
-     người dùng chuyển sang tab khác. */
+     app.js chỉ biết 3 phần gốc (decode/create/challenge) và sẽ đẩy mọi tên
+     lại về "decode". Vì vậy learn.js tự bắt sự kiện ở pha capture (chạy trước
+     listener của app.js) để điều khiển hai thẻ lớn "Tìm hiểu chung" / "Bài tập",
+     và sửa lại trạng thái sau khi app.js chạy xong. */
   var BASE_TABS = ["decode", "create", "challenge"];
+  var currentSub = "decode";
+  var bypass = false;
 
-  function showLearnTab() {
+  function setBigTab(which) {
     $$(".tab").forEach(function (t) {
-      var on = t.getAttribute("data-tab") === "learn";
+      var on = t.getAttribute("data-tab") === which;
       t.classList.toggle("is-active", on);
       t.setAttribute("aria-selected", on ? "true" : "false");
     });
+  }
+
+  function showLearnTab() {
+    setBigTab("learn");
     BASE_TABS.forEach(function (n) {
       var p = $("#panel-" + n);
       if (p) p.hidden = true;
     });
+    var pp = $("#panel-practice");
+    if (pp) pp.hidden = true;
     var fin = $("#scr-final");
     if (fin) fin.classList.remove("active");
     var main = $("main");
@@ -75,27 +83,88 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function hideLearnPanel() {
+  function showPracticeTab(sub) {
+    if (sub) currentSub = sub;
     var lp = $("#panel-learn");
     if (lp) lp.hidden = true;
+    var pp = $("#panel-practice");
+    if (pp) pp.hidden = false;
+    BASE_TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = n !== currentSub;
+    });
+    $$(".subtab").forEach(function (t) {
+      var on = t.getAttribute("data-subtab") === currentSub;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    setBigTab("practice");
+    var fin = $("#scr-final");
+    if (fin) fin.classList.remove("active");
+    var main = $("main");
+    if (main) main.classList.remove("is-final");
+  }
+
+  function hideAllPanels() {
+    var lp = $("#panel-learn");
+    if (lp) lp.hidden = true;
+    var pp = $("#panel-practice");
+    if (pp) pp.hidden = true;
+    BASE_TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = true;
+    });
   }
 
   document.addEventListener("click", function (e) {
-    var tab = e.target.closest("[data-tab]");
-    if (tab) {
-      if (tab.getAttribute("data-tab") === "learn") {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        showLearnTab();
-      } else {
-        hideLearnPanel();
-      }
+    if (bypass) return;
+
+    if (e.target.closest('[data-tab="learn"]')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showLearnTab();
       return;
     }
+
+    if (e.target.closest('[data-tab="practice"]')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var sub = $('.subtab[data-subtab="' + currentSub + '"]');
+      if (sub) { bypass = true; sub.click(); bypass = false; }
+      showPracticeTab(currentSub);
+      return;
+    }
+
+    var subBtn = e.target.closest("[data-subtab]");
+    if (subBtn) {
+      currentSub = subBtn.getAttribute("data-subtab");
+      setTimeout(function () { showPracticeTab(currentSub); }, 0);
+      return;
+    }
+
     if (e.target.closest("#brand-home") || e.target.closest("#final-back") || e.target.closest("#final-back-2")) {
-      hideLearnPanel();
+      setTimeout(function () { showPracticeTab("decode"); }, 0);
+      return;
+    }
+
+    if (e.target.closest("#ch-final")) {
+      setTimeout(hideAllPanels, 0);
+      return;
+    }
+
+    if (e.target.closest("#btn-replay")) {
+      setTimeout(function () { showPracticeTab("decode"); }, 0);
     }
   }, true);
+
+  /* Mở sẵn thẻ "Tìm hiểu chung" khi vào app */
+  function bootLearn() {
+    setTimeout(function () {
+      if ($("#panel-learn")) showLearnTab();
+    }, 0);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootLearn);
+  else bootLearn();
 
   function learnSection(title, html) {
     return '<div class="card learn-sec"><h3>' + title + '</h3>' + html + '</div>';
@@ -247,7 +316,11 @@
       for (var i = 1; i <= 9; i++) dots += '<button class="pat-dot" type="button" data-dot="' + i + '">' + i + '</button>';
       html += learnSection("Tạo thử — vẽ hình và kiểm tra mạnh yếu",
         '<div class="pat-wrap">' +
-        '<div class="pat-grid" id="pat-grid">' + dots + '</div>' +
+        '<div class="pat-grid" id="pat-grid">' +
+        '<svg class="pat-lines" id="pat-lines" aria-hidden="true">' +
+        '<polyline class="pat-path" id="pat-path" points=""></polyline>' +
+        '<line class="pat-live" id="pat-live" x1="0" y1="0" x2="0" y2="0"></line>' +
+        '</svg>' + dots + '</div>' +
         '<div class="pat-side">' +
         '<div class="pat-code" id="pat-code">Chưa chọn chấm nào</div>' +
         '<div class="try-result" id="pat-res" hidden></div>' +
@@ -285,7 +358,38 @@
     if (key === "pattern") {
       var seq = [];
       var gridEl = $("#pat-grid");
-      var paint = function () {
+      var pathEl = $("#pat-path");
+      var liveEl = $("#pat-live");
+      var drawing = false;
+
+      /* Tâm của một chấm, tính theo toạ độ bên trong lưới */
+      var centerOf = function (n) {
+        var b = $('.pat-dot[data-dot="' + n + '"]', gridEl);
+        if (!b) return null;
+        return { x: b.offsetLeft + b.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 };
+      };
+
+      var drawLines = function (live) {
+        var pts = [];
+        seq.forEach(function (n) {
+          var c = centerOf(n);
+          if (c) pts.push(c.x + "," + c.y);
+        });
+        if (pathEl) pathEl.setAttribute("points", pts.join(" "));
+        if (liveEl) {
+          if (live && pts.length) {
+            liveEl.setAttribute("x1", pts[pts.length - 1].split(",")[0]);
+            liveEl.setAttribute("y1", pts[pts.length - 1].split(",")[1]);
+            liveEl.setAttribute("x2", live.x);
+            liveEl.setAttribute("y2", live.y);
+            liveEl.style.opacity = "1";
+          } else {
+            liveEl.style.opacity = "0";
+          }
+        }
+      };
+
+      var paint = function (live) {
         $$(".pat-dot", gridEl).forEach(function (b) {
           var n = parseInt(b.getAttribute("data-dot"), 10);
           var idx = seq.indexOf(n);
@@ -293,6 +397,7 @@
           if (idx !== -1) b.setAttribute("data-order", idx + 1);
           else b.removeAttribute("data-order");
         });
+        drawLines(live);
         $("#pat-code").textContent = seq.length ? "Hình của em: " + seq.join(" → ") : "Chưa chọn chấm nào";
         var box = $("#pat-res");
         if (seq.length >= 2) {
@@ -303,14 +408,59 @@
           box.hidden = true;
         }
       };
-      gridEl.addEventListener("click", function (e) {
-        var b = e.target.closest(".pat-dot");
+
+      var addDot = function (b) {
         if (!b) return;
         var n = parseInt(b.getAttribute("data-dot"), 10);
         if (seq.indexOf(n) === -1) seq.push(n);
+      };
+
+      var dotAt = function (x, y) {
+        var el = document.elementFromPoint(x, y);
+        return el ? el.closest(".pat-dot") : null;
+      };
+
+      var localPoint = function (e) {
+        var r = gridEl.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+
+      /* Vẽ bằng cách vuốt (chuột / cảm ứng) */
+      gridEl.addEventListener("pointerdown", function (e) {
+        var b = e.target.closest(".pat-dot");
+        if (!b) return;
+        e.preventDefault();
+        drawing = true;
+        try { gridEl.setPointerCapture(e.pointerId); } catch (err) {}
+        addDot(b);
+        paint(localPoint(e));
+      });
+      gridEl.addEventListener("pointermove", function (e) {
+        if (!drawing) return;
+        e.preventDefault();
+        var p = localPoint(e);
+        var b = dotAt(e.clientX, e.clientY);
+        if (b) addDot(b);
+        paint(p);
+      });
+      var endDraw = function () {
+        if (!drawing) return;
+        drawing = false;
+        paint();
+      };
+      gridEl.addEventListener("pointerup", endDraw);
+      gridEl.addEventListener("pointercancel", endDraw);
+
+      /* Bấm từng chấm (bàn phím / trình duyệt không hỗ trợ pointer) */
+      gridEl.addEventListener("click", function (e) {
+        var b = e.target.closest(".pat-dot");
+        if (!b) return;
+        addDot(b);
         paint();
       });
+
       $("#pat-clear").addEventListener("click", function () { seq = []; paint(); });
+      window.addEventListener("resize", function () { if (document.body.contains(gridEl)) drawLines(); });
     }
 
     if (key === "bio") {

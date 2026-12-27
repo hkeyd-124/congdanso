@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="learn.css">
  </head>
  <body>
   <div class="blobs" aria-hidden="true"></div>
@@ -30,7 +31,11 @@
    </div>
   </header>
 
-  <nav class="tabs" id="tabs" role="tablist" aria-label="Ba chức năng của phòng thí nghiệm">
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Bốn chức năng của phòng thí nghiệm">
+   <button class="tab" type="button" role="tab" id="tab-learn" data-tab="learn" aria-selected="false" aria-controls="panel-learn">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 7.5h7M8 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Tìm hiểu chung</span>
+   </button>
    <button class="tab is-active" type="button" role="tab" id="tab-decode" data-tab="decode" aria-selected="true" aria-controls="panel-decode">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="16" r="1.6" fill="currentColor"/></svg>
     <span>Giải mã</span>
@@ -46,6 +51,40 @@
   </nav>
 
   <main>
+   <!-- 0. TÌM HIỂU CHUNG -->
+   <section id="panel-learn" class="panel" role="tabpanel" aria-labelledby="tab-learn" hidden>
+    <div class="panel-head">
+     <h2 class="screen-title">Tìm hiểu chung</h2>
+     <p class="panel-sub">Ba cách bảo vệ tài khoản: mật khẩu ký tự, khóa hình vẽ và sinh trắc học.</p>
+    </div>
+    <div class="learn-grid" id="learn-grid">
+     <button class="learn-card" type="button" data-learn="text">
+      <span class="learn-ico" aria-hidden="true">🔑</span>
+      <span class="learn-name">Mật khẩu ký tự</span>
+      <span class="learn-tag">Dãy chữ, số và ký hiệu em tự nhớ</span>
+      <span class="learn-more">Xem chi tiết →</span>
+     </button>
+     <button class="learn-card" type="button" data-learn="pattern">
+      <span class="learn-ico" aria-hidden="true">✨</span>
+      <span class="learn-name">Khóa hình vẽ</span>
+      <span class="learn-tag">Vẽ một hình trên lưới 3×3 chấm</span>
+      <span class="learn-more">Xem chi tiết →</span>
+     </button>
+     <button class="learn-card" type="button" data-learn="bio">
+      <span class="learn-ico" aria-hidden="true">🧬</span>
+      <span class="learn-name">Sinh trắc học</span>
+      <span class="learn-tag">Vân tay, khuôn mặt, mống mắt</span>
+      <span class="learn-more">Xem chi tiết →</span>
+     </button>
+    </div>
+    <div id="learn-detail" hidden>
+     <div class="screen-head">
+      <button class="btn home" type="button" id="learn-back">← Quay lại</button>
+     </div>
+     <div id="learn-body"></div>
+    </div>
+   </section>
+
    <!-- 1. GIẢI MÃ -->
    <section id="panel-decode" class="panel" role="tabpanel" aria-labelledby="tab-decode">
     <div class="panel-head">
@@ -198,6 +237,7 @@
    </section>
   </main>
   <div id="fx" aria-hidden="true"></div>
+  <script src="learn.js"></script>
   <script src="app.js"></script>
  </body>
 </html>

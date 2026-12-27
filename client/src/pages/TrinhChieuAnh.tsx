@@ -1,4 +1,5 @@
 import { Link } from "wouter";
+import { AppHeader } from "@/components/AppHeader";
 
 // Entry point of the "Trình chiếu ảnh" sub-app: pick a flow.
 //
@@ -8,12 +9,8 @@ import { Link } from "wouter";
 export default function TrinhChieuAnh() {
   return (
     <main className="min-h-full bg-background">
+      <AppHeader title="Trình chiếu ảnh" />
       <div className="mx-auto max-w-3xl px-5 pb-16 pt-8 sm:px-8 sm:pt-12">
-        <Link to="/">
-          <a className="inline-block rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">
-            ← Về menu
-          </a>
-        </Link>
 
         <header className="mt-6 mb-8 text-center">
           <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-primary">

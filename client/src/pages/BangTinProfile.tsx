@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CHAT_THEMES } from "@shared/chat";
 import { timeAgo } from "@shared/social";
+import { AppHeader } from "@/components/AppHeader";
 
 // Trang cá nhân của Bảng tin — dùng chung hồ sơ với Nhắn tin (cùng bảng
 // `profiles`: ID 5 số, tên, ảnh đại diện, màu chủ đề). Bố cục giống
@@ -57,12 +58,7 @@ export default function BangTinProfile() {
 
   return (
     <div className="flex h-full flex-col bg-background">
-      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <Link to="/">
-          <a className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">← Về menu</a>
-        </Link>
-        <span className="text-sm font-semibold text-muted-foreground">Bảng tin</span>
-      </div>
+      <AppHeader title="Bảng tin" />
 
       <ChatShell themeId={profile.data?.theme ?? "hong"} className="min-h-0 flex-1">
         <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 py-6">

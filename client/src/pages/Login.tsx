@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { AppHeader } from "@/components/AppHeader";
 
 // Login for the Nhắn tin sub-app. The student signs in with their LOGIN NAME
 // (not an email) — the auth hook's `email` field carries the name, and the
@@ -38,14 +39,7 @@ export default function Login() {
 
   return (
     <div className="flex h-full flex-col bg-background">
-      <div className="flex items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <Link to="/">
-          <a className="rounded-full px-3 py-1.5 text-sm font-semibold text-primary hover:bg-accent">
-            ← Về menu
-          </a>
-        </Link>
-        <span className="text-sm font-semibold text-muted-foreground">{appName}</span>
-      </div>
+      <AppHeader title={appName} />
       <main className="mx-auto flex w-full min-h-0 max-w-sm flex-1 flex-col justify-center p-6">
       <Card className="rounded-3xl">
         <CardHeader>

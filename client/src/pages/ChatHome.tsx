@@ -6,6 +6,7 @@ import { Avatar } from "@/components/chat/Avatar";
 import { ChatShell } from "@/components/chat/ChatShell";
 import { GameFrame } from "@/components/GameFrame";
 import { shortTime } from "@shared/chat";
+import { AppHeader } from "@/components/AppHeader";
 
 type Found = {
   userId: string;
@@ -109,6 +110,7 @@ export default function ChatHome() {
 
   return (
     <ChatShell themeId={themeId}>
+      <AppHeader title="Nhắn tin" />
       <div
         className={
           tab === "homework"
@@ -159,7 +161,7 @@ export default function ChatHome() {
                 navigate("/nhan-tin/dang-nhap");
               })(); }}
             >
-              ↪
+              ↩
             </button>
           </div>
         </header>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CHAT_THEMES } from "@shared/chat";
+import { AppHeader } from "@/components/AppHeader";
 
 // Profile page: change display name, avatar and the default chat colour theme.
 export default function ChatProfile() {
@@ -53,6 +54,7 @@ export default function ChatProfile() {
 
   return (
     <ChatShell themeId={profile.data?.theme ?? "hong"}>
+      <AppHeader title="Nhắn tin" />
       <div className="mx-auto w-full max-w-lg flex-1 overflow-y-auto px-4 py-6">
         <header className="mb-5 flex items-center gap-3">
           <Link to="/nhan-tin">

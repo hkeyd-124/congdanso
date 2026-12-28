@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi">
+ <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Tôn trọng bản quyền</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+ </head>
+ <body>
+  <div class="blobs" aria-hidden="true"></div>
+
+  <header class="top">
+   <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+     <circle cx="20" cy="20" r="15" fill="#FFE3EC" stroke="#2F3A5C" stroke-width="2.5" />
+     <path d="M20 11v9M20 24v.5" fill="none" stroke="#2F3A5C" stroke-width="3" stroke-linecap="round" />
+    </svg>
+    <span>TÔN TRỌNG BẢN QUYỀN</span>
+   </div>
+   <div class="hud">
+    <div class="pts">⭐ <b id="pts">0</b> điểm</div>
+   </div>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Ba phần của app">
+   <button class="tab is-active" type="button" role="tab" id="tab-khai-niem" data-tab="khai-niem" aria-selected="true" aria-controls="panel-khai-niem">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 7.5h7M8 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Khái niệm</span>
+   </button>
+   <button class="tab" type="button" role="tab" id="tab-tinh-huong" data-tab="tinh-huong" aria-selected="false" aria-controls="panel-tinh-huong">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="18" r="2.2" fill="currentColor"/></svg>
+    <span>Tình huống</span>
+   </button>
+   <button class="tab" type="button" role="tab" id="tab-kho-hon" data-tab="kho-hon" aria-selected="false" aria-controls="panel-kho-hon">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Khó hơn</span>
+   </button>
+  </nav>
+
+  <main>
+   <!-- ============ THẺ 1: KHÁI NIỆM ============ -->
+   <section id="panel-khai-niem" class="panel" role="tabpanel" aria-labelledby="tab-khai-niem">
+    <div class="panel-head">
+     <h2 class="screen-title">Khái niệm bản quyền tác giả</h2>
+     <p class="panel-sub">Bản quyền là gì, tác giả được giữ những gì, dùng thế nào cho hợp lý và sai thì sao.</p>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">📘 Bản quyền là gì?</h3>
+     <p>Bản quyền (quyền tác giả) là quyền của người tạo ra tác phẩm — bài văn, bài thơ, bức tranh, bản nhạc, đoạn video, ảnh chụp, phần mềm… — được pháp luật bảo vệ để không ai tự ý sao chép, sửa hay dùng tác phẩm của họ mà không xin phép.</p>
+     <p class="muted">Tác phẩm được bảo vệ ngay từ khi tác giả tạo ra nó, <b>không cần đăng ký</b>. Dấu © chỉ là lời nhắc, không phải điều kiện để có bản quyền.</p>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">✍️ Tác giả được giữ những gì?</h3>
+     <div class="two-col">
+      <div class="mini-card">
+       <h4>Quyền nhân thân</h4>
+       <ul>
+        <li>Được đứng tên tác giả trên tác phẩm.</li>
+        <li>Được đặt tên cho tác phẩm.</li>
+        <li>Được bảo vệ tác phẩm, không cho ai sửa xuyên tạc làm sai ý mình.</li>
+        <li>Được công bố hoặc giữ tác phẩm chưa công bố.</li>
+       </ul>
+       <p class="muted">Những quyền này gắn với con người tác giả, thường <b>không chuyển nhượng</b> được.</p>
+      </div>
+      <div class="mini-card">
+       <h4>Quyền tài sản</h4>
+       <ul>
+        <li>Sao chép tác phẩm.</li>
+        <li>Phân phối, phát hành bản sao.</li>
+        <li>Biểu diễn, trình chiếu trước công chúng.</li>
+        <li>Truyền đạt qua mạng (đăng lên web, mạng xã hội).</li>
+        <li>Làm tác phẩm phái sinh (chuyển thể, dịch, phóng tác).</li>
+       </ul>
+       <p class="muted">Những quyền này <b>có thể chuyển nhượng hoặc cho phép</b> người khác dùng.</p>
+      </div>
+     </div>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">✅ Dùng thế nào là hợp lý?</h3>
+     <ul class="tick-list">
+      <li><b>Trích dẫn:</b> lấy một đoạn ngắn để bình luận, phân tích, làm rõ ý — phải ghi rõ tên tác giả và nguồn.</li>
+      <li><b>Học tập, nghiên cứu:</b> dùng tác phẩm trong bài học, bài tập, luận văn — không nhằm mục đích thương mại và có trích nguồn.</li>
+      <li><b>Phi lợi nhuận:</b> dùng trong hoạt động giáo dục, từ thiện, tuyên truyền không thu tiền — vẫn phải tôn trọng tác giả.</li>
+      <li><b>Tác phẩm hết thời hạn bảo hộ</b> hoặc đã được tác giả cho phép (ví dụ giấy phép Creative Commons) — dùng được, nhưng vẫn nên ghi nguồn.</li>
+     </ul>
+     <p class="muted">Nguyên tắc chung: <b>dùng ít nhất có thể, ghi nguồn đầy đủ nhất có thể, không làm tác giả thiệt hại.</b></p>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">⚠️ Sai thì sao?</h3>
+     <ul class="warn-list">
+      <li><b>Xâm phạm bản quyền:</b> dùng tác phẩm của người khác mà không được phép — có thể bị yêu cầu gỡ bỏ, bồi thường, thậm chí bị xử phạt hành chính.</li>
+      <li><b>Sao chép:</b> chép nguyên văn bài của người khác vào bài mình mà không trích dẫn — bị coi là gian lận học thuật, có thể bị điểm 0 hoặc kỷ luật.</li>
+      <li><b>Đăng lại không xin phép:</b> đăng lại ảnh, video, bài viết của người khác lên mạng xã hội mà không hỏi — dù ghi nguồn vẫn có thể vi phạm.</li>
+      <li><b>Gỡ nhạc, cắt ảnh, xóa watermark</b> rồi nhận là của mình — vi phạm nặng hơn.</li>
+     </ul>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">⚖️ Bảng Được / Không được</h3>
+     <div class="table-wrap">
+      <table class="duo">
+       <thead>
+        <tr><th class="ok">✅ Được</th><th class="no">❌ Không được</th></tr>
+       </thead>
+       <tbody>
+        <tr><td>Trích một đoạn ngắn, ghi rõ tác giả và nguồn.</td><td>Chép cả bài của người khác vào bài mình.</td></tr>
+        <tr><td>Dùng ảnh có giấy phép mở (Creative Commons) và ghi nguồn.</td><td>Lấy ảnh trên Google rồi đăng lại, không xin phép.</td></tr>
+        <tr><td>Dùng tác phẩm trong bài học, không thu tiền.</td><td>Bán lại tác phẩm của người khác dưới tên mình.</td></tr>
+        <tr><td>Chuyển thể khi đã được tác giả cho phép.</td><td>Tự ý sửa tác phẩm làm sai ý tác giả.</td></tr>
+        <tr><td>Dùng tác phẩm đã hết thời hạn bảo hộ.</td><td>Xóa watermark, cắt logo rồi nhận là của mình.</td></tr>
+       </tbody>
+      </table>
+     </div>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">🔍 Phân biệt: bản quyền ≠ thương hiệu ≠ bằng sáng chế</h3>
+     <div class="table-wrap">
+      <table class="duo three">
+       <thead>
+        <tr><th>Bản quyền</th><th>Thương hiệu</th><th>Bằng sáng chế</th></tr>
+       </thead>
+       <tbody>
+        <tr>
+         <td>Bảo vệ <b>tác phẩm sáng tạo</b>: bài viết, tranh, nhạc, phim, phần mềm.</td>
+         <td>Bảo vệ <b>tên gọi, logo, khẩu hiệu</b> dùng để phân biệt sản phẩm.</td>
+         <td>Bảo vệ <b>giải pháp kỹ thuật</b>, sáng chế mới.</td>
+        </tr>
+        <tr>
+         <td>Có ngay khi tác phẩm ra đời, không cần đăng ký.</td>
+         <td>Phải đăng ký và được cấp văn bằng bảo hộ.</td>
+         <td>Phải đăng ký, được cấp bằng độc quyền sáng chế.</td>
+        </tr>
+        <tr>
+         <td>Ví dụ: bài thơ, bức ảnh, đoạn code.</td>
+         <td>Ví dụ: logo, tên thương hiệu.</td>
+         <td>Ví dụ: máy lọc nước, quy trình sản xuất mới.</td>
+        </tr>
+       </tbody>
+      </table>
+     </div>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">🧠 Vài câu hỏi nhanh để tự kiểm tra</h3>
+     <div id="quick-quiz"></div>
+    </div>
+   </section>
+
+   <!-- ============ THẺ 2: TÌNH HUỐNG ============ -->
+   <section id="panel-tinh-huong" class="panel" role="tabpanel" aria-labelledby="tab-tinh-huong" hidden>
+    <div class="panel-head">
+     <h2 class="screen-title">Giải quyết tình huống</h2>
+     <p class="panel-sub">Mỗi tình huống có 2 câu hỏi: <b>Có cần xin phép tác giả không?</b> và <b>Có cần trích nguồn không?</b> Trả lời xong cả hai mới xem giải thích.</p>
+    </div>
+    <div id="situations"></div>
+    <div class="card result-card" id="situation-result" hidden></div>
+   </section>
+
+   <!-- ============ THẺ 3: KHÓ HƠN ============ -->
+   <section id="panel-kho-hon" class="panel" role="tabpanel" aria-labelledby="tab-kho-hon" hidden>
+    <div class="panel-head">
+     <h2 class="screen-title">Khó hơn: tra cứu và điền chỗ trống</h2>
+     <p class="panel-sub">Dùng thanh tìm kiếm ngay trong app để tra tác giả, tác phẩm, nguồn — rồi điền vào ô trống.</p>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">🔎 Tìm kiếm</h3>
+     <form class="search-row" id="search-form" autocomplete="off">
+      <input class="search-input" id="search-input" type="search" placeholder="Ví dụ: Truyện Kiều, Nguyễn Du, bản quyền tác giả…" aria-label="Từ khóa tìm kiếm">
+      <button class="btn primary" type="submit">Tìm</button>
+     </form>
+     <p class="muted small">Kết quả lấy từ Wikipedia tiếng Việt, hiển thị ngay bên dưới.</p>
+     <div id="search-status" class="search-status" hidden></div>
+     <div id="search-results" class="search-results"></div>
+    </div>
+
+    <div class="card sec">
+     <h3 class="sec-title">📝 Bài mẫu: điền phần còn thiếu</h3>
+     <p class="muted">Mỗi bài thiếu thông tin về tác giả, tác phẩm hoặc nguồn. Em tra bằng thanh tìm kiếm ở trên rồi điền vào 3 ô.</p>
+     <div id="fill-exercises"></div>
+     <div class="btns">
+      <button class="btn mint" type="button" id="fill-check">Chấm điểm</button>
+      <button class="btn ghost" type="button" id="fill-reset">Làm lại</button>
+     </div>
+     <div id="fill-result" class="fill-result" hidden></div>
+    </div>
+   </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+ </body>
+</html>

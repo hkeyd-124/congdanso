@@ -418,6 +418,18 @@ table.duo.three thead th:nth-child(3) { background: var(--violet-soft); }
   transition: border-color .15s ease, transform .12s ease;
 }
 .sr-item:hover { border-color: var(--sky); transform: translateY(-1px); }
+.sr-badge {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--sky-soft, #e3f1fb);
+  color: #2f7fb0;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
 .sr-title { font-family: var(--font-display); font-weight: 800; font-size: 17px; color: #2f7fb0; }
 .sr-snip { margin-top: 4px; font-size: 14.5px; font-weight: 600; color: var(--ink-2); }
 .sr-url { margin-top: 4px; font-size: 12.5px; color: var(--ink-3); word-break: break-all; }

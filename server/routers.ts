@@ -20,6 +20,7 @@ import { putSlideObject, SLIDE_IMAGE_TYPES, SLIDE_MAX_UPLOAD_BYTES } from "./sli
 import { CHAT_THEME_IDS, DEFAULT_CHAT_THEME, PUBLIC_ID_PATTERN, USERNAME_PATTERN } from "../shared/chat";
 import * as q from "./db";
 import * as social from "./social-db";
+import { searchWeb } from "./services/web-search";
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 //
@@ -698,6 +699,19 @@ const socialRouter = router({
   }),
 });
 
+// ── Web search for the "Tôn trọng bản quyền" app ────────────────────────────
+// Thẻ 3's search box asks this for the first few WEB results for a student's
+// keyword; the browser fetches the Wikipedia article itself. Public: the app
+// needs no login, and the procedure only relays public search results.
+const searchRouter = router({
+  web: publicProcedure
+    .input(z.object({ q: z.string().min(1).max(120) }))
+    .query(async ({ input }) => {
+      const results = await searchWeb(input.q, 3);
+      return { results };
+    }),
+});
+
 export const appRouter = router({
   auth: authRouter,
   profile: profileRouter,
@@ -706,6 +720,7 @@ export const appRouter = router({
   files: filesRouter,
   slideshow: slideshowRouter,
   social: socialRouter,
+  search: searchRouter,
 });
 
 export type AppRouter = typeof appRouter;

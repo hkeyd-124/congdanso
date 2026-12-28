@@ -13,6 +13,7 @@ import TrinhChieuAnh from "./pages/TrinhChieuAnh";
 import TrinhChieuChieu from "./pages/TrinhChieuChieu";
 import TrinhChieuNap from "./pages/TrinhChieuNap";
 import PasswordLab from "./pages/PasswordLab";
+import TonTrongBanQuyen from "./pages/TonTrongBanQuyen";
 import BangTin from "./pages/BangTin";
 import BangTinProfile from "./pages/BangTinProfile";
 import { AutoScale } from "./components/AutoScale";
@@ -33,6 +34,7 @@ export default function App() {
       <Route path="/" component={Home} />
       <Route path="/san-pham-so" component={SanPhamSo} />
       <Route path="/phong-thi-nghiem-bao-mat" component={PasswordLab} />
+      <Route path="/ton-trong-ban-quyen" component={TonTrongBanQuyen} />
 
       {/* Trình chiếu ảnh: two flows that share one 4-digit code. */}
       <Route path="/trinh-chieu-anh/chieu/:sessionId" component={TrinhChieuChieu} />

@@ -181,19 +181,31 @@
   var searchInput = $("#search-input");
   var searchStatus = $("#search-status");
   var searchResults = $("#search-results");
+  var searchBar = $("#search-bar");
+  var searchClose = $("#search-close");
 
   function setStatus(msg, isErr) {
     if (!searchStatus) return;
     if (!msg) { searchStatus.hidden = true; searchStatus.textContent = ""; return; }
+    if (searchBar) searchBar.hidden = false;
     searchStatus.hidden = false;
     searchStatus.textContent = msg;
     searchStatus.classList.toggle("err", !!isErr);
   }
 
+  function closeResults() {
+    if (searchResults) searchResults.innerHTML = "";
+    setStatus("", false);
+    if (searchBar) searchBar.hidden = true;
+  }
+
+  if (searchClose) searchClose.addEventListener("click", closeResults);
+
   function doSearch(q) {
     q = (q || "").trim();
     if (!q) { setStatus("Em hãy nhập từ khóa cần tìm.", true); return; }
     setStatus("Đang tìm…", false);
+    if (searchBar) searchBar.hidden = false;
     if (searchResults) searchResults.innerHTML = "";
 
     var url = "https://vi.wikipedia.org/w/api.php?action=query&generator=search" +

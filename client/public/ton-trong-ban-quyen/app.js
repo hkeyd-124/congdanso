@@ -201,41 +201,86 @@
 
   if (searchClose) searchClose.addEventListener("click", closeResults);
 
-  function doSearch(q) {
-    q = (q || "").trim();
-    if (!q) { setStatus("Em hãy nhập từ khóa cần tìm.", true); return; }
-    setStatus("Đang tìm…", false);
-    if (searchBar) searchBar.hidden = false;
-    if (searchResults) searchResults.innerHTML = "";
+  var searchSeq = 0;
 
+  function srCard(item, badge) {
+    var a = document.createElement("a");
+    a.className = "sr-item";
+    a.href = item.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.innerHTML =
+      '<div class="sr-badge">' + esc(badge) + "</div>" +
+      '<div class="sr-title">' + esc(item.title) + "</div>" +
+      (item.snippet ? '<div class="sr-snip">' + esc(item.snippet) + "</div>" : "") +
+      '<div class="sr-url">' + esc(item.url) + "</div>";
+    return a;
+  }
+
+  // 1 bài Wikipedia đầu tiên khớp từ khóa (bài gốc của nội dung).
+  function wikiSearch(q) {
     var url = "https://vi.wikipedia.org/w/api.php?action=query&generator=search" +
       "&gsrsearch=" + encodeURIComponent(q) +
-      "&gsrlimit=8&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
-
-    fetch(url)
+      "&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
+    return fetch(url)
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
         var pages = data && data.query && data.query.pages ? data.query.pages : {};
         var list = Object.keys(pages).map(function (k) { return pages[k]; });
         list.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
-        if (!list.length) { setStatus("Không tìm thấy kết quả nào cho \"" + q + "\".", true); return; }
-        setStatus("Tìm thấy " + list.length + " kết quả.", false);
-        list.forEach(function (p) {
-          var a = document.createElement("a");
-          a.className = "sr-item";
-          a.href = p.fullurl || ("https://vi.wikipedia.org/wiki/" + encodeURIComponent(p.title));
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          a.innerHTML =
-            '<div class="sr-title">' + esc(p.title) + "</div>" +
-            '<div class="sr-snip">' + esc(p.extract || "") + "</div>" +
-            '<div class="sr-url">' + esc(a.href) + "</div>";
-          searchResults.appendChild(a);
-        });
+        if (!list.length) return null;
+        var p = list[0];
+        return {
+          title: p.title,
+          url: p.fullurl || ("https://vi.wikipedia.org/wiki/" + encodeURIComponent(p.title)),
+          snippet: p.extract || ""
+        };
       })
-      .catch(function (err) {
-        setStatus("Không tìm được (có thể mất mạng). Em thử lại sau nhé. (" + err.message + ")", true);
+      .catch(function () { return null; });
+  }
+
+  // 3 kết quả web đầu tiên, qua endpoint nhỏ ở server của app.
+  function webSearch(q) {
+    var input = encodeURIComponent(JSON.stringify({ json: { q: q } }));
+    return fetch("/trpc/search.web?input=" + input)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (payload) {
+        var data = payload && payload.result && payload.result.data;
+        var results = data && data.json && data.json.results;
+        return Array.isArray(results) ? results.slice(0, 3) : [];
+      })
+      .catch(function () { return []; });
+  }
+
+  function doSearch(q) {
+    q = (q || "").trim();
+    if (!q) { setStatus("Em hãy nhập từ khóa cần tìm.", true); return; }
+    var seq = ++searchSeq;
+    setStatus("Đang tìm…", false);
+    if (searchBar) searchBar.hidden = false;
+    if (searchResults) searchResults.innerHTML = "";
+
+    Promise.all([wikiSearch(q), webSearch(q)]).then(function (both) {
+      if (seq !== searchSeq) return;
+      var wiki = both[0];
+      var web = both[1] || [];
+      var items = [];
+      if (wiki) items.push({ item: wiki, badge: "Wikipedia" });
+      web.forEach(function (w) { items.push({ item: w, badge: "Web" }); });
+
+      if (!items.length) {
+        setStatus("Không tìm thấy kết quả nào cho \"" + q + "\".", true);
+        return;
+      }
+      var parts = [];
+      if (wiki) parts.push("1 bài Wikipedia");
+      if (web.length) parts.push(web.length + " kết quả web");
+      setStatus("Tìm thấy " + items.length + " kết quả (" + parts.join(" + ") + ").", false);
+
+      items.forEach(function (x) {
+        searchResults.appendChild(srCard(x.item, x.badge));
       });
+    });
   }
 
   if (searchForm) {

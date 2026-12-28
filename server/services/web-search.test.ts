@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBing, parseDdgLite, parseSearxng } from "./web-search";
+import { filterVietnamese, isVietnameseResult, parseBing, parseDdgLite, parseSearxng } from "./web-search";
 
 describe("parseSearxng", () => {
   it("reads title, url and content from the JSON payload", () => {
@@ -78,5 +78,67 @@ describe("parseBing", () => {
     expect(out[0].title).toBe("Kết quả A");
     expect(out[0].snippet).toBe("Đoạn A");
     expect(out[1].url).toBe("https://example.com/b?q=1");
+  });
+});
+
+describe("filterVietnamese", () => {
+  it("keeps .vn domains even without diacritics", () => {
+    expect(
+      isVietnameseResult({ title: "Truyen Kieu", url: "https://thivien.vn/truyen-kieu", snippet: "" }),
+    ).toBe(true);
+  });
+
+  it("keeps pages whose title or snippet has Vietnamese diacritics", () => {
+    expect(
+      isVietnameseResult({ title: "Truyện Kiều – Nguyễn Du", url: "https://example.com/a", snippet: "" }),
+    ).toBe(true);
+    expect(
+      isVietnameseResult({ title: "Poem", url: "https://example.com/b", snippet: "Đoạn trường tân thanh" }),
+    ).toBe(true);
+  });
+
+  it("drops English pages on non-.vn domains", () => {
+    expect(
+      isVietnameseResult({ title: "The Tale of Kieu", url: "https://en.wikipedia.org/wiki/The_Tale_of_Kieu", snippet: "Vietnamese epic poem" }),
+    ).toBe(false);
+  });
+
+  it("filters a mixed list and keeps order", () => {
+    const out = filterVietnamese([
+      { title: "English", url: "https://example.com/en", snippet: "no diacritics" },
+      { title: "Thi Viện", url: "https://www.thivien.net/x", snippet: "Truyện Kiều" },
+      { title: "Báo", url: "https://vnexpress.vn/y", snippet: "" },
+    ]);
+    expect(out.map((r) => r.url)).toEqual(["https://vnexpress.vn/y", "https://www.thivien.net/x"]);
+  });
+});
+
+describe("filterVietnamese — stricter language checks", () => {
+  it("rejects a result whose snippet is in Russian even if the title has diacritics", () => {
+    expect(
+      isVietnameseResult({
+        title: "Truyện Kiều — Nguyễn Du - YouTube",
+        url: "https://www.youtube.com/playlist?list=PLKozGtbDe9_U",
+        snippet: "Truyện Kiều — Nguyễn Du. 3 видео 0 просмотров Обновлено сегодня. Сохранить плейлист.",
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects non-Vietnamese Wikimedia language subdomains", () => {
+    expect(
+      isVietnameseResult({
+        title: "The Tale of Kieu",
+        url: "https://en.wikipedia.org/wiki/The_Tale_of_Kieu",
+        snippet: "Vietnamese epic poem",
+      }),
+    ).toBe(false);
+  });
+
+  it("orders .vn domains before other Vietnamese pages", () => {
+    const out = filterVietnamese([
+      { title: "Thi Viện", url: "https://www.thivien.net/x", snippet: "Truyện Kiều" },
+      { title: "Báo", url: "https://vnexpress.vn/y", snippet: "" },
+    ]);
+    expect(out.map((r) => r.url)).toEqual(["https://vnexpress.vn/y", "https://www.thivien.net/x"]);
   });
 });

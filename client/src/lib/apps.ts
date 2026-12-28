@@ -64,4 +64,13 @@ export const APPS: AppEntry[] = [
     color: "#9378D6",
     needsAccount: false,
   },
+  {
+    slug: "ton-trong-ban-quyen",
+    title: "Tôn trọng bản quyền",
+    subtitle: "Hiểu bản quyền tác giả, xử lý tình huống và tập trích dẫn đúng cách",
+    route: "/ton-trong-ban-quyen",
+    emoji: "©️",
+    color: "#E4572E",
+    needsAccount: false,
+  },
 ];

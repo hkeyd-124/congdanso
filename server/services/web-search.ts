@@ -1,4 +1,4 @@
-// ── Web search for the "Tôn trọng bản quyền" app (thẻ 3) ─────────────────────
+// ── Web search for the "Tôn trọng bản quyền" app (thẻ 3) ──────────────────
 //
 // The app's search box needs the first few WEB results for a student's keyword,
 // shown inside the app (no page change). There is no Google Custom Search key,
@@ -87,6 +87,57 @@ function unwrapBing(href: string): string {
   }
 }
 
+// ── Vietnamese-only filter ────────────────────────────────────────────────
+// The app is for Vietnamese students, so a web result must be a Vietnamese
+// page: either a .vn domain, or a page whose title/snippet carries Vietnamese
+// diacritics (the strongest cheap signal that the page is written in
+// Vietnamese). Everything else is dropped.
+const VN_DIACRITIC =
+  /[\u00C0-\u00C3\u00C8-\u00CA\u00CC-\u00CD\u00D2-\u00D5\u00D9-\u00DA\u00DD\u00E0-\u00E3\u00E8-\u00EA\u00EC-\u00ED\u00F2-\u00F5\u00F9-\u00FA\u00FD\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]/;
+
+// Scripts that are never Vietnamese: Cyrillic, Thai, kana, CJK, Hangul, Arabic.
+const NON_LATIN =
+  /[\u0400-\u04FF\u0E00-\u0E7F\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0600-\u06FF]/g;
+
+// Language subdomains of the Wikimedia projects that are not Vietnamese.
+const NON_VN_WIKI =
+  /^(en|ru|fr|de|zh|ja|ko|es|it|pt|nl|pl|ar|th|id|ms)\.(wikipedia|wikisource|wiktionary|wikibooks|wikiquote)\.org$/;
+
+function isNonVietnameseScript(text: string): boolean {
+  const letters = text.match(/\p{L}/gu) ?? [];
+  if (!letters.length) return false;
+  const foreign = text.match(NON_LATIN) ?? [];
+  return foreign.length / letters.length > 0.2;
+}
+
+export function isVietnameseResult(r: WebResult): boolean {
+  let host = "";
+  try {
+    host = new URL(r.url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (NON_VN_WIKI.test(host)) return false;
+  if (host === "vn" || host.endsWith(".vn")) return true;
+  const text = `${r.title} ${r.snippet}`;
+  if (isNonVietnameseScript(text)) return false;
+  return VN_DIACRITIC.test(r.title) || VN_DIACRITIC.test(r.snippet);
+}
+
+/** Vietnamese results only, with .vn domains first (stable order otherwise). */
+export function filterVietnamese(list: WebResult[]): WebResult[] {
+  const vn = list.filter(isVietnameseResult);
+  const isVnHost = (r: WebResult) => {
+    try {
+      const h = new URL(r.url).hostname.toLowerCase();
+      return h === "vn" || h.endsWith(".vn");
+    } catch {
+      return false;
+    }
+  };
+  return [...vn.filter(isVnHost), ...vn.filter((r) => !isVnHost(r))];
+}
+
 function cleanResults(list: WebResult[], limit: number): WebResult[] {
   const seen = new Set<string>();
   const out: WebResult[] = [];
@@ -162,7 +213,7 @@ export function parseBing(html: string, limit = 5): WebResult[] {
 
 async function fromSearxng(q: string, limit: number): Promise<WebResult[]> {
   const res = await outboundFetch(
-    `https://searxng.world/search?q=${encodeURIComponent(q)}&format=json`,
+    `https://searxng.world/search?q=${encodeURIComponent(q)}&format=json&language=vi-VN`,
     { headers: HEADERS, timeoutMs: 12_000 },
   );
   if (!res.ok) return [];
@@ -171,7 +222,7 @@ async function fromSearxng(q: string, limit: number): Promise<WebResult[]> {
 
 async function fromDdgLite(q: string, limit: number): Promise<WebResult[]> {
   const res = await outboundFetch(
-    `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}`,
+    `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(q)}&kl=vn-vi`,
     { headers: HEADERS, timeoutMs: 12_000 },
   );
   if (!res.ok) return [];
@@ -180,7 +231,7 @@ async function fromDdgLite(q: string, limit: number): Promise<WebResult[]> {
 
 async function fromBing(q: string, limit: number): Promise<WebResult[]> {
   const res = await outboundFetch(
-    `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=vi`,
+    `https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=vi&cc=VN`,
     { headers: HEADERS, timeoutMs: 12_000 },
   );
   if (!res.ok) return [];
@@ -194,19 +245,29 @@ const PROVIDERS: Array<(q: string, limit: number) => Promise<WebResult[]>> = [
 ];
 
 /**
- * First `limit` web results for `query`. Never throws: a network failure or a
- * changed page shape returns an empty list, and the caller shows what it has.
+ * First `limit` VIETNAMESE web results for `query`. Never throws: a network
+ * failure or a changed page shape returns an empty list, and the caller shows
+ * what it has. Each provider is asked for extra results so that, after the
+ * Vietnamese filter drops non-Vietnamese pages, there are still `limit` left;
+ * providers are tried in order until enough Vietnamese results are collected.
  */
 export async function searchWeb(query: string, limit = 3): Promise<WebResult[]> {
   const q = query.trim();
   if (!q) return [];
+  const seen = new Set<string>();
+  const out: WebResult[] = [];
   for (const provider of PROVIDERS) {
     try {
-      const results = await provider(q, limit);
-      if (results.length) return results;
+      const raw = await provider(q, limit * 5);
+      for (const r of filterVietnamese(raw)) {
+        if (seen.has(r.url)) continue;
+        seen.add(r.url);
+        out.push(r);
+        if (out.length >= limit) return out;
+      }
     } catch {
       // try the next provider
     }
   }
-  return [];
+  return out;
 }

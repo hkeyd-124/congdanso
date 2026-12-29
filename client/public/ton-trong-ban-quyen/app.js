@@ -354,28 +354,50 @@
   if (checkBtn) checkBtn.addEventListener("click", checkFill);
   if (resetBtn) resetBtn.addEventListener("click", resetFill);
 
-  /* ---------- Phần 2 — poster tương tác ---------- */
+  /* ---------- Phần 2 — chỉnh sửa trực tiếp trên poster ---------- */
   function initPoster() {
-    var fields = { title:"poster-title", group:"poster-group", body:"poster-body", author:"poster-author", source:"poster-source" };
-    var targets = { title:"preview-title", group:"preview-group", body:"preview-body", author:"preview-author", source:"preview-source" };
-    Object.keys(fields).forEach(function (key) {
-      var input = $("#"+fields[key]), output = $("#"+targets[key]);
-      if (!input || !output) return;
-      var update = function () { output.textContent = input.value.trim() || "................................"; };
-      input.addEventListener("input", update); update();
+    var preview = $("#poster-preview");
+    var file = $("#poster-image");
+    var img = $("#preview-image");
+    var placeholder = $("#preview-placeholder");
+    var photoArea = $("#poster-photo-area");
+    var defaults = {};
+    if (!preview) return;
+
+    Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (node, i) {
+      defaults[i] = node.innerHTML;
+      node.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" && node.classList.contains("poster-edit-title")) event.preventDefault();
+      });
     });
-    var file = $("#poster-image"), img = $("#preview-image"), placeholder = $("#preview-placeholder");
+
+    function chooseImage() { if (file) file.click(); }
+    if (photoArea) {
+      photoArea.addEventListener("click", chooseImage);
+      photoArea.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chooseImage(); }
+      });
+    }
     if (file) file.addEventListener("change", function () {
       var f = file.files && file.files[0];
-      if (!f) { img.removeAttribute("src"); img.hidden = true; placeholder.hidden = false; return; }
+      if (!f) return;
       if (!f.type || f.type.indexOf("image/") !== 0) { file.value = ""; return; }
-      var reader = new FileReader(); reader.onload = function () { img.src = reader.result; img.hidden = false; placeholder.hidden = true; };
+      var reader = new FileReader();
+      reader.onload = function () { img.src = reader.result; img.hidden = false; placeholder.hidden = true; };
       reader.readAsDataURL(f);
     });
+
     var print = $("#poster-print");
     if (print) print.addEventListener("click", function () { window.print(); });
-    var form = $("#poster-form");
-    if (form) form.addEventListener("reset", function () { setTimeout(function () { Object.keys(fields).forEach(function (key) { var input=$("#"+fields[key]), output=$("#"+targets[key]); if(input&&output) output.textContent=input.value.trim()||"................................"; }); if(file) file.value=""; if(img){img.hidden=true;img.removeAttribute("src");} if(placeholder) placeholder.hidden=false; },0); });
+    var reset = $("#poster-reset");
+    if (reset) reset.addEventListener("click", function () {
+      Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (node, i) {
+        node.innerHTML = defaults[i] || "";
+      });
+      if (file) file.value = "";
+      if (img) { img.hidden = true; img.removeAttribute("src"); }
+      if (placeholder) placeholder.hidden = false;
+    });
   }
 
   /* ---------- Khởi động ---------- */

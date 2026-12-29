@@ -196,28 +196,32 @@
     </div>
     <div class="card sec creator-card">
      <h3 class="sec-title">🎨 Phần 2 · Tự tạo sản phẩm</h3>
-     <p class="muted">Chọn mẫu, điền nội dung và xem sản phẩm thay đổi ngay bên cạnh. Hãy ghi rõ tác giả và nguồn của hình ảnh/tư liệu em sử dụng.</p>
-     <div class="creator-layout">
-      <form id="poster-form" class="poster-form">
-       <label>Tiêu đề sản phẩm<input id="poster-title" maxlength="80" value="GÓC SÁNG TẠO CỦA CHÚNG EM"></label>
-       <label>Tên nhóm<input id="poster-group" maxlength="60" value="NHÓM 1"></label>
-       <label>Nội dung<textarea id="poster-body" rows="4" maxlength="500" placeholder="Viết nội dung giới thiệu sản phẩm...">Cùng tìm hiểu và tôn trọng quyền tác giả. Khi sử dụng tác phẩm của người khác, hãy xin phép khi cần và luôn ghi nguồn rõ ràng.</textarea></label>
-       <label>Tác giả / người thực hiện<input id="poster-author" maxlength="100" placeholder="Tên tác giả hoặc thành viên nhóm"></label>
-       <label>Nguồn tư liệu / hình ảnh<input id="poster-source" maxlength="180" placeholder="Tên tác giả, đường dẫn hoặc giấy phép sử dụng"></label>
-       <label>Chọn ảnh minh họa<input id="poster-image" type="file" accept="image/*"></label>
-       <div class="btns"><button class="btn mint" type="button" id="poster-print">In / Lưu PDF</button><button class="btn ghost" type="reset" id="poster-reset">Làm mới mẫu</button></div>
-      </form>
-      <article class="poster-preview" id="poster-preview" aria-label="Bản xem trước sản phẩm">
-       <div class="poster-topline"></div><div class="poster-group" id="preview-group">NHÓM 1</div>
-       <h3 id="preview-title">GÓC SÁNG TẠO CỦA CHÚNG EM</h3>
-       <div class="poster-photo poster-photo-main"><img id="preview-image" alt="Ảnh minh họa sản phẩm" hidden><span id="preview-placeholder">ẢNH MINH HỌA</span></div>
-       <p class="poster-body" id="preview-body"></p>
-       <div class="poster-credit"><b>Tác giả / người thực hiện:</b> <span id="preview-author">................................</span></div>
-       <div class="poster-credit"><b>Nguồn tư liệu / hình ảnh:</b> <span id="preview-source">................................</span></div>
-       <div class="poster-bottomline"></div>
-      </article>
+     <p class="muted">Chạm trực tiếp vào chữ trên poster để viết và chỉnh sửa. Chạm vào khung ảnh để tải ảnh lên. Ghi nguồn ngay bên dưới hình ảnh hoặc đoạn trích tương ứng.</p>
+     <div class="poster-toolbar">
+      <label class="btn mint poster-upload" for="poster-image">＋ Thêm / đổi ảnh</label>
+      <input id="poster-image" class="poster-file-input" type="file" accept="image/*">
+      <button class="btn ghost" type="button" id="poster-reset">Làm mới mẫu</button>
+      <button class="btn mint" type="button" id="poster-print">In / Lưu PDF</button>
      </div>
-    </div>
+     <article class="poster-preview" id="poster-preview" aria-label="Poster có thể chỉnh sửa trực tiếp">
+      <div class="poster-topline"></div>
+      <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="TÊN NHÓM / LỚP">NHÓM 1 · LỚP 8A</div>
+      <h3 class="poster-edit-title" contenteditable="true" spellcheck="false" data-placeholder="NHẬP TIÊU ĐỀ POSTER">GÓC SÁNG TẠO CỦA CHÚNG EM</h3>
+      <section class="poster-block">
+       <div class="poster-photo poster-photo-main" id="poster-photo-area" role="button" tabindex="0" aria-label="Chạm để chọn ảnh minh họa">
+        <img id="preview-image" alt="Ảnh minh họa poster" hidden>
+        <span id="preview-placeholder">CHẠM ĐỂ THÊM ẢNH MINH HỌA</span>
+       </div>
+       <p class="poster-credit-line"><b>Nguồn ảnh / tác giả ảnh:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Nhập tên tác giả, đường dẫn hoặc giấy phép...">................................</span></p>
+      </section>
+      <section class="poster-block poster-writing">
+       <div class="poster-body" contenteditable="true" spellcheck="true" data-placeholder="Chạm vào đây và viết nội dung của nhóm...">Cùng tìm hiểu và tôn trọng quyền tác giả. Khi sử dụng tác phẩm của người khác, hãy xin phép khi cần và luôn ghi nguồn rõ ràng.</div>
+       <p class="poster-credit-line"><b>Tác giả / nguồn đoạn trích:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Ghi tác giả, tên tác phẩm hoặc đường dẫn nguồn...">................................</span></p>
+      </section>
+      <div class="poster-bottomline"></div>
+     </article>
+     <p class="poster-hint">Mẹo: nhấn vào từng vùng chữ để nhập nội dung. Phần ghi nguồn nằm ngay dưới nội dung liên quan để người xem biết chính xác thông tin nào được trích dẫn.</p>
+    </div>/div>
    </section>
   </main>
 

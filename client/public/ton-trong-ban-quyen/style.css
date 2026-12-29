@@ -492,14 +492,12 @@ table.duo.three thead th:nth-child(3) { background: var(--violet-soft); }
 .poster-form input,.poster-form textarea { width:100%; min-width:0; padding:10px 12px; border:2px solid var(--line-2); border-radius:12px; background:#fff; font:600 15px var(--font-body); }
 .poster-form textarea { resize:vertical; }
 .poster-preview { position:relative; overflow:hidden; min-height:560px; padding:26px clamp(18px,3vw,34px); background:#fffef8; border:1px solid #d8d8c4; box-shadow:var(--shadow); color:#586323; }
-.poster-topline,.poster-bottomline { width:42%; height:13px; margin:0 auto 20px; background:#68751f; }
 .poster-group { text-align:right; font-size:12px; font-weight:900; letter-spacing:.1em; }
 .poster-preview h3 { margin:12px 0 20px; text-align:center; font:800 clamp(23px,3vw,34px)/1.15 var(--font-display); color:#68751f; overflow-wrap:anywhere; }
 .poster-photo { display:flex; align-items:center; justify-content:center; min-height:210px; margin:0 auto 20px; max-width:360px; background:linear-gradient(180deg,#d8f0fa,#fff 58%,#b7d37b 59%,#8cae4c); border:8px solid #fff; outline:1px solid #d9dfc8; box-shadow:0 5px 15px #0002; color:#62702b; font-weight:900; }
 .poster-photo img { width:100%; max-height:250px; object-fit:cover; }
 .poster-body { min-height:75px; white-space:pre-wrap; color:#50583b!important; font-size:15px!important; }
 .poster-credit { padding:7px 0; border-bottom:1px dotted #9ba477; color:#586323; font-size:13px; overflow-wrap:anywhere; }
-.poster-bottomline { margin:24px auto 0; }
 @media(max-width:760px){.creator-layout{grid-template-columns:1fr}.poster-preview{min-height:460px}.poster-photo{min-height:160px}}
 @media print {
   body * { visibility:hidden!important; }
@@ -528,7 +526,6 @@ table.duo.three thead th:nth-child(3) { background: var(--violet-soft); }
 .poster-credit-line span { display:inline; min-width:80px; }
 .poster-writing { border-top:1px solid #e4e7d6; padding-top:15px; }
 .poster-body { min-height:100px; padding:7px 5px; white-space:pre-wrap; color:#50583b!important; font-size:16px!important; line-height:1.65; }
-.poster-bottomline { width:42%; height:13px; margin:24px auto 0; background:#68751f; }
 .poster-hint { margin:12px 0 0; color:var(--ink-2); font-size:13px; }
 @media(max-width:760px) {
  .poster-preview { min-height:560px; padding:18px 14px; }

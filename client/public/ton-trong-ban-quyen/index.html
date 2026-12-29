@@ -207,7 +207,7 @@
       <label class="btn mint poster-upload" for="poster-image">＋ Thêm hình ảnh</label>
       <input id="poster-image" class="poster-file-input" type="file" accept="image/*">
       <button class="btn ghost" type="button" id="poster-reset">Làm mới mẫu</button>
-      <button class="btn mint" type="button" id="poster-print">In / Lưu PDF</button>
+      <button class="btn mint" type="button" id="poster-download">Tải xuống</button>
      </div>
      <article class="poster-preview" id="poster-preview" aria-label="Poster có thể chỉnh sửa trực tiếp">
       <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="Tên nhóm - lớp..."></div>
@@ -229,6 +229,7 @@
    </section>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="data.js"></script>
   <script src="app.js"></script>
  </body>

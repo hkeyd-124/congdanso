@@ -109,39 +109,12 @@ window.BQ_DATA = {
   */
   fillExercises: [
     {
-      quote: "\"Trăm năm trong cõi người ta, / Chữ tài chữ mệnh khéo là ghét nhau.\"",
-      missing: "Đoạn thơ trên thiếu tên tác giả và tên tác phẩm.",
+      quote: "HẠT GẠO LÀNG TA\nHạt gạo làng ta\nCó bão tháng bảy\nCó mưa tháng ba\nGiọt mồ hôi sa\nNhững trưa tháng sáu\nNước như ai nấu\nChết cả cá cờ\nCua ngoi lên bờ\nMẹ em xuống cấy…\n(Trần Đăng Khoa)",
+      missing: "Đọc đoạn thơ và điền ba thông tin còn thiếu.",
       fields: {
-        author: { label: "Tên tác giả", answers: ["nguyen du", "nguyễn du"] },
-        work: { label: "Tên tác phẩm", answers: ["truyen kieu", "truyện kiều", "doan truong tan thanh", "đoạn trường tân thanh"] },
-        source: { label: "Nguồn (link/sách)", answers: ["wikipedia", "vi.wikipedia.org", "sach giao khoa", "sgk", "ngu van 9", "ngữ văn 9", "ngu van 10", "ngữ văn 10", "van hoc 9", "văn học 9"] }
-      }
-    },
-    {
-      quote: "\"Tôi chỉ có một ham muốn, ham muốn tột bậc, là làm sao cho nước ta được hoàn toàn độc lập, dân ta được hoàn toàn tự do, đồng bào ai cũng có cơm ăn áo mặc, ai cũng được học hành.\"",
-      missing: "Câu nói trên thiếu người nói và nguồn ghi lại.",
-      fields: {
-        author: { label: "Người nói", answers: ["ho chi minh", "hồ chí minh", "bac ho", "bác hồ", "nguyen ai quoc", "nguyễn ái quốc"] },
-        work: { label: "Tên tác phẩm / văn bản", answers: ["tuyen ngon doc lap", "tuyên ngôn độc lập", "ho chi minh toan tap", "hồ chí minh toàn tập", "tra loi phong van", "trả lời phỏng vấn"] },
-        source: { label: "Nguồn (link/sách)", answers: ["wikipedia", "vi.wikipedia.org", "ho chi minh toan tap", "hồ chí minh toàn tập", "sach giao khoa", "sgk", "ngu van 12", "ngữ văn 12"] }
-      }
-    },
-    {
-      quote: "Bức ảnh em bé chạy trên con đường sau vụ bom napalm (1972) nổi tiếng thế giới, được đăng lại trên một trang tin mà không ghi tác giả hay nguồn ảnh.",
-      missing: "Bức ảnh trên thiếu tên tác giả, tên tác phẩm và nguồn.",
-      fields: {
-        author: { label: "Tên tác giả", answers: ["nick ut", "huynh cong ut", "huỳnh công út", "ut", "út"] },
-        work: { label: "Tên tác phẩm", answers: ["the terror of war", "em be napalm", "em bé napalm", "napalm girl", "co be napalm", "cô bé napalm"] },
-        source: { label: "Nguồn (link/sách)", answers: ["wikipedia", "vi.wikipedia.org", "ap", "associated press", "bao", "báo"] }
-      }
-    },
-    {
-      quote: "\"Học, học nữa, học mãi.\"",
-      missing: "Câu nói trên thiếu người nói.",
-      fields: {
-        author: { label: "Người nói", answers: ["lenin", "v.i. lenin", "v i lenin", "vladimir lenin", "vladimir ilyich lenin"] },
-        work: { label: "Tên tác phẩm / nguồn ghi lại", answers: ["khong ro", "không rõ", "chua ro", "chưa rõ", "cau noi", "câu nói", "danh ngon", "danh ngôn"] },
-        source: { label: "Nguồn (link/sách)", answers: ["wikipedia", "vi.wikipedia.org", "danh ngon", "danh ngôn", "sach giao khoa", "sgk"] }
+        work: { label: "Tên thông tin", answers: ["hạt gạo làng ta"] },
+        type: { label: "Dạng thông tin", answers: ["bài thơ", "thơ"] },
+        author: { label: "Tác giả", answers: ["trần đăng khoa"] }
       }
     }
   ]

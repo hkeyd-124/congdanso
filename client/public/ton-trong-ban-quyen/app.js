@@ -175,7 +175,7 @@
   }
 
   /* ============================================================
-     THẺ 3 — tìm kiếm Wikipedia tiếng Việt
+     THỰC HÀNH — tìm kiếm có xếp hạng độ liên quan
      ============================================================ */
   var searchForm = $("#search-form");
   var searchInput = $("#search-input");
@@ -192,54 +192,40 @@
     searchStatus.textContent = msg;
     searchStatus.classList.toggle("err", !!isErr);
   }
-
   function closeResults() {
     if (searchResults) searchResults.innerHTML = "";
     setStatus("", false);
     if (searchBar) searchBar.hidden = true;
   }
-
   if (searchClose) searchClose.addEventListener("click", closeResults);
-
   var searchSeq = 0;
 
-  function srCard(item, badge) {
-    var a = document.createElement("a");
-    a.className = "sr-item";
-    a.href = item.url;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    a.innerHTML =
-      '<div class="sr-badge">' + esc(badge) + "</div>" +
-      '<div class="sr-title">' + esc(item.title) + "</div>" +
-      (item.snippet ? '<div class="sr-snip">' + esc(item.snippet) + "</div>" : "") +
-      '<div class="sr-url">' + esc(item.url) + "</div>";
-    return a;
+  function searchNorm(s) {
+    return String(s || "").toLocaleLowerCase("vi").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d")
+      .replace(/[^a-z0-9]+/g, " ").trim();
   }
-
-  // 1 bài Wikipedia đầu tiên khớp từ khóa (bài gốc của nội dung).
+  function relevance(query, item) {
+    var q = searchNorm(query), title = searchNorm(item.title), body = searchNorm(item.snippet);
+    var tokens = q.split(/\s+/).filter(function (t) { return t.length > 1; });
+    if (!tokens.length) return 0;
+    var titleHits = tokens.filter(function (t) { return title.indexOf(t) !== -1; }).length;
+    var bodyHits = tokens.filter(function (t) { return body.indexOf(t) !== -1; }).length;
+    var exact = title.indexOf(q) !== -1 ? 5 : (q.indexOf(title) !== -1 && title.length > 3 ? 2 : 0);
+    return (titleHits / tokens.length) * 7 + (bodyHits / tokens.length) * 2 + exact;
+  }
   function wikiSearch(q) {
-    var url = "https://vi.wikipedia.org/w/api.php?action=query&generator=search" +
-      "&gsrsearch=" + encodeURIComponent(q) +
-      "&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
-    return fetch(url)
-      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    var url = "https://vi.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
+      encodeURIComponent(q) + "&gsrlimit=6&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
+    return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
         var pages = data && data.query && data.query.pages ? data.query.pages : {};
-        var list = Object.keys(pages).map(function (k) { return pages[k]; });
-        list.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
-        if (!list.length) return null;
-        var p = list[0];
-        return {
-          title: p.title,
-          url: p.fullurl || ("https://vi.wikipedia.org/wiki/" + encodeURIComponent(p.title)),
-          snippet: p.extract || ""
-        };
-      })
-      .catch(function () { return null; });
+        return Object.keys(pages).map(function (k) {
+          var p = pages[k];
+          return { title:p.title, url:p.fullurl || ("https://vi.wikipedia.org/wiki/" + encodeURIComponent(p.title)), snippet:p.extract || "" };
+        });
+      }).catch(function () { return []; });
   }
-
-  // 3 kết quả web đầu tiên, qua endpoint nhỏ ở server của app.
   function webSearch(q) {
     var input = encodeURIComponent(JSON.stringify({ json: { q: q } }));
     return fetch("/trpc/search.web?input=" + input)
@@ -247,51 +233,53 @@
       .then(function (payload) {
         var data = payload && payload.result && payload.result.data;
         var results = data && data.json && data.json.results;
-        return Array.isArray(results) ? results.slice(0, 3) : [];
-      })
-      .catch(function () { return []; });
+        return Array.isArray(results) ? results : [];
+      }).catch(function () { return []; });
   }
-
+  function srCard(item, badge) {
+    var a = document.createElement("a");
+    a.className = "sr-item"; a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.innerHTML = '<div class="sr-badge">' + esc(badge) + '</div><div class="sr-title">' + esc(item.title) + '</div>' +
+      (item.snippet ? '<div class="sr-snip">' + esc(item.snippet) + '</div>' : '') +
+      '<div class="sr-url">' + esc(item.url) + '</div>';
+    return a;
+  }
   function doSearch(q) {
     q = (q || "").trim();
     if (!q) { setStatus("Em hãy nhập từ khóa cần tìm.", true); return; }
     var seq = ++searchSeq;
-    setStatus("Đang tìm…", false);
+    setStatus("Đang tìm và chọn kết quả phù hợp nhất…", false);
     if (searchBar) searchBar.hidden = false;
     if (searchResults) searchResults.innerHTML = "";
-
     Promise.all([wikiSearch(q), webSearch(q)]).then(function (both) {
       if (seq !== searchSeq) return;
-      var wiki = both[0];
-      var web = both[1] || [];
-      var items = [];
-      if (wiki) items.push({ item: wiki, badge: "Wikipedia" });
-      web.forEach(function (w) { items.push({ item: w, badge: "Web" }); });
-
-      if (!items.length) {
-        setStatus("Không tìm thấy kết quả nào cho \"" + q + "\".", true);
+      var combined = both[0].concat(both[1] || []).filter(function (x) {
+        return x && x.title && x.url && /^https?:\/\//i.test(x.url);
+      });
+      var seen = {};
+      combined = combined.filter(function (x) {
+        var key = searchNorm(x.title);
+        if (!key || seen[key]) return false;
+        seen[key] = true; return true;
+      }).map(function (x) { x.score = relevance(q, x); return x; })
+        .filter(function (x) { return x.score >= 2.2; })
+        .sort(function (a,b) { return b.score-a.score; }).slice(0,4);
+      if (!combined.length) {
+        setStatus("Chưa tìm được kết quả đủ sát. Em thử thêm tên tác giả, tên tác phẩm hoặc cụm từ cụ thể hơn nhé.", true);
         return;
       }
-      var parts = [];
-      if (wiki) parts.push("1 bài Wikipedia");
-      if (web.length) parts.push(web.length + " kết quả web");
-      setStatus("Tìm thấy " + items.length + " kết quả (" + parts.join(" + ") + ").", false);
-
-      items.forEach(function (x) {
-        searchResults.appendChild(srCard(x.item, x.badge));
+      setStatus("Đã chọn " + combined.length + " kết quả có độ liên quan cao nhất.", false);
+      combined.forEach(function (x) {
+        searchResults.appendChild(srCard(x, x.url.indexOf("wikipedia.org") !== -1 ? "Wikipedia" : "Web"));
       });
-    });
+    }).catch(function () { setStatus("Có lỗi khi tìm kiếm. Em thử lại sau nhé.", true); });
   }
-
-  if (searchForm) {
-    searchForm.addEventListener("submit", function (e) {
-      e.preventDefault();
-      doSearch(searchInput ? searchInput.value : "");
-    });
-  }
+  if (searchForm) searchForm.addEventListener("submit", function (e) {
+    e.preventDefault(); doSearch(searchInput ? searchInput.value : "");
+  });
 
   /* ============================================================
-     THẺ 3 — bài điền chỗ trống
+     PHẦN 1 — nhận diện thông tin
      ============================================================ */
   function norm(s) {
     s = String(s || "").toLowerCase().trim();
@@ -312,7 +300,7 @@
       var html = '<p class="fill-quote">' + esc(ex.quote) + "</p>";
       html += '<p class="muted small">' + esc(ex.missing) + "</p>";
       html += '<div class="fill-fields">';
-      ["author", "work", "source"].forEach(function (f) {
+      ["work", "type", "author"].forEach(function (f) {
         html += '<div class="fill-field"><label for="f-' + i + "-" + f + '">' + esc(ex.fields[f].label) + "</label>" +
           '<input id="f-' + i + "-" + f + '" data-i="' + i + '" data-f="' + f + '" type="text" autocomplete="off" placeholder="Điền vào đây…"></div>';
       });
@@ -330,7 +318,7 @@
       if (!el) return;
       var ansBox = $(".fill-answer", el);
       var lines = [];
-      ["author", "work", "source"].forEach(function (f) {
+      ["work", "type", "author"].forEach(function (f) {
         var inp = $('input[data-f="' + f + '"]', el);
         var val = norm(inp.value);
         var accepted = (ex.fields[f].answers || []).map(norm);
@@ -366,8 +354,33 @@
   if (checkBtn) checkBtn.addEventListener("click", checkFill);
   if (resetBtn) resetBtn.addEventListener("click", resetFill);
 
+  /* ---------- Phần 2 — poster tương tác ---------- */
+  function initPoster() {
+    var fields = { title:"poster-title", group:"poster-group", body:"poster-body", author:"poster-author", source:"poster-source" };
+    var targets = { title:"preview-title", group:"preview-group", body:"preview-body", author:"preview-author", source:"preview-source" };
+    Object.keys(fields).forEach(function (key) {
+      var input = $("#"+fields[key]), output = $("#"+targets[key]);
+      if (!input || !output) return;
+      var update = function () { output.textContent = input.value.trim() || "................................"; };
+      input.addEventListener("input", update); update();
+    });
+    var file = $("#poster-image"), img = $("#preview-image"), placeholder = $("#preview-placeholder");
+    if (file) file.addEventListener("change", function () {
+      var f = file.files && file.files[0];
+      if (!f) { img.removeAttribute("src"); img.hidden = true; placeholder.hidden = false; return; }
+      if (!f.type || f.type.indexOf("image/") !== 0) { file.value = ""; return; }
+      var reader = new FileReader(); reader.onload = function () { img.src = reader.result; img.hidden = false; placeholder.hidden = true; };
+      reader.readAsDataURL(f);
+    });
+    var print = $("#poster-print");
+    if (print) print.addEventListener("click", function () { window.print(); });
+    var form = $("#poster-form");
+    if (form) form.addEventListener("reset", function () { setTimeout(function () { Object.keys(fields).forEach(function (key) { var input=$("#"+fields[key]), output=$("#"+targets[key]); if(input&&output) output.textContent=input.value.trim()||"................................"; }); if(file) file.value=""; if(img){img.hidden=true;img.removeAttribute("src");} if(placeholder) placeholder.hidden=false; },0); });
+  }
+
   /* ---------- Khởi động ---------- */
   renderQuickQuiz();
   renderSituations();
   renderFill();
+  initPoster();
 })();

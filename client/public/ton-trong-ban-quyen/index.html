@@ -34,9 +34,9 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="18" r="2.2" fill="currentColor"/></svg>
     <span>Tình huống</span>
    </button>
-   <button class="tab" type="button" role="tab" id="tab-kho-hon" data-tab="kho-hon" aria-selected="false" aria-controls="panel-kho-hon">
+   <button class="tab" type="button" role="tab" id="tab-thuc-hanh" data-tab="thuc-hanh" aria-selected="false" aria-controls="panel-thuc-hanh">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <span>Khó hơn</span>
+    <span>Thực hành</span>
    </button>
   </nav>
 
@@ -165,10 +165,10 @@
    </section>
 
    <!-- ============ THẺ 3: KHÓ HƠN ============ -->
-   <section id="panel-kho-hon" class="panel" role="tabpanel" aria-labelledby="tab-kho-hon" hidden>
+   <section id="panel-thuc-hanh" class="panel" role="tabpanel" aria-labelledby="tab-thuc-hanh" hidden>
     <div class="panel-head">
-     <h2 class="screen-title">Khó hơn: tra cứu và điền chỗ trống</h2>
-     <p class="panel-sub">Dùng thanh tìm kiếm ngay trong app để tra tác giả, tác phẩm, nguồn — rồi điền vào ô trống.</p>
+     <h2 class="screen-title">Thực hành: tìm hiểu và sáng tạo</h2>
+     <p class="panel-sub">Tra cứu thông tin chính xác, nhận diện tác phẩm và tự thiết kế một sản phẩm có ghi nguồn rõ ràng.</p>
     </div>
 
     <div class="card sec">
@@ -185,14 +185,38 @@
     </div>
 
     <div class="card sec">
-     <h3 class="sec-title">📝 Bài mẫu: điền phần còn thiếu</h3>
-     <p class="muted">Mỗi bài thiếu thông tin về tác giả, tác phẩm hoặc nguồn. Em tra bằng thanh tìm kiếm ở trên rồi điền vào 3 ô.</p>
+     <h3 class="sec-title">📝 Phần 1 · Nhận diện thông tin</h3>
+     <p class="muted">Đọc đoạn trích, tra cứu khi cần và điền tên tác phẩm, dạng thông tin, tác giả.</p>
      <div id="fill-exercises"></div>
      <div class="btns">
       <button class="btn mint" type="button" id="fill-check">Chấm điểm</button>
       <button class="btn ghost" type="button" id="fill-reset">Làm lại</button>
      </div>
      <div id="fill-result" class="fill-result" hidden></div>
+    </div>
+    <div class="card sec creator-card">
+     <h3 class="sec-title">🎨 Phần 2 · Tự tạo sản phẩm</h3>
+     <p class="muted">Chọn mẫu, điền nội dung và xem sản phẩm thay đổi ngay bên cạnh. Hãy ghi rõ tác giả và nguồn của hình ảnh/tư liệu em sử dụng.</p>
+     <div class="creator-layout">
+      <form id="poster-form" class="poster-form">
+       <label>Tiêu đề sản phẩm<input id="poster-title" maxlength="80" value="GÓC SÁNG TẠO CỦA CHÚNG EM"></label>
+       <label>Tên nhóm<input id="poster-group" maxlength="60" value="NHÓM 1"></label>
+       <label>Nội dung<textarea id="poster-body" rows="4" maxlength="500" placeholder="Viết nội dung giới thiệu sản phẩm...">Cùng tìm hiểu và tôn trọng quyền tác giả. Khi sử dụng tác phẩm của người khác, hãy xin phép khi cần và luôn ghi nguồn rõ ràng.</textarea></label>
+       <label>Tác giả / người thực hiện<input id="poster-author" maxlength="100" placeholder="Tên tác giả hoặc thành viên nhóm"></label>
+       <label>Nguồn tư liệu / hình ảnh<input id="poster-source" maxlength="180" placeholder="Tên tác giả, đường dẫn hoặc giấy phép sử dụng"></label>
+       <label>Chọn ảnh minh họa<input id="poster-image" type="file" accept="image/*"></label>
+       <div class="btns"><button class="btn mint" type="button" id="poster-print">In / Lưu PDF</button><button class="btn ghost" type="reset" id="poster-reset">Làm mới mẫu</button></div>
+      </form>
+      <article class="poster-preview" id="poster-preview" aria-label="Bản xem trước sản phẩm">
+       <div class="poster-topline"></div><div class="poster-group" id="preview-group">NHÓM 1</div>
+       <h3 id="preview-title">GÓC SÁNG TẠO CỦA CHÚNG EM</h3>
+       <div class="poster-photo poster-photo-main"><img id="preview-image" alt="Ảnh minh họa sản phẩm" hidden><span id="preview-placeholder">ẢNH MINH HỌA</span></div>
+       <p class="poster-body" id="preview-body"></p>
+       <div class="poster-credit"><b>Tác giả / người thực hiện:</b> <span id="preview-author">................................</span></div>
+       <div class="poster-credit"><b>Nguồn tư liệu / hình ảnh:</b> <span id="preview-source">................................</span></div>
+       <div class="poster-bottomline"></div>
+      </article>
+     </div>
     </div>
    </section>
   </main>

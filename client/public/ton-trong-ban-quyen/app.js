@@ -396,10 +396,46 @@
       reader.readAsDataURL(f);
     });
 
-    var print = $("#poster-print");
-    if (print) print.addEventListener("click", function () { window.print(); });
+    var download = $("#poster-download");
+    if (download) download.addEventListener("click", function () {
+      if (typeof window.html2canvas !== "function") {
+        window.alert("Không tải được thư viện xuất ảnh. Em hãy tải lại trang rồi thử lại nhé.");
+        return;
+      }
+      var label = download.textContent;
+      download.disabled = true;
+      download.textContent = "Đang tạo ảnh...";
+      var filled = [];
+      Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (node) {
+        if (!node.textContent.trim()) {
+          filled.push(node);
+          node.textContent = node.getAttribute("data-placeholder") || "";
+          node.classList.add("poster-ph-export");
+        }
+      });
+      window.html2canvas(preview, { backgroundColor: "#fffef8", scale: 2, useCORS: true, logging: false })
+        .then(function (canvas) {
+          var link = document.createElement("a");
+          var d = new Date();
+          var stamp = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+          link.download = "poster-" + stamp + ".png";
+          link.href = canvas.toDataURL("image/png");
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        })
+        .catch(function () {
+          window.alert("Chưa tạo được ảnh PNG. Em hãy thử lại nhé.");
+        })
+        .then(function () {
+          filled.forEach(function (node) { node.textContent = ""; node.classList.remove("poster-ph-export"); });
+          download.disabled = false;
+          download.textContent = label;
+        });
+    });
     var reset = $("#poster-reset");
     if (reset) reset.addEventListener("click", function () {
+      if (!window.confirm("Xoá toàn bộ nội dung poster và làm mới mẫu? Thao tác này không thể hoàn tác.")) return;
       Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (node, i) {
         node.innerHTML = defaults[i] || "";
       });

@@ -216,7 +216,7 @@
   }
   function wikiSearch(q) {
     var url = "https://vi.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-      encodeURIComponent(q) + "&gsrlimit=6&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
+      encodeURIComponent(q) + "&gsrlimit=1&prop=extracts|info&exintro=1&explaintext=1&exsentences=2&inprop=url&format=json&origin=*";
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (data) {
         var pages = data && data.query && data.query.pages ? data.query.pages : {};
@@ -248,34 +248,43 @@
     q = (q || "").trim();
     if (!q) { setStatus("Em hãy nhập từ khóa cần tìm.", true); return; }
     var seq = ++searchSeq;
-    setStatus("Đang tìm và chọn kết quả phù hợp nhất…", false);
+    setStatus("Đang tìm…", false);
     if (searchBar) searchBar.hidden = false;
     if (searchResults) searchResults.innerHTML = "";
     Promise.all([wikiSearch(q), webSearch(q)]).then(function (both) {
       if (seq !== searchSeq) return;
-      var combined = both[0].concat(both[1] || []).filter(function (x) {
-        return x && x.title && x.url && /^https?:\/\//i.test(x.url);
-      });
+      var wiki = (both[0] || []).filter(function (x) { return x && x.title && x.url; }).slice(0, 1);
       var seen = {};
-      combined = combined.filter(function (x) {
+      wiki.forEach(function (x) { seen[searchNorm(x.title)] = true; });
+      var web = (both[1] || []).filter(function (x) {
+        if (!x || !x.title || !x.url || !/^https?:\/\//i.test(x.url)) return false;
         var key = searchNorm(x.title);
         if (!key || seen[key]) return false;
         seen[key] = true; return true;
       }).map(function (x) { x.score = relevance(q, x); return x; })
-        .filter(function (x) { return x.score >= 2.2; })
-        .sort(function (a,b) { return b.score-a.score; }).slice(0,4);
-      if (!combined.length) {
-        setStatus("Chưa tìm được kết quả đủ sát. Em thử thêm tên tác giả, tên tác phẩm hoặc cụm từ cụ thể hơn nhé.", true);
+        .sort(function (a, b) { return b.score - a.score; })
+        .slice(0, 3);
+      var all = wiki.concat(web);
+      if (!all.length) {
+        setStatus("Chưa tìm được kết quả nào. Em thử thêm tên tác giả, tên tác phẩm hoặc cụm từ cụ thể hơn nhé.", true);
         return;
       }
-      setStatus("Đã chọn " + combined.length + " kết quả có độ liên quan cao nhất.", false);
-      combined.forEach(function (x) {
+      setStatus("Tìm thấy " + all.length + " kết quả: " + wiki.length + " bài Wikipedia + " + web.length + " kết quả web.", false);
+      all.forEach(function (x) {
         searchResults.appendChild(srCard(x, x.url.indexOf("wikipedia.org") !== -1 ? "Wikipedia" : "Web"));
       });
     }).catch(function () { setStatus("Có lỗi khi tìm kiếm. Em thử lại sau nhé.", true); });
   }
   if (searchForm) searchForm.addEventListener("submit", function (e) {
     e.preventDefault(); doSearch(searchInput ? searchInput.value : "");
+  });
+  var chips = $("#search-chips");
+  if (chips) chips.addEventListener("click", function (e) {
+    var chip = e.target.closest(".chip");
+    if (!chip) return;
+    var q = chip.getAttribute("data-q") || "";
+    if (searchInput) searchInput.value = q;
+    doSearch(q);
   });
 
   /* ============================================================

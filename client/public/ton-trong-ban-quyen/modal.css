@@ -1,0 +1,9 @@
+/* ---------- Hộp xác nhận làm mới mẫu ---------- */
+.modal-backdrop { position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(47,58,92,.45); }
+.modal-box { width:min(100%,400px); padding:22px 22px 18px; border-radius:var(--radius); background:#fff; box-shadow:var(--shadow-lg); text-align:center; }
+.modal-title { margin:0 0 8px; font:800 21px/1.25 var(--font-display); color:var(--ink); }
+.modal-desc { margin:0 0 18px; color:var(--ink-2); font-size:15px; line-height:1.5; }
+.modal-actions { display:flex; gap:10px; justify-content:center; }
+.modal-actions .btn { flex:1 1 0; min-width:0; }
+.btn.danger { background:var(--red); color:#fff; box-shadow:0 4px 0 #b8401f; }
+.btn.danger:hover { background:#d24c26; }

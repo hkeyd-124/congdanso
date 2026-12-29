@@ -527,6 +527,8 @@ table.duo.three thead th:nth-child(3) { background: var(--violet-soft); }
 .poster-writing { border-top:1px solid #e4e7d6; padding-top:15px; }
 .poster-body { min-height:100px; padding:7px 5px; white-space:pre-wrap; color:#50583b!important; font-size:16px!important; line-height:1.65; }
 .poster-hint { margin:12px 0 0; color:var(--ink-2); font-size:13px; }
+.poster-preview .poster-ph-export { color:#a9ad97!important; font-style:italic; font-weight:600; }
+
 @media(max-width:760px) {
  .poster-preview { min-height:560px; padding:18px 14px; }
  .poster-image-wrap { width:min(100%,280px); }

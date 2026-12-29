@@ -434,14 +434,40 @@
         });
     });
     var reset = $("#poster-reset");
-    if (reset) reset.addEventListener("click", function () {
-      if (!window.confirm("Xoá toàn bộ nội dung poster và làm mới mẫu? Thao tác này không thể hoàn tác.")) return;
+    var modal = $("#reset-modal");
+    var modalOk = $("#reset-modal-ok");
+    var modalCancel = $("#reset-modal-cancel");
+    var lastFocus = null;
+
+    function closeModal() {
+      if (!modal) return;
+      modal.hidden = true;
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      lastFocus = null;
+    }
+    function openModal() {
+      if (!modal) return;
+      lastFocus = document.activeElement;
+      modal.hidden = false;
+      if (modalCancel) modalCancel.focus();
+    }
+    function doReset() {
       Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (node, i) {
         node.innerHTML = defaults[i] || "";
       });
       if (file) file.value = "";
       if (img) { img.hidden = true; img.removeAttribute("src"); }
       if (placeholder) placeholder.hidden = false;
+    }
+
+    if (reset) reset.addEventListener("click", openModal);
+    if (modalCancel) modalCancel.addEventListener("click", closeModal);
+    if (modalOk) modalOk.addEventListener("click", function () { closeModal(); doReset(); });
+    if (modal) modal.addEventListener("click", function (event) {
+      if (event.target === modal) closeModal();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && modal && !modal.hidden) closeModal();
     });
   }
 

@@ -177,6 +177,12 @@
       <input class="search-input" id="search-input" type="search" placeholder="Ví dụ: Truyện Kiều, Nguyễn Du, bản quyền tác giả…" aria-label="Từ khóa tìm kiếm">
       <button class="btn primary" type="submit">Tìm</button>
      </form>
+     <div class="search-chips" id="search-chips" aria-label="Gợi ý từ khóa">
+      <button class="chip" type="button" data-q="Truyện Kiều">Truyện Kiều</button>
+      <button class="chip" type="button" data-q="Nguyễn Du">Nguyễn Du</button>
+      <button class="chip" type="button" data-q="Hạt gạo làng ta">Hạt gạo làng ta</button>
+      <button class="chip" type="button" data-q="bản quyền tác giả">bản quyền tác giả</button>
+     </div>
      <div class="search-bar" id="search-bar" hidden>
       <div id="search-status" class="search-status" hidden></div>
       <button class="btn ghost search-close" type="button" id="search-close" aria-label="Đóng danh sách kết quả">✕ Đóng kết quả</button>
@@ -205,18 +211,18 @@
      </div>
      <article class="poster-preview" id="poster-preview" aria-label="Poster có thể chỉnh sửa trực tiếp">
       <div class="poster-topline"></div>
-      <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="TÊN NHÓM / LỚP">NHÓM 1 · LỚP 8A</div>
-      <h3 class="poster-edit-title" contenteditable="true" spellcheck="false" data-placeholder="NHẬP TIÊU ĐỀ POSTER">GÓC SÁNG TẠO CỦA CHÚNG EM</h3>
+      <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="Tên nhóm - lớp..."></div>
+      <h3 class="poster-edit-title" contenteditable="true" spellcheck="false" data-placeholder="Tiêu đề sản phẩm của em..."></h3>
       <section class="poster-block">
        <div class="poster-image-wrap" id="poster-image-area" role="button" tabindex="0" aria-label="Thêm hình ảnh vào poster">
         <img id="preview-image" alt="Ảnh minh họa poster" hidden>
         <span id="preview-placeholder">＋ Thêm hình ảnh</span>
        </div>
-       <p class="poster-credit-line"><b>Nguồn ảnh / tác giả ảnh:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Nhập tên tác giả, đường dẫn hoặc giấy phép...">................................</span></p>
+       <p class="poster-credit-line"><span contenteditable="true" spellcheck="false" data-placeholder="Nguồn ảnh/tác giả ảnh: ......."></span></p>
       </section>
       <section class="poster-block poster-writing">
-       <div class="poster-body" contenteditable="true" spellcheck="true" data-placeholder="Chạm vào đây và viết nội dung của nhóm...">Cùng tìm hiểu và tôn trọng quyền tác giả. Khi sử dụng tác phẩm của người khác, hãy xin phép khi cần và luôn ghi nguồn rõ ràng.</div>
-       <p class="poster-credit-line"><b>Tác giả / nguồn đoạn trích:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Ghi tác giả, tên tác phẩm hoặc đường dẫn nguồn...">................................</span></p>
+       <div class="poster-body" contenteditable="true" spellcheck="true" data-placeholder="Nội dung sản phẩm của em..."></div>
+       <p class="poster-credit-line"><span contenteditable="true" spellcheck="false" data-placeholder="Tác giả / nguồn đoạn trích: ......."></span></p>
       </section>
       <div class="poster-bottomline"></div>
      </article>

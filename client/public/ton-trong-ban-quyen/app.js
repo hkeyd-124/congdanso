@@ -359,8 +359,6 @@
     var preview = $("#poster-preview");
     var file = $("#poster-image");
     var img = $("#preview-image");
-    var placeholder = $("#preview-placeholder");
-    var photoArea = $("#poster-photo-area");
     var defaults = {};
     if (!preview) return;
 
@@ -371,19 +369,12 @@
       });
     });
 
-    function chooseImage() { if (file) file.click(); }
-    if (photoArea) {
-      photoArea.addEventListener("click", chooseImage);
-      photoArea.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); chooseImage(); }
-      });
-    }
     if (file) file.addEventListener("change", function () {
       var f = file.files && file.files[0];
       if (!f) return;
       if (!f.type || f.type.indexOf("image/") !== 0) { file.value = ""; return; }
       var reader = new FileReader();
-      reader.onload = function () { img.src = reader.result; img.hidden = false; placeholder.hidden = true; };
+      reader.onload = function () { img.src = reader.result; img.hidden = false; };
       reader.readAsDataURL(f);
     });
 
@@ -396,7 +387,6 @@
       });
       if (file) file.value = "";
       if (img) { img.hidden = true; img.removeAttribute("src"); }
-      if (placeholder) placeholder.hidden = false;
     });
   }
 

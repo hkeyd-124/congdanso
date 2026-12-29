@@ -196,9 +196,9 @@
     </div>
     <div class="card sec creator-card">
      <h3 class="sec-title">🎨 Phần 2 · Tự tạo sản phẩm</h3>
-     <p class="muted">Chạm trực tiếp vào chữ trên poster để viết và chỉnh sửa. Chạm vào khung ảnh để tải ảnh lên. Ghi nguồn ngay bên dưới hình ảnh hoặc đoạn trích tương ứng.</p>
+     <p class="muted">Chạm trực tiếp vào chữ trên poster để viết và chỉnh sửa. Nhấn “+ Thêm hình ảnh” để chèn ảnh. Ghi nguồn ngay bên dưới hình ảnh hoặc đoạn trích tương ứng.</p>
      <div class="poster-toolbar">
-      <label class="btn mint poster-upload" for="poster-image">＋ Thêm / đổi ảnh</label>
+      <label class="btn mint poster-upload" for="poster-image">＋ Thêm hình ảnh</label>
       <input id="poster-image" class="poster-file-input" type="file" accept="image/*">
       <button class="btn ghost" type="button" id="poster-reset">Làm mới mẫu</button>
       <button class="btn mint" type="button" id="poster-print">In / Lưu PDF</button>
@@ -208,9 +208,8 @@
       <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="TÊN NHÓM / LỚP">NHÓM 1 · LỚP 8A</div>
       <h3 class="poster-edit-title" contenteditable="true" spellcheck="false" data-placeholder="NHẬP TIÊU ĐỀ POSTER">GÓC SÁNG TẠO CỦA CHÚNG EM</h3>
       <section class="poster-block">
-       <div class="poster-photo poster-photo-main" id="poster-photo-area" role="button" tabindex="0" aria-label="Chạm để chọn ảnh minh họa">
+       <div class="poster-image-wrap">
         <img id="preview-image" alt="Ảnh minh họa poster" hidden>
-        <span id="preview-placeholder">CHẠM ĐỂ THÊM ẢNH MINH HỌA</span>
        </div>
        <p class="poster-credit-line"><b>Nguồn ảnh / tác giả ảnh:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Nhập tên tác giả, đường dẫn hoặc giấy phép...">................................</span></p>
       </section>
@@ -221,7 +220,7 @@
       <div class="poster-bottomline"></div>
      </article>
      <p class="poster-hint">Mẹo: nhấn vào từng vùng chữ để nhập nội dung. Phần ghi nguồn nằm ngay dưới nội dung liên quan để người xem biết chính xác thông tin nào được trích dẫn.</p>
-    </div>/div>
+    </div>
    </section>
   </main>
 

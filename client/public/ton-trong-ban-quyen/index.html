@@ -34,9 +34,9 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="18" r="2.2" fill="currentColor"/></svg>
     <span>Tình huống</span>
    </button>
-   <button class="tab" type="button" role="tab" id="tab-kho-hon" data-tab="kho-hon" aria-selected="false" aria-controls="panel-kho-hon">
+   <button class="tab" type="button" role="tab" id="tab-thuc-hanh" data-tab="thuc-hanh" aria-selected="false" aria-controls="panel-thuc-hanh">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <span>Khó hơn</span>
+    <span>Thực hành</span>
    </button>
   </nav>
 
@@ -165,10 +165,10 @@
    </section>
 
    <!-- ============ THẺ 3: KHÓ HƠN ============ -->
-   <section id="panel-kho-hon" class="panel" role="tabpanel" aria-labelledby="tab-kho-hon" hidden>
+   <section id="panel-thuc-hanh" class="panel" role="tabpanel" aria-labelledby="tab-thuc-hanh" hidden>
     <div class="panel-head">
-     <h2 class="screen-title">Khó hơn: tra cứu và điền chỗ trống</h2>
-     <p class="panel-sub">Dùng thanh tìm kiếm ngay trong app để tra tác giả, tác phẩm, nguồn — rồi điền vào ô trống.</p>
+     <h2 class="screen-title">Thực hành: tìm hiểu và sáng tạo</h2>
+     <p class="panel-sub">Tra cứu thông tin chính xác, nhận diện tác phẩm và tự thiết kế một sản phẩm có ghi nguồn rõ ràng.</p>
     </div>
 
     <div class="card sec">
@@ -185,14 +185,42 @@
     </div>
 
     <div class="card sec">
-     <h3 class="sec-title">📝 Bài mẫu: điền phần còn thiếu</h3>
-     <p class="muted">Mỗi bài thiếu thông tin về tác giả, tác phẩm hoặc nguồn. Em tra bằng thanh tìm kiếm ở trên rồi điền vào 3 ô.</p>
+     <h3 class="sec-title">📝 Phần 1 · Nhận diện thông tin</h3>
+     <p class="muted">Đọc đoạn trích, tra cứu khi cần và điền tên tác phẩm, dạng thông tin, tác giả.</p>
      <div id="fill-exercises"></div>
      <div class="btns">
       <button class="btn mint" type="button" id="fill-check">Chấm điểm</button>
       <button class="btn ghost" type="button" id="fill-reset">Làm lại</button>
      </div>
      <div id="fill-result" class="fill-result" hidden></div>
+    </div>
+    <div class="card sec creator-card">
+     <h3 class="sec-title">🎨 Phần 2 · Tự tạo sản phẩm</h3>
+     <p class="muted">Chạm trực tiếp vào chữ trên poster để viết và chỉnh sửa. Nhấn “+ Thêm hình ảnh” để chèn ảnh. Ghi nguồn ngay bên dưới hình ảnh hoặc đoạn trích tương ứng.</p>
+     <div class="poster-toolbar">
+      <label class="btn mint poster-upload" for="poster-image">＋ Thêm hình ảnh</label>
+      <input id="poster-image" class="poster-file-input" type="file" accept="image/*">
+      <button class="btn ghost" type="button" id="poster-reset">Làm mới mẫu</button>
+      <button class="btn mint" type="button" id="poster-print">In / Lưu PDF</button>
+     </div>
+     <article class="poster-preview" id="poster-preview" aria-label="Poster có thể chỉnh sửa trực tiếp">
+      <div class="poster-topline"></div>
+      <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="TÊN NHÓM / LỚP">NHÓM 1 · LỚP 8A</div>
+      <h3 class="poster-edit-title" contenteditable="true" spellcheck="false" data-placeholder="NHẬP TIÊU ĐỀ POSTER">GÓC SÁNG TẠO CỦA CHÚNG EM</h3>
+      <section class="poster-block">
+       <div class="poster-image-wrap" id="poster-image-area" role="button" tabindex="0" aria-label="Thêm hình ảnh vào poster">
+        <img id="preview-image" alt="Ảnh minh họa poster" hidden>
+        <span id="preview-placeholder">＋ Thêm hình ảnh</span>
+       </div>
+       <p class="poster-credit-line"><b>Nguồn ảnh / tác giả ảnh:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Nhập tên tác giả, đường dẫn hoặc giấy phép...">................................</span></p>
+      </section>
+      <section class="poster-block poster-writing">
+       <div class="poster-body" contenteditable="true" spellcheck="true" data-placeholder="Chạm vào đây và viết nội dung của nhóm...">Cùng tìm hiểu và tôn trọng quyền tác giả. Khi sử dụng tác phẩm của người khác, hãy xin phép khi cần và luôn ghi nguồn rõ ràng.</div>
+       <p class="poster-credit-line"><b>Tác giả / nguồn đoạn trích:</b> <span contenteditable="true" spellcheck="false" data-placeholder="Ghi tác giả, tên tác phẩm hoặc đường dẫn nguồn...">................................</span></p>
+      </section>
+      <div class="poster-bottomline"></div>
+     </article>
+     <p class="poster-hint">Mẹo: nhấn vào từng vùng chữ để nhập nội dung. Phần ghi nguồn nằm ngay dưới nội dung liên quan để người xem biết chính xác thông tin nào được trích dẫn.</p>
     </div>
    </section>
   </main>

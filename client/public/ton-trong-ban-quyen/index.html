@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="modal.css">
+  <link rel="stylesheet" href="templates.css">
  </head>
  <body>
   <div class="blobs" aria-hidden="true"></div>
@@ -207,7 +208,7 @@
      <div class="poster-toolbar">
       <label class="btn mint poster-upload" for="poster-image">＋ Thêm hình ảnh</label>
       <input id="poster-image" class="poster-file-input" type="file" accept="image/*">
-      <button class="btn ghost" type="button" id="poster-reset">Làm mới mẫu</button>
+      <button class="btn ghost" type="button" id="poster-reset" aria-haspopup="dialog">Làm mới mẫu</button>
       <button class="btn mint" type="button" id="poster-download">Tải xuống</button>
      </div>
      <article class="poster-preview" id="poster-preview" aria-label="Poster có thể chỉnh sửa trực tiếp">
@@ -230,7 +231,18 @@
    </section>
   </main>
 
-  <div class="modal-backdrop" id="reset-modal" hidden>
+  <div class="modal-backdrop" id="template-modal" hidden>
+    <div class="modal-box modal-wide" role="dialog" aria-modal="true" aria-labelledby="template-modal-title" aria-describedby="template-modal-desc">
+     <h4 class="modal-title" id="template-modal-title">Chọn mẫu poster</h4>
+     <p class="modal-desc" id="template-modal-desc">Bấm vào một mẫu để dùng. Khi chọn mẫu mới, nội dung poster hiện tại sẽ bị xoá.</p>
+     <div class="tpl-grid" id="template-grid"></div>
+     <div class="modal-actions">
+      <button class="btn ghost" type="button" id="template-modal-cancel">Huỷ</button>
+     </div>
+    </div>
+   </div>
+
+   <div class="modal-backdrop" id="reset-modal" hidden>
    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title" aria-describedby="reset-modal-desc">
     <h4 class="modal-title" id="reset-modal-title">Làm mới mẫu?</h4>
     <p class="modal-desc" id="reset-modal-desc">Xoá toàn bộ nội dung poster và làm mới mẫu? Thao tác này không thể hoàn tác.</p>

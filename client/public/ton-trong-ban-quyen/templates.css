@@ -1,26 +1,126 @@
 /* ---------- 4 mẫu poster (data-template) ---------- */
-/* Bìa sách: khung kép, tiêu đề căn giữa kiểu bìa sách */
-.poster-preview[data-template="bia-sach"] { background:#fdf7e9; border:1px solid #d8c9a6; box-shadow:inset 0 0 0 6px #fffdf6, inset 0 0 0 7px #e6d8b8, var(--shadow); }
-.poster-preview[data-template="bia-sach"] h3.poster-edit-title { font-family:var(--font-body); font-weight:900; letter-spacing:.02em; text-transform:uppercase; font-size:clamp(21px,3.4vw,32px); }
-.poster-preview[data-template="bia-sach"] .poster-image-wrap { width:min(100%,260px); border-color:#c9a76a; background:#fff8ea; }
-.poster-preview[data-template="bia-sach"] .poster-body { max-width:560px; margin:0 auto; text-align:center; font-style:italic; }
-.poster-preview[data-template="bia-sach"] .poster-credit-line { text-align:center!important; }
-.poster-preview[data-template="bia-sach"] .poster-writing { border-top:0; }
+/* Mẫu gốc "Lớp học": chỉ 1 khung ảnh, ẩn khung thứ hai */
+.poster-preview[data-template="co-ban"] .poster-block-b { display:none; }
 
-/* Bảng tin: tấm bảng xanh nhạt, gạch chân tiêu đề, nhãn nguồn nổi */
-.poster-preview[data-template="bang-tin"] { background:#f4faf0; border-left:10px solid #7b8c36; }
-.poster-preview[data-template="bang-tin"] .poster-group { text-align:left; color:#5c6b2c; }
-.poster-preview[data-template="bang-tin"] h3.poster-edit-title { text-align:left; text-decoration:underline; text-decoration-color:#b9c68a; text-underline-offset:6px; }
-.poster-preview[data-template="bang-tin"] .poster-block { max-width:none; }
-.poster-preview[data-template="bang-tin"] .poster-image-wrap { width:min(100%,280px); margin:0 0 15px; border-radius:10px; }
-.poster-preview[data-template="bang-tin"] .poster-credit-line { text-align:left!important; border-left:3px solid #b9c68a; padding-left:8px; }
-.poster-preview[data-template="bang-tin"] .poster-writing { border-top:2px dashed #c9d6a8; }
+/* ===== 1. Tạp chí: nền xanh đậm kẻ sọc chéo, 2 khung ảnh lệch bên ===== */
+.poster-preview[data-template="tap-chi"] {
+  background:
+    repeating-linear-gradient(135deg, #ffffff0d 0 14px, #ffffff00 14px 34px),
+    linear-gradient(160deg, #0f3b3a 0%, #14504c 55%, #0d2f33 100%);
+  border:0;
+  color:#f4ecd6;
+  padding-bottom:34px;
+}
+.poster-preview[data-template="tap-chi"] .poster-group { text-align:left; color:#f2c14e; letter-spacing:.18em; }
+.poster-preview[data-template="tap-chi"] h3.poster-edit-title {
+  text-align:left; max-width:78%; margin:10px 0 26px;
+  font:800 clamp(30px,5.4vw,52px)/1.02 var(--font-display);
+  text-transform:uppercase; letter-spacing:-.01em; color:#fff8e6;
+}
+.poster-preview[data-template="tap-chi"] .poster-block { max-width:none; margin:0; }
+.poster-preview[data-template="tap-chi"] .poster-block-a { width:64%; margin-left:auto; transform:rotate(1.6deg); }
+.poster-preview[data-template="tap-chi"] .poster-block-a .poster-image-wrap {
+  width:100%; aspect-ratio:4/3; border:7px solid #f6e7c1; background:#0b2a2c; border-radius:2px;
+  box-shadow:0 14px 26px #0006;
+}
+.poster-preview[data-template="tap-chi"] .poster-block-a .poster-credit-line { text-align:right!important; color:#e8d9b0; }
+.poster-preview[data-template="tap-chi"] .poster-block-b {
+  width:44%; margin:-58px 0 0 0; transform:rotate(-3.2deg); position:relative; z-index:2;
+}
+.poster-preview[data-template="tap-chi"] .poster-block-b .poster-image-wrap {
+  width:100%; aspect-ratio:1/1; border:7px solid #f2c14e; background:#0b2a2c; border-radius:2px;
+  box-shadow:0 16px 30px #0007;
+}
+.poster-preview[data-template="tap-chi"] .poster-block-b .poster-credit-line { text-align:left!important; color:#e8d9b0; }
+.poster-preview[data-template="tap-chi"] .poster-writing {
+  border-top:0; margin-top:22px; max-width:62%; padding:0;
+}
+.poster-preview[data-template="tap-chi"] .poster-body { color:#f4ecd6!important; font-size:16px!important; }
+.poster-preview[data-template="tap-chi"] .poster-credit-line { color:#e8d9b0; }
+.poster-preview[data-template="tap-chi"] [contenteditable="true"]:empty { background:#ffffff12; outline-color:#ffffff40; }
+.poster-preview[data-template="tap-chi"] [contenteditable="true"]:empty::before { color:#c9c2a6; }
+.poster-preview[data-template="tap-chi"] [contenteditable="true"]:focus { background:#ffffff1f; outline-color:#f2c14e; }
 
-/* Sổ tay: nền giấy kẻ dòng, tiêu đề nghiêng */
-.poster-preview[data-template="so-tay"] { background:repeating-linear-gradient(#fffef8 0 28px,#edf0e4 28px 29px); border-color:#d7dcc8; }
-.poster-preview[data-template="so-tay"] h3.poster-edit-title { font-style:italic; color:#5c6b2c; }
-.poster-preview[data-template="so-tay"] .poster-body { background:#fffef8cc; padding:7px 10px; }
-.poster-preview[data-template="so-tay"] .poster-image-wrap { border-color:#c0c9a2; background:#fffef8; }
+/* ===== 2. Truyện tranh: nền vàng chấm bi, khung đen dày, 2 ô lệch nhau ===== */
+.poster-preview[data-template="truyen-tranh"] {
+  background:
+    radial-gradient(#e0a800 1.6px, #0000 1.7px) 0 0/16px 16px,
+    #ffe066;
+  border:4px solid #1b1b1b;
+  color:#1b1b1b;
+}
+.poster-preview[data-template="truyen-tranh"] .poster-group { text-align:left; color:#1b1b1b; }
+.poster-preview[data-template="truyen-tranh"] h3.poster-edit-title {
+  text-align:left; max-width:86%; margin:8px 0 22px;
+  font:800 clamp(28px,5vw,46px)/1.05 var(--font-display);
+  text-transform:uppercase; color:#1b1b1b;
+  text-shadow:4px 4px 0 #fff;
+}
+.poster-preview[data-template="truyen-tranh"] .poster-block { max-width:none; margin:0; }
+.poster-preview[data-template="truyen-tranh"] .poster-block-a { width:58%; transform:rotate(-2deg); }
+.poster-preview[data-template="truyen-tranh"] .poster-block-a .poster-image-wrap {
+  width:100%; aspect-ratio:4/3; border:5px solid #1b1b1b; background:#fff; border-radius:0;
+  box-shadow:7px 7px 0 #1b1b1b;
+}
+.poster-preview[data-template="truyen-tranh"] .poster-block-a .poster-credit-line { text-align:left!important; color:#1b1b1b; }
+.poster-preview[data-template="truyen-tranh"] .poster-block-b {
+  width:46%; margin:-46px 0 0 auto; transform:rotate(2.4deg); position:relative; z-index:2;
+}
+.poster-preview[data-template="truyen-tranh"] .poster-block-b .poster-image-wrap {
+  width:100%; aspect-ratio:1/1; border:5px solid #1b1b1b; background:#fff; border-radius:0;
+  box-shadow:7px 7px 0 #1b1b1b;
+}
+.poster-preview[data-template="truyen-tranh"] .poster-block-b .poster-credit-line { text-align:right!important; color:#1b1b1b; }
+.poster-preview[data-template="truyen-tranh"] .poster-writing {
+  border-top:0; margin-top:24px; padding:14px 16px; background:#fff;
+  border:4px solid #1b1b1b; box-shadow:7px 7px 0 #1b1b1b; transform:rotate(-.8deg);
+}
+.poster-preview[data-template="truyen-tranh"] .poster-body { color:#1b1b1b!important; }
+.poster-preview[data-template="truyen-tranh"] .poster-credit-line { color:#1b1b1b; }
+.poster-preview[data-template="truyen-tranh"] [contenteditable="true"]:empty { background:#ffffffb3; outline-color:#1b1b1b55; }
+.poster-preview[data-template="truyen-tranh"] [contenteditable="true"]:empty::before { color:#6b6b6b; }
+.poster-preview[data-template="truyen-tranh"] [contenteditable="true"]:focus { background:#fff; outline-color:#1b1b1b; }
+
+/* ===== 3. Triển lãm: nền xanh đêm chấm lưới, 2 khung ảnh so le hai bên ===== */
+.poster-preview[data-template="trien-lam"] {
+  background:
+    radial-gradient(#ffffff1f 1.2px, #0000 1.3px) 0 0/22px 22px,
+    linear-gradient(200deg, #1b2340 0%, #232c52 60%, #141a30 100%);
+  border:0;
+  color:#e8ecf7;
+}
+.poster-preview[data-template="trien-lam"] .poster-group { text-align:right; color:#f2c14e; }
+.poster-preview[data-template="trien-lam"] h3.poster-edit-title {
+  text-align:left; max-width:80%; margin:10px 0 8px;
+  font:800 clamp(28px,4.8vw,46px)/1.08 var(--font-display);
+  color:#fff; letter-spacing:-.01em;
+}
+.poster-preview[data-template="trien-lam"] h3.poster-edit-title::after {
+  content:""; display:block; width:96px; height:6px; margin-top:12px; background:#f2c14e; border-radius:3px;
+}
+.poster-preview[data-template="trien-lam"] .poster-block { max-width:none; margin:0; }
+.poster-preview[data-template="trien-lam"] .poster-block-a { width:52%; margin:26px 0 0 auto; transform:rotate(2deg); }
+.poster-preview[data-template="trien-lam"] .poster-block-a .poster-image-wrap {
+  width:100%; aspect-ratio:3/4; border:4px solid #f2c14e; background:#0f1428; border-radius:6px;
+  box-shadow:0 18px 34px #0008;
+}
+.poster-preview[data-template="trien-lam"] .poster-block-a .poster-credit-line { text-align:right!important; color:#c3cbe4; }
+.poster-preview[data-template="trien-lam"] .poster-block-b {
+  width:40%; margin:-120px 0 0 0; transform:rotate(-2.6deg); position:relative; z-index:2;
+}
+.poster-preview[data-template="trien-lam"] .poster-block-b .poster-image-wrap {
+  width:100%; aspect-ratio:1/1; border:4px solid #7fd1c1; background:#0f1428; border-radius:6px;
+  box-shadow:0 18px 34px #0008;
+}
+.poster-preview[data-template="trien-lam"] .poster-block-b .poster-credit-line { text-align:left!important; color:#c3cbe4; }
+.poster-preview[data-template="trien-lam"] .poster-writing {
+  border-top:0; margin-top:26px; max-width:58%; padding:0;
+}
+.poster-preview[data-template="trien-lam"] .poster-body { color:#e8ecf7!important; }
+.poster-preview[data-template="trien-lam"] .poster-credit-line { color:#c3cbe4; }
+.poster-preview[data-template="trien-lam"] [contenteditable="true"]:empty { background:#ffffff10; outline-color:#ffffff33; }
+.poster-preview[data-template="trien-lam"] [contenteditable="true"]:empty::before { color:#9aa4c4; }
+.poster-preview[data-template="trien-lam"] [contenteditable="true"]:focus { background:#ffffff1c; outline-color:#f2c14e; }
 
 /* In / xuất ảnh: giữ nguyên nền mẫu, tắt đường viền nét đứt */
 @media print {

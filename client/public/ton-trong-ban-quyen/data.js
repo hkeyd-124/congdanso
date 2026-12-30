@@ -75,7 +75,7 @@ window.BQ_DATA = {
     {
       text: "Em chép nguyên 3 câu trong sách vào bài, chỉ đổi vài từ cho khác đi.",
       ask: true, cite: true, level: "violate",
-      exp: "Đổi vài từ mà vẫn giữ nguyên câu chữ, cấu trúc thì vẫn là sao chép. Cần xin phép và trích nguồn — hoặc tốt hơn là tự viết lại hoàn toàn."
+      exp: "Đổi vài từ mà vẫn giữ nguyên câu chữ, cấu trúg thì vẫn là sao chép. Cần xin phép và trích nguồn — hoặc tốt hơn là tự viết lại hoàn toàn."
     },
     {
       text: "Em dùng một đoạn nhạc không lời trong video bài tập nhóm, video chỉ để nộp cho cô giáo, không đăng ở đâu.",
@@ -95,7 +95,7 @@ window.BQ_DATA = {
     {
       text: "Em vẽ lại một nhân vật hoạt hình nổi tiếng rồi bán tranh đó cho các bạn.",
       ask: true, cite: true, level: "violate",
-      exp: "Nhân vật hoạt hình là tác phẩm có bản quyền. Vẽ lại rồi bán là dùng tác phẩm để kinh doanh — phải xin phép chủ sở hữu."
+      exp: "Nhân vật hoạt hình là tác phẩm có bản quyền. Vé lại rồiố bản là dùng tác phẩm để kinh doanh — phải xin phép chủ sở hữu."
     },
     {
       text: "Em dùng một đoạn văn của tác giả đã mất hơn 100 năm để làm ví dụ trong bài giảng của lớp.",
@@ -115,6 +115,61 @@ window.BQ_DATA = {
         work: { label: "Tên thông tin", answers: ["hạt gạo làng ta"] },
         type: { label: "Dạng thông tin", answers: ["bài thơ", "thơ"] },
         author: { label: "Tác giả", answers: ["trần đăng khoa"] }
+      }
+    }
+  ],
+
+  /* ---------- Thẻ 3: các mẫu poster cho Dạng 2 ----------
+     Mỗi mẫu chỉ khác cách trình bày (data-template trên #poster-preview)
+     và chữ gợi ý trong các ô điền.
+  */
+  posterTemplates: [
+    {
+      id: "co-ban",
+      name: "Lớp học",
+      fields: {
+        group: "Tên nhóm - lớp...",
+        title: "Tiêu đề sản phẩm của em...",
+        image: "＋ Thêm hình ảnh",
+        imageCredit: "Nguồn ảnh/tác giả ảnh: .......",
+        body: "Nội dung sản phẩm của em...",
+        bodyCredit: "Tác giả / nguồn đoạn trích: ......."
+      }
+    },
+    {
+      id: "bia-sach",
+      name: "Bìa sách",
+      fields: {
+        group: "Tên nhóm - lớp...",
+        title: "Tên sản phẩm của em...",
+        image: "＋ Ảnh bìa",
+        imageCredit: "Ảnh bìa: nguồn / tác giả .......",
+        body: "Lời giới thiệu của em...",
+        bodyCredit: "Trích dẫn: tác giả / nguồn ......."
+      }
+    },
+    {
+      id: "bang-tin",
+      name: "Bảng tin",
+      fields: {
+        group: "Tên nhóm - lớp...",
+        title: "Tiêu đề bảng tin của em...",
+        image: "＋ Thêm ảnh minh hoạ",
+        imageCredit: "Ảnh: nguồn / tác giả .......",
+        body: "Nội dung tin em muốn đăng...",
+        bodyCredit: "Nguồn tin: tác giả / nguồn ......."
+      }
+    },
+    {
+      id: "so-tay",
+      name: "Sổ tay",
+      fields: {
+        group: "Tên nhóm - lớp...",
+        title: "Góc sáng tạo của em...",
+        image: "＋ Thêm hình vẽ",
+        imageCredit: "Hình: nguồn / tác giả .......",
+        body: "Ghi chép của em...",
+        bodyCredit: "Trích dẫn: tác giả / nguồn ......."
       }
     }
   ]

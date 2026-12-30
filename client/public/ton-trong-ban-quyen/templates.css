@@ -1,0 +1,28 @@
+/* ---------- 4 mẫu poster (data-template) ---------- */
+/* Bìa sách: khung kép, tiêu đề căn giữa kiểu bìa sách */
+.poster-preview[data-template="bia-sach"] { background:#fdf7e9; border:1px solid #d8c9a6; box-shadow:inset 0 0 0 6px #fffdf6, inset 0 0 0 7px #e6d8b8, var(--shadow); }
+.poster-preview[data-template="bia-sach"] h3.poster-edit-title { font-family:var(--font-body); font-weight:900; letter-spacing:.02em; text-transform:uppercase; font-size:clamp(21px,3.4vw,32px); }
+.poster-preview[data-template="bia-sach"] .poster-image-wrap { width:min(100%,260px); border-color:#c9a76a; background:#fff8ea; }
+.poster-preview[data-template="bia-sach"] .poster-body { max-width:560px; margin:0 auto; text-align:center; font-style:italic; }
+.poster-preview[data-template="bia-sach"] .poster-credit-line { text-align:center!important; }
+.poster-preview[data-template="bia-sach"] .poster-writing { border-top:0; }
+
+/* Bảng tin: tấm bảng xanh nhạt, gạch chân tiêu đề, nhãn nguồn nổi */
+.poster-preview[data-template="bang-tin"] { background:#f4faf0; border-left:10px solid #7b8c36; }
+.poster-preview[data-template="bang-tin"] .poster-group { text-align:left; color:#5c6b2c; }
+.poster-preview[data-template="bang-tin"] h3.poster-edit-title { text-align:left; text-decoration:underline; text-decoration-color:#b9c68a; text-underline-offset:6px; }
+.poster-preview[data-template="bang-tin"] .poster-block { max-width:none; }
+.poster-preview[data-template="bang-tin"] .poster-image-wrap { width:min(100%,280px); margin:0 0 15px; border-radius:10px; }
+.poster-preview[data-template="bang-tin"] .poster-credit-line { text-align:left!important; border-left:3px solid #b9c68a; padding-left:8px; }
+.poster-preview[data-template="bang-tin"] .poster-writing { border-top:2px dashed #c9d6a8; }
+
+/* Sổ tay: nền giấy kẻ dòng, tiêu đề nghiêng */
+.poster-preview[data-template="so-tay"] { background:repeating-linear-gradient(#fffef8 0 28px,#edf0e4 28px 29px); border-color:#d7dcc8; }
+.poster-preview[data-template="so-tay"] h3.poster-edit-title { font-style:italic; color:#5c6b2c; }
+.poster-preview[data-template="so-tay"] .poster-body { background:#fffef8cc; padding:7px 10px; }
+.poster-preview[data-template="so-tay"] .poster-image-wrap { border-color:#c0c9a2; background:#fffef8; }
+
+/* In / xuất ảnh: giữ nguyên nền mẫu, tắt đường viền nét đứt */
+@media print {
+  .poster-preview[data-template] { box-shadow:none!important; }
+}

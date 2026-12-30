@@ -208,16 +208,24 @@
      <div class="poster-toolbar">
       <label class="btn mint poster-upload" for="poster-image">＋ Thêm hình ảnh</label>
       <input id="poster-image" class="poster-file-input" type="file" accept="image/*">
+      <input id="poster-image-2" class="poster-file-input" type="file" accept="image/*">
       <button class="btn ghost" type="button" id="poster-reset" aria-haspopup="dialog">Làm mới mẫu</button>
       <button class="btn mint" type="button" id="poster-download">Tải xuống</button>
      </div>
      <article class="poster-preview" id="poster-preview" aria-label="Poster có thể chỉnh sửa trực tiếp">
       <div class="poster-group" contenteditable="true" spellcheck="false" data-placeholder="Tên nhóm - lớp..."></div>
       <h3 class="poster-edit-title" contenteditable="true" spellcheck="false" data-placeholder="Tiêu đề sản phẩm của em..."></h3>
-      <section class="poster-block">
+      <section class="poster-block poster-block-a">
        <div class="poster-image-wrap" id="poster-image-area" role="button" tabindex="0" aria-label="Thêm hình ảnh vào poster">
         <img id="preview-image" alt="Ảnh minh họa poster" hidden>
         <span id="preview-placeholder">＋ Thêm hình ảnh</span>
+       </div>
+       <p class="poster-credit-line"><span contenteditable="true" spellcheck="false" data-placeholder="Nguồn ảnh/tác giả ảnh: ......."></span></p>
+      </section>
+      <section class="poster-block poster-block-b">
+       <div class="poster-image-wrap" id="poster-image-area-2" role="button" tabindex="0" aria-label="Thêm hình ảnh thứ hai vào poster">
+        <img id="preview-image-2" alt="Ảnh minh họa thứ hai của poster" hidden>
+        <span id="preview-placeholder-2">＋ Thêm hình ảnh</span>
        </div>
        <p class="poster-credit-line"><span contenteditable="true" spellcheck="false" data-placeholder="Nguồn ảnh/tác giả ảnh: ......."></span></p>
       </section>

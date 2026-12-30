@@ -437,38 +437,139 @@
     var modal = $("#reset-modal");
     var modalOk = $("#reset-modal-ok");
     var modalCancel = $("#reset-modal-cancel");
+    var tplModal = $("#template-modal");
+    var tplGrid = $("#template-grid");
+    var tplCancel = $("#template-modal-cancel");
     var lastFocus = null;
+    var pendingTemplate = null;
+    var currentTemplate = "co-ban";
 
-    function closeModal() {
-      if (!modal) return;
-      modal.hidden = true;
-      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
-      lastFocus = null;
+    var TEMPLATES = D.posterTemplates || [];
+    var FIELDS = ["group", "title", "imageCredit", "body", "bodyCredit"];
+
+    function findTemplate(id) {
+      for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === id) return TEMPLATES[i];
+      return TEMPLATES[0];
     }
-    function openModal() {
-      if (!modal) return;
-      lastFocus = document.activeElement;
-      modal.hidden = false;
-      if (modalCancel) modalCancel.focus();
-    }
-    function doReset() {
-      Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (node, i) {
-        node.innerHTML = defaults[i] || "";
+
+    function buildThumbs() {
+      if (!tplGrid) return;
+      tplGrid.innerHTML = "";
+      TEMPLATES.forEach(function (t) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "tpl-card";
+        b.setAttribute("data-tpl-id", t.id);
+        b.innerHTML =
+          '<span class="tpl-thumb" data-tpl="' + esc(t.id) + '">' +
+            '<span class="tb-group">' + esc(t.fields.group) + '</span>' +
+            '<span class="tb-title">' + esc(t.fields.title) + '</span>' +
+            '<span class="tb-art"></span>' +
+            '<span class="tb-credit">' + esc(t.fields.imageCredit) + '</span>' +
+            '<span class="tb-body"></span>' +
+            '<span class="tb-credit">' + esc(t.fields.bodyCredit) + '</span>' +
+          '</span>' +
+          '<span class="tpl-name">' + esc(t.name) + '</span>';
+        tplGrid.appendChild(b);
       });
+    }
+
+    function hasContent() {
+      var any = false;
+      Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (n) {
+        if (n.textContent.trim()) any = true;
+      });
+      return any;
+    }
+
+    function applyTemplate(id) {
+      var t = findTemplate(id);
+      if (!t) return;
+      currentTemplate = t.id;
+      preview.setAttribute("data-template", t.id);
+      var credits = preview.querySelectorAll(".poster-credit-line span");
+      var nodes = {
+        group: preview.querySelector(".poster-group"),
+        title: preview.querySelector(".poster-edit-title"),
+        imageCredit: credits[0] || null,
+        body: preview.querySelector(".poster-body"),
+        bodyCredit: credits[credits.length - 1] || null
+      };
+      FIELDS.forEach(function (key) {
+        if (nodes[key]) nodes[key].setAttribute("data-placeholder", t.fields[key] || "");
+      });
+      if (placeholder) placeholder.textContent = t.fields.image || "＋ Thêm hình ảnh";
+      Array.prototype.forEach.call(preview.querySelectorAll("[contenteditable='true']"), function (n) { n.innerHTML = ""; });
       if (file) file.value = "";
       if (img) { img.hidden = true; img.removeAttribute("src"); }
       if (placeholder) placeholder.hidden = false;
     }
 
-    if (reset) reset.addEventListener("click", openModal);
+    function closeModal() {
+      if (modal) modal.hidden = true;
+      pendingTemplate = null;
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      lastFocus = null;
+    }
+    function openModalFor(tplId) {
+      if (!modal) return;
+      var t = findTemplate(tplId);
+      pendingTemplate = t ? t.id : currentTemplate;
+      var mTitle = $("#reset-modal-title"), mDesc = $("#reset-modal-desc");
+      if (mTitle) mTitle.textContent = "Đổi sang mẫu \u201c" + (t ? t.name : "") + "\u201d?";
+      if (mDesc) mDesc.textContent = "Poster đang có nội dung. Nội dung hiện tại sẽ bị xoá và thay bằng mẫu " + (t ? t.name : "") + ". Thao tác này không thể hoàn tác.";
+      if (modalOk) modalOk.textContent = "Xoá và dùng mẫu";
+      modal.hidden = false;
+      if (modalCancel) modalCancel.focus();
+    }
+    function openTemplateModal() {
+      if (!tplModal) return;
+      lastFocus = document.activeElement;
+      buildThumbs();
+      Array.prototype.forEach.call($$(".tpl-card", tplGrid || document), function (c) {
+        c.setAttribute("data-current", c.getAttribute("data-tpl-id") === currentTemplate ? "1" : "0");
+      });
+      tplModal.hidden = false;
+      var cur = $(".tpl-card[data-current='1']", tplGrid || document);
+      if (cur) cur.focus();
+    }
+    function closeTemplateModal() {
+      if (!tplModal) return;
+      tplModal.hidden = true;
+      if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus();
+      lastFocus = null;
+    }
+
+    if (reset) reset.addEventListener("click", openTemplateModal);
+    if (tplCancel) tplCancel.addEventListener("click", closeTemplateModal);
+    if (tplModal) tplModal.addEventListener("click", function (event) {
+      if (event.target === tplModal) closeTemplateModal();
+    });
+    if (tplGrid) tplGrid.addEventListener("click", function (event) {
+      var card = event.target.closest(".tpl-card");
+      if (!card) return;
+      var id = card.getAttribute("data-tpl-id");
+      closeTemplateModal();
+      if (id === currentTemplate && !hasContent()) { applyTemplate(id); return; }
+      if (hasContent()) openModalFor(id);
+      else applyTemplate(id);
+    });
     if (modalCancel) modalCancel.addEventListener("click", closeModal);
-    if (modalOk) modalOk.addEventListener("click", function () { closeModal(); doReset(); });
+    if (modalOk) modalOk.addEventListener("click", function () {
+      var id = pendingTemplate || currentTemplate;
+      closeModal();
+      applyTemplate(id);
+    });
     if (modal) modal.addEventListener("click", function (event) {
       if (event.target === modal) closeModal();
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && modal && !modal.hidden) closeModal();
+      if (event.key !== "Escape") return;
+      if (modal && !modal.hidden) closeModal();
+      else if (tplModal && !tplModal.hidden) closeTemplateModal();
     });
+
+    applyTemplate(currentTemplate);
   }
 
   /* ---------- Khởi động ---------- */

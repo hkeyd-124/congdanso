@@ -124,18 +124,28 @@ export function isVietnameseResult(r: WebResult): boolean {
   return VN_DIACRITIC.test(r.title) || VN_DIACRITIC.test(r.snippet);
 }
 
-/** Vietnamese results only, with .vn domains first (stable order otherwise). */
+/** Keep Vietnamese-language results without a blanket .vn ranking boost. */
 export function filterVietnamese(list: WebResult[]): WebResult[] {
-  const vn = list.filter(isVietnameseResult);
-  const isVnHost = (r: WebResult) => {
-    try {
-      const h = new URL(r.url).hostname.toLowerCase();
-      return h === "vn" || h.endsWith(".vn");
-    } catch {
-      return false;
-    }
-  };
-  return [...vn.filter(isVnHost), ...vn.filter((r) => !isVnHost(r))];
+  return list.filter(isVietnameseResult);
+}
+
+function normalizeSearchText(value: string): string {
+  return value.toLocaleLowerCase("vi").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d")
+    .replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+export function searchRelevance(query: string, item: WebResult): number {
+  const q = normalizeSearchText(query);
+  const title = normalizeSearchText(item.title);
+  const snippet = normalizeSearchText(item.snippet);
+  const ignored = ["la", "cua", "ai", "the", "va", "cho", "em", "can", "tim", "thong", "tin"];
+  const tokens = [...new Set(q.split(/\s+/).filter((token) => token.length > 1 && !ignored.includes(token)))];
+  if (!tokens.length) return 0;
+  const titleHits = tokens.filter((token) => title.includes(token)).length;
+  const snippetHits = tokens.filter((token) => snippet.includes(token)).length;
+  const phraseBonus = title.includes(q) ? 8 : snippet.includes(q) ? 4 : 0;
+  return (titleHits / tokens.length) * 9 + (snippetHits / tokens.length) * 3 + phraseBonus;
 }
 
 function cleanResults(list: WebResult[], limit: number): WebResult[] {
@@ -251,23 +261,24 @@ const PROVIDERS: Array<(q: string, limit: number) => Promise<WebResult[]>> = [
  * Vietnamese filter drops non-Vietnamese pages, there are still `limit` left;
  * providers are tried in order until enough Vietnamese results are collected.
  */
-export async function searchWeb(query: string, limit = 3): Promise<WebResult[]> {
+export async function searchWeb(query: string, limit = 5): Promise<WebResult[]> {
   const q = query.trim();
   if (!q) return [];
+  const batches = await Promise.all(PROVIDERS.map(async (provider) => {
+    try { return await provider(q, Math.max(limit * 4, 20)); }
+    catch { return []; }
+  }));
   const seen = new Set<string>();
-  const out: WebResult[] = [];
-  for (const provider of PROVIDERS) {
-    try {
-      const raw = await provider(q, limit * 5);
-      for (const r of filterVietnamese(raw)) {
-        if (seen.has(r.url)) continue;
-        seen.add(r.url);
-        out.push(r);
-        if (out.length >= limit) return out;
-      }
-    } catch {
-      // try the next provider
-    }
-  }
-  return out;
+  return filterVietnamese(batches.flat())
+    .filter((r) => {
+      const key = r.url.replace(/#.*$/, "").replace(/\/$/, "").toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((r) => ({ ...r, score: searchRelevance(q, r) }))
+    .filter((r) => r.score >= 2.5)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ title, url, snippet }) => ({ title, url, snippet }));
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterVietnamese, isVietnameseResult, parseBing, parseDdgLite, parseSearxng } from "./web-search";
+import { filterVietnamese, isVietnameseResult, parseBing, parseDdgLite, parseSearxng, searchRelevance } from "./web-search";
 
 describe("parseSearxng", () => {
   it("reads title, url and content from the JSON payload", () => {
@@ -134,11 +134,23 @@ describe("filterVietnamese — stricter language checks", () => {
     ).toBe(false);
   });
 
-  it("orders .vn domains before other Vietnamese pages", () => {
+  it("does not promote .vn domains ahead of other Vietnamese pages automatically", () => {
     const out = filterVietnamese([
-      { title: "Thi Viện", url: "https://www.thivien.net/x", snippet: "Truyện Kiều" },
-      { title: "Báo", url: "https://vnexpress.vn/y", snippet: "" },
+      { title: "Thi Viện – Truyện Kiều", url: "https://www.thivien.net/x", snippet: "Nguyễn Du" },
+      { title: "Tin mới", url: "https://example.vn/y", snippet: "Bản tin hôm nay" },
     ]);
-    expect(out.map((r) => r.url)).toEqual(["https://vnexpress.vn/y", "https://www.thivien.net/x"]);
+    expect(out.map((r) => r.url)).toEqual(["https://www.thivien.net/x", "https://example.vn/y"]);
+  });
+});
+
+
+describe("searchRelevance", () => {
+  it("ranks exact title matches above unrelated results", () => {
+    const exact = searchRelevance("bài hát âm thầm bên em của ai", { title: "Âm thầm bên em – Wikipedia tiếng Việt", url: "https://vi.wikipedia.org/wiki/Am_tham_ben_em", snippet: "Âm thầm bên em là bài hát do ca sĩ Sơn Tùng M-TP sáng tác." });
+    const unrelated = searchRelevance("bài hát âm thầm bên em của ai", { title: "Châu Thâm", url: "https://vi.wikipedia.org/wiki/Chau_Tham", snippet: "Nam ca sĩ người Trung Quốc nổi tiếng với chất giọng." });
+    expect(exact).toBeGreaterThan(unrelated);
+  });
+  it("scores unrelated pages below the display threshold", () => {
+    expect(searchRelevance("bài hát âm thầm bên em", { title: "Châu Thâm", url: "https://example.vn", snippet: "Nam ca sĩ người Trung Quốc." })).toBeLessThan(2.5);
   });
 });

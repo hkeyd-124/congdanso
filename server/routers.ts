@@ -707,7 +707,7 @@ const searchRouter = router({
   web: publicProcedure
     .input(z.object({ q: z.string().min(1).max(120) }))
     .query(async ({ input }) => {
-      const results = await searchWeb(input.q, 3);
+      const results = await searchWeb(input.q, 5);
       return { results };
     }),
 });

@@ -100,7 +100,7 @@ window.BQ_DATA = {
     {
       text: "Em dùng một đoạn văn của tác giả đã mất hơn 100 năm để làm ví dụ trong bài giảng của lớp.",
       ask: false, cite: true, level: "safe",
-      exp: "Tác phẩm đã hết thời hạn bảo hộ thì dùng tự do, không cần xin phép. Vẫn nên ghi nguồn để người đọc biết xuất xứ."
+      exp: "Tác phẩm đã hết thời hạn bảo hộ-thì dùng tự do, không cần xin phép. Vẫn nên ghi nguồn để người đọc biết xuất xứ."
     }
   ],
 
@@ -116,12 +116,45 @@ window.BQ_DATA = {
         type: { label: "Dạng thông tin", answers: ["bài thơ", "thơ"] },
         author: { label: "Tác giả", answers: ["trần đăng khoa"] }
       }
+    },
+    {
+      image: "img/cau2-lang-toi.jpg",
+      imageAlt: "Bản nhạc bài Làng tôi của Văn Cao",
+      quote: "LÀNG TÔI (trích)\nNhạc và lời: VĂN CAO",
+      missing: "Xem hình và điền ba thông tin còn thiếu.",
+      fields: {
+        work: { label: "Tên thông tin", answers: ["làng tôi"] },
+        type: { label: "Dạng thông tin", answers: ["bài hát", "ca khúc", "bản nhạc", "nhạc"] },
+        author: { label: "Tác giả", answers: ["văn cao"] }
+      }
+    },
+    {
+      image: "img/cau3-dem-day-sao.jpg",
+      imageAlt: "Bức tranh Đêm đầy sao của Vincent van Gogh",
+      quote: "De sterrennacht — ĐÊM ĐẦY SAO",
+      missing: "Xem hình và điền ba thông tin còn thiếu.",
+      fields: {
+        work: { label: "Tên thông tin", answers: ["đêm đầy sao", "de sterrennacht"] },
+        type: { label: "Dạng thông tin", answers: ["bức tranh", "tranh", "tranh vẽ"] },
+        author: { label: "Tác giả", answers: ["vincent van gogh", "van gogh"] }
+      }
+    },
+    {
+      image: "img/cau4-de-men.jpg",
+      imageAlt: "Bìa sách Dế Mèn phiêu lưu ký của Tô Hoài",
+      quote: "DẾ MÈN PHIÊU LƯU KÝ\nTác giả: TÔ HOÀI",
+      missing: "Xem hình và điền ba thông tin còn thiếu.",
+      fields: {
+        work: { label: "Tên thông tin", answers: ["dế mèn phiêu lưu ký"] },
+        type: { label: "Dạng thông tin", answers: ["bìa sách", "sách", "truyện", "truyện dài"] },
+        author: { label: "Tác giả", answers: ["tô hoài"] }
+      }
     }
   ],
 
   /* ---------- Thẻ 3: các mẫu poster cho Dạng 2 ----------
      Mỗi mẫu chỉ khác cách trình bày (data-template trên #poster-preview)
-     và chữ gợi ý trong các ô điền.
+     và chứ gợi ý trong các ô điền.
   */
   posterTemplates: [
     {

@@ -368,7 +368,7 @@
     var res = $("#fill-result");
     if (res) {
       res.hidden = false;
-      res.textContent = "Em đYền đúng " + right + " / " + total + " ô. " + (right === total ? "🎉 Tuyệt vời!" : "Xem đáp án gợi ý bên dưới mỗi bài nhé.");
+      res.textContent = "Em điền đúng " + right + " / " + total + " ô. " + (right === total ? "🎉 Tuyệt vời!" : "Xem đáp án gợi ý bên dưới mỗi bài nhé.");
     }
   }
 
@@ -435,7 +435,7 @@
     var download = $("#poster-download");
     if (download) download.addEventListener("click", function () {
       if (typeof window.html2canvas !== "function") {
-        window.alert("Không tải được thư viện xuất ảnh. Em hãy tải lại trang rồi thử lại nhé.");
+        window.alert("Không tải được thư viễn xuất ảnh. Em hãy tải lại trang rồi thử lại nhé.");
         return;
       }
       var label = download.textContent;

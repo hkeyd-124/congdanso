@@ -118,7 +118,7 @@ window.BQ_DATA = {
       }
     },
     {
-      image: "img/cau2-lang-toi.jpg",
+      image: "/ton-trong-ban-quyen/img/cau2-lang-toi.jpg",
       imageAlt: "Bản nhạc bài Làng tôi của Văn Cao",
       quote: "",
       missing: "Xem hình và điền ba thông tin còn thiếu.",
@@ -129,7 +129,7 @@ window.BQ_DATA = {
       }
     },
     {
-      image: "img/cau3-dem-day-sao.jpg",
+      image: "/ton-trong-ban-quyen/img/cau3-dem-day-sao.jpg",
       imageAlt: "Bức tranh Đêm đầy sao của Vincent van Gogh",
       quote: "De sterrennacht — ĐÊM ĐẦY SAO",
       missing: "Xem hình và điền ba thông tin còn thiếu.",
@@ -140,7 +140,7 @@ window.BQ_DATA = {
       }
     },
     {
-      image: "img/cau4-de-men.jpg",
+      image: "/ton-trong-ban-quyen/img/cau4-de-men.jpg",
       imageAlt: "Bìa sách Dế Mèn phiêu lưu ký của Tô Hoài",
       quote: "",
       missing: "Xem hình và điền ba thông tin còn thiếu.",

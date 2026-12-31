@@ -310,7 +310,7 @@
       if (ex.image) {
         html += '<figure class="fill-figure"><img src="' + esc(ex.image) + '" alt="' + esc(ex.imageAlt || "") + '" loading="lazy"></figure>';
       }
-      html += '<p class="fill-quote">' + esc(ex.quote) + "</p>";
+      if (ex.quote) html += '<p class="fill-quote">' + esc(ex.quote) + "</p>";
       html += '<p class="muted small">' + esc(ex.missing) + "</p>";
       html += '<div class="fill-fields">';
       ["work", "type", "author"].forEach(function (f) {

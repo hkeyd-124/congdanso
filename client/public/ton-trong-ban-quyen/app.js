@@ -291,14 +291,6 @@
   if (searchForm) searchForm.addEventListener("submit", function (e) {
     e.preventDefault(); doSearch(searchInput ? searchInput.value : "");
   });
-  var chips = $("#search-chips");
-  if (chips) chips.addEventListener("click", function (e) {
-    var chip = e.target.closest(".chip");
-    if (!chip) return;
-    var q = chip.getAttribute("data-q") || "";
-    if (searchInput) searchInput.value = q;
-    doSearch(q);
-  });
 
   /* ============================================================
      PHẦN 1 — nhận diện thông tin

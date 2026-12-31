@@ -120,7 +120,7 @@ window.BQ_DATA = {
     {
       image: "img/cau2-lang-toi.jpg",
       imageAlt: "Bản nhạc bài Làng tôi của Văn Cao",
-      quote: "LÀNG TÔI (trích)\nNhạc và lời: VĂN CAO",
+      quote: "",
       missing: "Xem hình và điền ba thông tin còn thiếu.",
       fields: {
         work: { label: "Tên thông tin", answers: ["làng tôi"] },
@@ -142,7 +142,7 @@ window.BQ_DATA = {
     {
       image: "img/cau4-de-men.jpg",
       imageAlt: "Bìa sách Dế Mèn phiêu lưu ký của Tô Hoài",
-      quote: "DẾ MÈN PHIÊU LƯU KÝ\nTác giả: TÔ HOÀI",
+      quote: "",
       missing: "Xem hình và điền ba thông tin còn thiếu.",
       fields: {
         work: { label: "Tên thông tin", answers: ["dế mèn phiêu lưu ký"] },

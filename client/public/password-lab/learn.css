@@ -251,3 +251,52 @@
   .pat-grid { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); height: clamp(260px, 52vh, 420px); padding: 14px; }
   .pat-dot { width: 56px; height: 56px; }
 }
+
+/* ---------- Minh hoạ sinh trắc học ---------- */
+.bio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+.bio-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  border: 2px solid var(--line-2);
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.bio-opt:hover { transform: translateY(-2px); border-color: var(--mint); }
+.bio-opt:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.bio-opt.is-on {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px var(--mint-soft);
+}
+.bio-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--mint-soft);
+}
+.bio-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(13px, 1.6vw, 16px);
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.2;
+}
+@media (max-width: 560px) {
+  .bio-grid { gap: 8px; }
+  .bio-opt { padding: 6px 6px 8px; gap: 6px; }
+  .bio-name { font-size: 12.5px; }
+}

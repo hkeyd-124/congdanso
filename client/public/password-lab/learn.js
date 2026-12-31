@@ -1,1 +1,509 @@
-LyogPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiAgIFRhYiAiVMOsbSBoaeG7g3UgY2h1bmciIOKAlCAzIHRo4bq7IGtp4bq/biB0aOG7qWMKICAgTeG6rXQga2jhuql1IGvDvSB04buxIMK3IEtow7NhIGjDrG5oIHbhur0gwrcgU2luaCB0cuG6r2MgaOG7jWMKICAgTeG7l2kgdGjhursgY8OzOiDEkOG7i25oIG5naMSpYSDCtyBQaOG6oW0gdmkgc+G7rSBk4bulbmcgwrcgVsOtIGThu6UgwrcgVOG6oW8gdGjhu60gKGtp4buDbSB0cmEgbeG6oW5oIHnhur91KQogICA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0gKi8KKGZ1bmN0aW9uICgpIHsKICAidXNlIHN0cmljdCI7CgogIHZhciAkID0gZnVuY3Rpb24gKHNlbCwgcm9vdCkgeyByZXR1cm4gKHJvb3QgfHwgZG9jdW1lbnQpLnF1ZXJ5U2VsZWN0b3Ioc2VsKTsgfTsKICB2YXIgJCQgPSBmdW5jdGlvbiAoc2VsLCByb290KSB7IHJldHVybiBBcnJheS5wcm90b3R5cGUuc2xpY2UuY2FsbCgocm9vdCB8fCBkb2N1bWVudCkucXVlcnlTZWxlY3RvckFsbChzZWwpKTsgfTsKCiAgdmFyIExFQVJOID0gewogICAgdGV4dDogewogICAgICBuYW1lOiAiTeG6rXQga2jhuql1IGvDvSB04buxIiwKICAgICAgaWNvOiAi8J+UkSIsCiAgICAgIGRlZjogIk3huq10IGto4bqpdSBrw70gdOG7sSBsw6AgbeG7mXQgZMOjeSBjaOG7ryBjw6FpLCBjaOG7ryBz4buRIHbDoCBrw70gaGnhu4d1IMSR4bq3YyBiaeG7h3QgbcOgIGVtIHThu7EgbmdoxKkgcmEgdsOgIGdoaSBuaOG7my4gxJDDonkgbMOgIGPDoWNoIGLhuqNvIHbhu4cgdMOgaSBraG/huqNuIHBo4buVIGLhuq9uIG5o4bqldDogZW0gZ8O1IMSRw7puZyBkw6N5IMSRw7MgdGjDrCBt4bubaSB2w6BvIMSRxrDhu6NjIHTDoGkga2hv4bqjbi4iLAogICAgICBzY29wZTogWwogICAgICAgICJI4bqndSBo4bq/dCB0w6BpIGtob+G6o246IGVtYWlsLCBt4bqjbmcgeMOjIGjhu5lpLCBuZ8OibmggaMOgbmcsIHTDoGkga2hv4bqjbiBo4buNYyB04bqtcC4iLAogICAgICAgICJEw7luZyDEkcaw4bujYyB0csOqbiBt4buNaSB0aGnhur90IGLhu4sgY8OzIGLDoG4gcGjDrW0gaG/hurdjIGLDoG4gcGjDrW0g4bqjby4iLAogICAgICAgICJOw6puIGTDuW5nIGvDqG0geMOhYyB0aOG7sWMgaGFpIGzhu5twIChtw6MgZ+G7rWkgduG7gSDEkWnhu4duIHRob+G6oWkpIMSR4buDIGFuIHRvw6BuIGjGoW4uIgogICAgICBdLAogICAgICBleGFtcGxlczogWyJNZW9fWGFuaCEyMDI2IiwgIlQ3I21LMiFwTDkiLCAiTmFuZ01haSNIb2NUYXA4Il0sCiAgICAgIHRpcDogIk3huq10IGto4bqpdSBt4bqhbmg6IGTDoGkgdOG7qyAxMiBrw70gdOG7sSwgY8OzIGNo4buvIGhvYSwgY2jhu68gdGjGsOG7nW5nLCBz4buRIHbDoCBrw70gaGnhu4d1LCBraMO0bmcgZMO5bmcgdMOqbiBoYXkgbmfDoHkgc2luaC4iCiAgICB9LAogICAgcGF0dGVybjogewogICAgICBuYW1lOiAiS2jDs2EgaMOsbmggduG6vSIsCiAgICAgIGljbzogIuKcqCIsCiAgICAgIGRlZjogIktow7NhIGjDrG5oIHbhur0gKHBhdHRlcm4gbG9jaykgbMOgIGPDoWNoIGtow7NhIGLhurFuZyBt4buZdCBow6xuaCB24bq9IG7hu5FpIGPDoWMgY2jhuqVtIHRyw6puIGzGsOG7m2kgM8OXMy4gRW0gdnXhu5F0IHRoZW8gxJHDum5nIHRo4bupIHThu7EgY8OhYyBjaOG6pW0gxJHDoyBjaOG7jW4gdGjDrCBt4bufIMSRxrDhu6NjIGtow7NhLiIsCiAgICAgIHNjb3BlOiBbCiAgICAgICAgIsSQaeG7h24gdGhv4bqhaSB2w6AgbcOheSB0w61uaCBi4bqjbmcg4oCUIG3DoG4gaMOsbmgga2jDs2EuIiwKICAgICAgICAiTeG7mXQgc+G7kSDhu6luZyBk4bulbmcgZMO5bmcgaMOsbmggduG6vSB0aGF5IGNobyBtw6MgUElOLiIsCiAgICAgICAgIlRp4buHbiB2w6AgbmhhbmgsIG5oxrBuZyBk4buFIGLhu4sgbmfGsOG7nWkga2jDoWMgbmjDrG4gdGjhuqV5IGtoaSBlbSB2deG7kXQgdHLGsOG7m2MgbeG6t3QgaOG7jS4iCiAgICAgIF0sCiAgICAgIGV4YW1wbGVzOiBbIkNo4buvIFo6IDEg4oaSIDIg4oaSIDMg4oaSIDUg4oaSIDcg4oaSIDgg4oaSIDkiLCAiQ2jhu68gTDogMSDihpIgNCDihpIgNyDihpIgOCDihpIgOSIsICJIw6xuaCBn4bqlcCBraMO6YzogMSDihpIgMyDihpIgOCDihpIgNCDihpIgOSJdLAogICAgICB0aXA6ICLEkOG7q25nIGNo4buNbiBow6xuaCBxdcOhIMSRxqFuIGdp4bqjbiBuaMawIG3hu5l0IMSRxrDhu51uZyB0aOG6s25nIGhheSBjaOG7ryBMLiBDaGUgdGF5IGtoaSB2deG7kXQgdsOgIGLhuq10IHRow6ptIGtow7NhIHbDom4gdGF5LiIKICAgIH0sCiAgICBiaW86IHsKICAgICAgbmFtZTogIlNpbmggdHLhuq9jIGjhu41jIiwKICAgICAgaWNvOiAi8J+nrCIsCiAgICAgIGRlZjogIlNpbmggdHLhuq9jIGjhu41jIGzDoCBkw7luZyDEkeG6t2MgxJFp4buDbSByacOqbmcgY+G7p2EgY8ahIHRo4buDIMSR4buDIG3hu58ga2jDs2E6IHbDom4gdGF5LCBraHXDtG4gbeG6t3QsIG3hu5FuZyBt4bqvdCAodsOybmcgbcOgdSB0cm9uZyBt4bqvdCkuIE3hu5dpIG5nxrDhu51pIGPDsyDEkeG6t2MgxJFp4buDbSBuw6B5IGtow6FjIG5oYXUgbsOqbiBy4bqldCBraMOzIGzDoG0gZ2nhuqMuIiwKICAgICAgc2NvcGU6IFsKICAgICAgICAiTeG7nyBraMOzYSDEkWnhu4duIHRob+G6oWkgYuG6sW5nIHbDom4gdGF5IGhv4bq3YyBuaOG6rW4gZGnhu4duIGtodcO0biBt4bq3dC4iLAogICAgICAgICJYw6FjIG5o4bqtbiB0aGFuaCB0b8OhbiwgbeG7nyDhu6luZyBk4bulbmcgbmfDom4gaMOgbmcuIiwKICAgICAgICAiRMO5bmcga8OobSBt4bqtdCBraOG6qXU6IHNpbmggdHLhuq9jIGjhu41jIMSR4buDIG3hu58gbmhhbmgsIG3huq10IGto4bqpdSDEkeG7gyBk4buxIHBow7JuZy4iCiAgICAgIF0sCiAgICAgIGV4YW1wbGVzOiBbIlbDom4gdGF5OiDEkeG6t3QgbmfDs24gdGF5IGzDqm4gY+G6o20gYmnhur9uIiwgIktodcO0biBt4bq3dDogbmjDrG4gdsOgbyBjYW1lcmEiLCAiTeG7kW5nIG3huq90OiBzb2kgbeG6r3QgdsOgbyBj4bqjbSBiaeG6v24iXSwKICAgICAgdGlwOiAiU2luaCB0cuG6r2MgaOG7jWMga2jDtG5nIHRo4buDIMSR4buVaSBuaMawIG3huq10IGto4bqpdSDigJQgbuG6v3UgYuG7iyBs4buZIHRow6wga2jDtG5nIHRoYXkgxJHGsOG7o2MuIFbDrCB24bqteSDEkeG7q25nIGNoaWEgc+G6uyDhuqNuaCB2w6JuIHRheSwgdsOgIGx1w7RuIMSR4bq3dCBt4bqtdCBraOG6qXUgZOG7sSBwaMOybmcuIgogICAgfQogIH07CgogIC8qIC0tLS0tLS0tLS0gUXXhuqNuIGzDvSB0YWIgLS0tLS0tLS0tLQogICAgIGFwcC5qcyBjaOG7iSBiaeG6v3QgMyBwaOG6p24gZ+G7kWMgKGRlY29kZS9jcmVhdGUvY2hhbGxlbmdlKSB2w6Agc+G6vSDEkeG6qXkgbeG7jWkgdMOqbgogICAgIGzhuqFpIHbhu4EgImRlY29kZSIuIFbDrCB24bqteSBsZWFybi5qcyB04buxIGLhuq90IHPhu7Ega2nhu4duIOG7nyBwaGEgY2FwdHVyZSAoY2jhuqF5IHRyxrDhu5tjCiAgICAgbGlzdGVuZXIgY+G7p2EgYXBwLmpzKSDEkeG7gyDEkWnhu4F1IGtoaeG7g24gaGFpIHRo4bq7IGzhu5tuICJUw6xtIGhp4buDdSBjaHVuZyIgLyAiQsOgaSB04bqtcCIsCiAgICAgdsOgIHPhu61hIGzhuqFpIHRy4bqhbmcgdGjDoWkgc2F1IGtoaSBhcHAuanMgY2jhuqF5IHhvbmcuICovCiAgdmFyIEJBU0VfVEFCUyA9IFsiZGVjb2RlIiwgImNyZWF0ZSIsICJjaGFsbGVuZ2UiXTsKICB2YXIgY3VycmVudFN1YiA9ICJkZWNvZGUiOwogIHZhciBieXBhc3MgPSBmYWxzZTsKCiAgZnVuY3Rpb24gc2V0QmlnVGFiKHdoaWNoKSB7CiAgICAkJCgiLnRhYiIpLmZvckVhY2goZnVuY3Rpb24gKHQpIHsKICAgICAgdmFyIG9uID0gdC5nZXRBdHRyaWJ1dGUoImRhdGEtdGFiIikgPT09IHdoaWNoOwogICAgICB0LmNsYXNzTGlzdC50b2dnbGUoImlzLWFjdGl2ZSIsIG9uKTsKICAgICAgdC5zZXRBdHRyaWJ1dGUoImFyaWEtc2VsZWN0ZWQiLCBvbiA/ICJ0cnVlIiA6ICJmYWxzZSIpOwogICAgfSk7CiAgfQoKICBmdW5jdGlvbiBzaG93TGVhcm5UYWIoKSB7CiAgICBzZXRCaWdUYWIoImxlYXJuIik7CiAgICBCQVNFX1RBQlMuZm9yRWFjaChmdW5jdGlvbiAobikgewogICAgICB2YXIgcCA9ICQoIiNwYW5lbC0iICsgbik7CiAgICAgIGlmIChwKSBwLmhpZGRlbiA9IHRydWU7CiAgICB9KTsKICAgIHZhciBwcCA9ICQoIiNwYW5lbC1wcmFjdGljZSIpOwogICAgaWYgKHBwKSBwcC5oaWRkZW4gPSB0cnVlOwogICAgdmFyIGZpbiA9ICQoIiNzY3ItZmluYWwiKTsKICAgIGlmIChmaW4pIGZpbi5jbGFzc0xpc3QucmVtb3ZlKCJhY3RpdmUiKTsKICAgIHZhciBtYWluID0gJCgibWFpbiIpOwogICAgaWYgKG1haW4pIG1haW4uY2xhc3NMaXN0LnJlbW92ZSgiaXMtZmluYWwiKTsKICAgIHZhciBscCA9ICQoIiNwYW5lbC1sZWFybiIpOwogICAgaWYgKGxwKSBscC5oaWRkZW4gPSBmYWxzZTsKICAgIHNob3dMZWFybkhvbWUoKTsKICAgIHdpbmRvdy5zY3JvbGxUbyh7IHRvcDogMCwgYmVoYXZpb3I6ICJzbW9vdGgiIH0pOwogIH0KCiAgZnVuY3Rpb24gc2hvd1ByYWN0aWNlVGFiKHN1YikgewogICAgaWYgKHN1YikgY3VycmVudFN1YiA9IHN1YjsKICAgIHZhciBscCA9ICQoIiNwYW5lbC1sZWFybiIpOwogICAgaWYgKGxwKSBscC5oaWRkZW4gPSB0cnVlOwogICAgdmFyIHBwID0gJCgiI3BhbmVsLXByYWN0aWNlIik7CiAgICBpZiAocHApIHBwLmhpZGRlbiA9IGZhbHNlOwogICAgQkFTRV9UQUJTLmZvckVhY2goZnVuY3Rpb24gKG4pIHsKICAgICAgdmFyIHAgPSAkKCIjcGFuZWwtIiArIG4pOwogICAgICBpZiAocCkgcC5oaWRkZW4gPSBuICE9PSBjdXJyZW50U3ViOwogICAgfSk7CiAgICAkJCgiLnN1YnRhYiIpLmZvckVhY2goZnVuY3Rpb24gKHQpIHsKICAgICAgdmFyIG9uID0gdC5nZXRBdHRyaWJ1dGUoImRhdGEtc3VidGFiIikgPT09IGN1cnJlbnRTdWI7CiAgICAgIHQuY2xhc3NMaXN0LnRvZ2dsZSgiaXMtYWN0aXZlIiwgb24pOwogICAgICB0LnNldEF0dHJpYnV0ZSgiYXJpYS1zZWxlY3RlZCIsIG9uID8gInRydWUiIDogImZhbHNlIik7CiAgICB9KTsKICAgIHNldEJpZ1RhYigicHJhY3RpY2UiKTsKICAgIHZhciBmaW4gPSAkKCIjc2NyLWZpbmFsIik7CiAgICBpZiAoZmluKSBmaW4uY2xhc3NMaXN0LnJlbW92ZSgiYWN0aXZlIik7CiAgICB2YXIgbWFpbiA9ICQoIm1haW4iKTsKICAgIGlmIChtYWluKSBtYWluLmNsYXNzTGlzdC5yZW1vdmUoImlzLWZpbmFsIik7CiAgfQoKICAvKiBH4buNaSBs4bqhaSBow6BtIGto4bufaSDEkeG7mW5nIGPhu6dhIGFwcC5qcyBjaG8gbeG7mXQgcGjhuqduIGLDoGkgdOG6rXAuCiAgICAgYXBwLmpzIGNo4buJIG5naGUgY2xpY2sgdHLDqm4gW2RhdGEtdGFiXSBuw6puIHRhIGLhuq9uIG3hu5l0IGNsaWNrIGdp4bqjLiAqLwogIGZ1bmN0aW9uIHJ1bkFwcFRhYihuYW1lKSB7CiAgICB2YXIgdG1wID0gZG9jdW1lbnQuY3JlYXRlRWxlbWVudCgiYnV0dG9uIik7CiAgICB0bXAuc2V0QXR0cmlidXRlKCJkYXRhLXRhYiIsIG5hbWUpOwogICAgdG1wLnN0eWxlLmRpc3BsYXkgPSAibm9uZSI7CiAgICBkb2N1bWVudC5ib2R5LmFwcGVuZENoaWxkKHRtcCk7CiAgICB0bXAuY2xpY2soKTsKICAgIHRtcC5yZW1vdmUoKTsKICB9CgogIGZ1bmN0aW9uIGhpZGVBbGxQYW5lbHMoKSB7CiAgICB2YXIgbHAgPSAkKCIjcGFuZWwtbGVhcm4iKTsKICAgIGlmIChscCkgbHAuaGlkZGVuID0gdHJ1ZTsKICAgIHZhciBwcCA9ICQoIiNwYW5lbC1wcmFjdGljZSIpOwogICAgaWYgKHBwKSBwcC5oaWRkZW4gPSB0cnVlOwogICAgQkFTRV9UQUJTLmZvckVhY2goZnVuY3Rpb24gKG4pIHsKICAgICAgdmFyIHAgPSAkKCIjcGFuZWwtIiArIG4pOwogICAgICBpZiAocCkgcC5oaWRkZW4gPSB0cnVlOwogICAgfSk7CiAgfQoKICBkb2N1bWVudC5hZGRFdmVudExpc3RlbmVyKCJjbGljayIsIGZ1bmN0aW9uIChlKSB7CiAgICBpZiAoYnlwYXNzKSByZXR1cm47CgogICAgaWYgKGUudGFyZ2V0LmNsb3Nlc3QoJ1tkYXRhLXRhYj0ibGVhcm4iXScpKSB7CiAgICAgIGUucHJldmVudERlZmF1bHQoKTsKICAgICAgZS5zdG9wSW1tZWRpYXRlUHJvcGFnYXRpb24oKTsKICAgICAgc2hvd0xlYXJuVGFiKCk7CiAgICAgIHJldHVybjsKICAgIH0KCiAgICBpZiAoZS50YXJnZXQuY2xvc2VzdCgnW2RhdGEtdGFiPSJwcmFjdGljZSJdJykpIHsKICAgICAgZS5wcmV2ZW50RGVmYXVsdCgpOwogICAgICBlLnN0b3BJbW1lZGlhdGVQcm9wYWdhdGlvbigpOwogICAgICB2YXIgc3ViID0gJCgnLnN1YnRhYltkYXRhLXN1YnRhYj0iJyArIGN1cnJlbnRTdWIgKyAnIl0nKTsKICAgICAgaWYgKHN1YikgeyBieXBhc3MgPSB0cnVlOyBzdWIuY2xpY2soKTsgYnlwYXNzID0gZmFsc2U7IH0KICAgICAgcnVuQXBwVGFiKGN1cnJlbnRTdWIpOwogICAgICBzaG93UHJhY3RpY2VUYWIoY3VycmVudFN1Yik7CiAgICAgIHJldHVybjsKICAgIH0KCiAgICB2YXIgc3ViQnRuID0gZS50YXJnZXQuY2xvc2VzdCgiW2RhdGEtc3VidGFiXSIpOwogICAgaWYgKHN1YkJ0bikgewogICAgICBjdXJyZW50U3ViID0gc3ViQnRuLmdldEF0dHJpYnV0ZSgiZGF0YS1zdWJ0YWIiKTsKICAgICAgc2V0VGltZW91dChmdW5jdGlvbiAoKSB7IHJ1bkFwcFRhYihjdXJyZW50U3ViKTsgc2hvd1ByYWN0aWNlVGFiKGN1cnJlbnRTdWIpOyB9LCAwKTsKICAgICAgcmV0dXJuOwogICAgfQoKICAgIGlmIChlLnRhcmdldC5jbG9zZXN0KCIjYnJhbmQtaG9tZSIpIHx8IGUudGFyZ2V0LmNsb3Nlc3QoIiNmaW5hbC1iYWNrIikgfHwgZS50YXJnZXQuY2xvc2VzdCgiI2ZpbmFsLWJhY2stMiIpKSB7CiAgICAgIHNldFRpbWVvdXQoZnVuY3Rpb24gKCkgeyBydW5BcHBUYWIoImRlY29kZSIpOyBzaG93UHJhY3RpY2VUYWIoImRlY29kZSIpOyB9LCAwKTsKICAgICAgcmV0dXJuOwogICAgfQoKICAgIGlmIChlLnRhcmdldC5jbG9zZXN0KCIjY2gtZmluYWwiKSkgewogICAgICBzZXRUaW1lb3V0KGhpZGVBbGxQYW5lbHMsIDApOwogICAgICByZXR1cm47CiAgICB9CgogICAgaWYgKGUudGFyZ2V0LmNsb3Nlc3QoIiNidG4tcmVwbGF5IikpIHsKICAgICAgc2V0VGltZW91dChmdW5jdGlvbiAoKSB7IHJ1bkFwcFRhYigiZGVjb2RlIik7IHNob3dQcmFjdGljZVRhYigiZGVjb2RlIik7IH0sIDApOwogICAgfQogIH0sIHRydWUpOwoKICAvKiBN4bufIHPhurVuIHRo4bq7ICJUw6xtIGhp4buDdSBjaHVuZyIga2hpIHbDoG8gYXBwICovCiAgZnVuY3Rpb24gYm9vdExlYXJuKCkgewogICAgc2V0VGltZW91dChmdW5jdGlvbiAoKSB7CiAgICAgIGlmICgkKCIjcGFuZWwtbGVhcm4iKSkgc2hvd0xlYXJuVGFiKCk7CiAgICB9LCAwKTsKICB9CiAgaWYgKGRvY3VtZW50LnJlYWR5U3RhdGUgPT09ICJsb2FkaW5nIikgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiRE9NQ29udGVudExvYWRlZCIsIGJvb3RMZWFybik7CiAgZWxzZSBib290TGVhcm4oKTsKCiAgZnVuY3Rpb24gbGVhcm5TZWN0aW9uKHRpdGxlLCBodG1sKSB7CiAgICByZXR1cm4gJzxkaXYgY2xhc3M9ImNhcmQgbGVhcm4tc2VjIj48aDM+JyArIHRpdGxlICsgJzwvaDM+JyArIGh0bWwgKyAnPC9kaXY+JzsKICB9CgogIGZ1bmN0aW9uIHNob3dMZWFybkhvbWUoKSB7CiAgICB2YXIgZ3JpZCA9ICQoIiNsZWFybi1ncmlkIik7CiAgICB2YXIgZGV0YWlsID0gJCgiI2xlYXJuLWRldGFpbCIpOwogICAgaWYgKCFncmlkIHx8ICFkZXRhaWwpIHJldHVybjsKICAgIGdyaWQuaGlkZGVuID0gZmFsc2U7CiAgICBkZXRhaWwuaGlkZGVuID0gdHJ1ZTsKICAgIHZhciBib2R5ID0gJCgiI2xlYXJuLWJvZHkiKTsKICAgIGlmIChib2R5KSBib2R5LmlubmVySFRNTCA9ICIiOwogIH0KCiAgZnVuY3Rpb24gdHJ5UmVzdWx0SFRNTChzY29yZSwgbGV2ZWwsIHRpcHMpIHsKICAgIHZhciBsdlRleHQgPSBsZXZlbCA9PT0gIm1hbmgiID8gIk3huqBOSCIgOiBsZXZlbCA9PT0gInRiIiA/ICJUUlVORyBCw4xOSCIgOiAiWeG6vlUiOwogICAgcmV0dXJuICc8ZGl2IGNsYXNzPSJ0cnktYmFyIiBkYXRhLWx2PSInICsgbGV2ZWwgKyAnIj48aSBzdHlsZT0id2lkdGg6JyArIHNjb3JlICsgJyUiPjwvaT48L2Rpdj4nICsKICAgICAgJzxkaXYgY2xhc3M9InRyeS1sdiAnICsgbGV2ZWwgKyAnIj4nICsgbHZUZXh0ICsgJyDigJQgJyArIHNjb3JlICsgJy8xMDAgxJFp4buDbTwvZGl2PicgKwogICAgICAnPHVsIGNsYXNzPSJ0cnktdGlwcyI+JyArIHRpcHMubWFwKGZ1bmN0aW9uICh0KSB7IHJldHVybiAiPGxpPvCfkqEgIiArIHQgKyAiPC9saT4iOyB9KS5qb2luKCIiKSArICc8L3VsPic7CiAgfQoKICAvKiBLaeG7g20gdHJhIG3huqFuaCB54bq/dSBt4bqtdCBraOG6qXUga8O9IHThu7EgKGdp4buRbmcgdGFiICJU4buxIHThuqFvIikgKi8KICBmdW5jdGlvbiBldmFsdWF0ZVBhc3N3b3JkKHB3KSB7CiAgICB2YXIgY2hlY2tzID0gW107CiAgICB2YXIgc2NvcmUgPSAwOwogICAgdmFyIGxlbiA9IHB3Lmxlbmd0aDsKICAgIHZhciBoYXNMb3dlciA9IC9bYS16w6At4bu5XS8udGVzdChwdyk7CiAgICB2YXIgaGFzVXBwZXIgPSAvW0EtWsOALeG7uF0vLnRlc3QocHcpOwogICAgdmFyIGhhc0RpZ2l0ID0gL1swLTldLy50ZXN0KHB3KTsKICAgIHZhciBoYXNTeW1ib2wgPSAvW15BLVphLXrDgC3hu7kwLTlcc10vLnRlc3QocHcpOwogICAgdmFyIGNvbW1vbiA9IFsiMTIzNDU2IiwgIjEyMzQ1Njc4IiwgIm1hdGtoYXUiLCAicGFzc3dvcmQiLCAicXdlcnR5IiwgImFiYzEyMyIsICJpbG92ZXlvdSIsICIxMTExMTEiLCAiMTIzMTIzIiwgImFkbWluIl07CgogICAgY2hlY2tzLnB1c2goeyBvazogbGVuID49IDgsIHRleHQ6ICJEw6BpIMOtdCBuaOG6pXQgOCBrw70gdOG7sSIgfSk7CiAgICBpZiAobGVuID49IDgpIHNjb3JlICs9IDIwOwogICAgaWYgKGxlbiA+PSAxMikgc2NvcmUgKz0gMTU7CiAgICBpZiAobGVuID49IDE2KSBzY29yZSArPSAxMDsKCiAgICBjaGVja3MucHVzaCh7IG9rOiBoYXNMb3dlciAmJiBoYXNVcHBlciwgdGV4dDogIkPDsyBj4bqjIGNo4buvIGhvYSB2w6AgY2jhu68gdGjGsOG7nW5nIiB9KTsKICAgIGlmIChoYXNMb3dlciAmJiBoYXNVcHBlcikgc2NvcmUgKz0gMjA7CgogICAgY2hlY2tzLnB1c2goeyBvazogaGFzRGlnaXQsIHRleHQ6ICJDw7MgY2jhu68gc+G7kSIgfSk7CiAgICBpZiAoaGFzRGlnaXQpIHNjb3JlICs9IDE1OwoKICAgIGNoZWNrcy5wdXNoKHsgb2s6IGhhc1N5bWJvbCwgdGV4dDogIkPDsyBrw70gaGnhu4d1IMSR4bq3YyBiaeG7h3QgKCEgQCAjICQgLi4uKSIgfSk7CiAgICBpZiAoaGFzU3ltYm9sKSBzY29yZSArPSAyMDsKCiAgICB2YXIgaXNDb21tb24gPSBjb21tb24uaW5kZXhPZihwdy50b0xvd2VyQ2FzZSgpKSAhPT0gLTE7CiAgICBjaGVja3MucHVzaCh7IG9rOiAhaXNDb21tb24gJiYgbGVuID4gMCwgdGV4dDogIktow7RuZyBwaOG6o2kgbeG6rXQga2jhuql1IHF1w6EgcGjhu5UgYmnhur9uIiB9KTsKICAgIGlmIChpc0NvbW1vbikgc2NvcmUgPSBNYXRoLm1pbihzY29yZSwgMTUpOwoKICAgIHZhciByZXBlYXRlZCA9IC8oLilcMXsyLH0vLnRlc3QocHcpOwogICAgY2hlY2tzLnB1c2goeyBvazogIXJlcGVhdGVkICYmIGxlbiA+IDAsIHRleHQ6ICJLaMO0bmcgbOG6t3AgbeG7mXQga8O9IHThu7Egbmhp4buBdSBs4bqnbiIgfSk7CiAgICBpZiAocmVwZWF0ZWQpIHNjb3JlIC09IDEwOwoKICAgIHNjb3JlID0gTWF0aC5tYXgoMCwgTWF0aC5taW4oMTAwLCBzY29yZSkpOwogICAgdmFyIGxldmVsID0gc2NvcmUgPj0gNzAgPyAibWFuaCIgOiBzY29yZSA+PSA0MCA/ICJ0YiIgOiAieWV1IjsKCiAgICB2YXIgdGlwcyA9IFtdOwogICAgaWYgKGxlbiA8IDEyKSB0aXBzLnB1c2goIlRo4butIGTDoGkgaMahbiAxMiBrw70gdOG7sSDEkeG7gyBraMOzIMSRb8OhbiBoxqFuLiIpOwogICAgaWYgKCEoaGFzTG93ZXIgJiYgaGFzVXBwZXIpKSB0aXBzLnB1c2goIlRow6ptIGPhuqMgY2jhu68gaG9hIHbDoCBjaOG7ryB0aMaw4budbmcuIik7CiAgICBpZiAoIWhhc0RpZ2l0KSB0aXBzLnB1c2goIlRow6ptIHbDoGkgY2jhu68gc+G7kS4iKTsKICAgIGlmICghaGFzU3ltYm9sKSB0aXBzLnB1c2goIlRow6ptIGvDvSBoaeG7h3UgxJHhurdjIGJp4buHdCBuaMawICEgQCAjICQuIik7CiAgICBpZiAoaXNDb21tb24pIHRpcHMucHVzaCgixJDhu6tuZyBkw7luZyBt4bqtdCBraOG6qXUgcGjhu5UgYmnhur9uIG5oxrAgMTIzNDU2IGhheSBxd2VydHkuIik7CiAgICBpZiAocmVwZWF0ZWQpIHRpcHMucHVzaCgiVHLDoW5oIGzhurdwIGPDuW5nIG3hu5l0IGvDvSB04buxIG5oaeG7gXUgbOG6p24uIik7CiAgICBpZiAoIXRpcHMubGVuZ3RoKSB0aXBzLnB1c2goIlR1eeG7h3QgduG7nWkhIEjDo3kgZ2hpIG5o4bubIG3huq10IGto4bqpdSBuw6B5IHbDoCBraMO0bmcgY2hpYSBz4bq7IGNobyBhaS4iKTsKCiAgICByZXR1cm4geyBzY29yZTogc2NvcmUsIGxldmVsOiBsZXZlbCwgY2hlY2tzOiBjaGVja3MsIHRpcHM6IHRpcHMgfTsKICB9CgogIC8qIEtp4buDbSB0cmEgbeG6oW5oIHnhur91IGtow7NhIGjDrG5oIHbhur0gKi8KICBmdW5jdGlvbiBldmFsdWF0ZVBhdHRlcm4oc2VxKSB7CiAgICB2YXIgc2NvcmUgPSAwOwogICAgdmFyIHRpcHMgPSBbXTsKICAgIGlmIChzZXEubGVuZ3RoID49IDQpIHNjb3JlICs9IDMwOyBlbHNlIHRpcHMucHVzaCgiTuG7kWkgw610IG5o4bqldCA0IGNo4bqlbSDEkeG7gyBraMOzIMSRb8OhbiBoxqFuLiIpOwogICAgaWYgKHNlcS5sZW5ndGggPj0gNikgc2NvcmUgKz0gMjA7CiAgICBpZiAoc2VxLmxlbmd0aCA+PSA4KSBzY29yZSArPSAxMDsKCiAgICB2YXIgc3RyYWlnaHQgPSB0cnVlOwogICAgZm9yICh2YXIgaSA9IDI7IGkgPCBzZXEubGVuZ3RoOyBpKyspIHsKICAgICAgdmFyIGEgPSBzZXFbaSAtIDJdLCBiID0gc2VxW2kgLSAxXSwgYyA9IHNlcVtpXTsKICAgICAgdmFyIHJhID0gTWF0aC5mbG9vcigoYSAtIDEpIC8gMyksIGNhID0gKGEgLSAxKSAlIDM7CiAgICAgIHZhciByYiA9IE1hdGguZmxvb3IoKGIgLSAxKSAvIDMpLCBjYiA9IChiIC0gMSkgJSAzOwogICAgICB2YXIgcmMgPSBNYXRoLmZsb29yKChjIC0gMSkgLyAzKSwgY2MgPSAoYyAtIDEpICUgMzsKICAgICAgaWYgKChyYiAtIHJhKSAhPT0gKHJjIC0gcmIpIHx8IChjYiAtIGNhKSAhPT0gKGNjIC0gY2IpKSB7IHN0cmFpZ2h0ID0gZmFsc2U7IGJyZWFrOyB9CiAgICB9CiAgICBpZiAoc3RyYWlnaHQgJiYgc2VxLmxlbmd0aCA+PSAzKSB7CiAgICAgIHNjb3JlID0gTWF0aC5taW4oc2NvcmUsIDIwKTsKICAgICAgdGlwcy5wdXNoKCJIw6xuaCB0aOG6s25nIGjDoG5nIHLhuqV0IGThu4UgxJFvw6FuIOKAlCBow6N5IHbhur0gaMOsbmggZ+G6pXAga2jDumMuIik7CiAgICB9IGVsc2UgaWYgKHNlcS5sZW5ndGggPj0gMykgewogICAgICBzY29yZSArPSAyMDsKICAgIH0KCiAgICB2YXIgY29ybmVycyA9IDA7CiAgICBmb3IgKHZhciBqID0gMTsgaiA8IHNlcS5sZW5ndGggLSAxOyBqKyspIHsKICAgICAgdmFyIHAgPSBzZXFbaiAtIDFdLCBxID0gc2VxW2pdLCByMiA9IHNlcVtqICsgMV07CiAgICAgIHZhciBycCA9IE1hdGguZmxvb3IoKHAgLSAxKSAvIDMpLCBjcCA9IChwIC0gMSkgJSAzOwogICAgICB2YXIgcnEgPSBNYXRoLmZsb29yKChxIC0gMSkgLyAzKSwgY3EgPSAocSAtIDEpICUgMzsKICAgICAgdmFyIHJyID0gTWF0aC5mbG9vcigocjIgLSAxKSAvIDMpLCBjciA9IChyMiAtIDEpICUgMzsKICAgICAgaWYgKChycSAtIHJwKSAhPT0gKHJyIC0gcnEpIHx8IChjcSAtIGNwKSAhPT0gKGNyIC0gY3EpKSBjb3JuZXJzKys7CiAgICB9CiAgICBpZiAoY29ybmVycyA+PSAyKSBzY29yZSArPSAyMDsgZWxzZSB0aXBzLnB1c2goIlRow6ptIHbDoGkgY2jhu5cgZ+G6pXAga2jDumMgxJHhu4MgaMOsbmgga2jDsyDEkW/DoW4gaMahbi4iKTsKCiAgICBzY29yZSA9IE1hdGgubWF4KDAsIE1hdGgubWluKDEwMCwgc2NvcmUpKTsKICAgIHZhciBsZXZlbCA9IHNjb3JlID49IDcwID8gIm1hbmgiIDogc2NvcmUgPj0gNDAgPyAidGIiIDogInlldSI7CiAgICBpZiAoIXRpcHMubGVuZ3RoKSB0aXBzLnB1c2goIkjDrG5oIHbhur0gdOG7kXQhIE5o4bubIGNoZSB0YXkga2hpIHZ14buRdCB2w6Aga2jDtG5nIGNobyBuZ8aw4budaSBraMOhYyB4ZW0uIik7CiAgICByZXR1cm4geyBzY29yZTogc2NvcmUsIGxldmVsOiBsZXZlbCwgdGlwczogdGlwcyB9OwogIH0KCiAgLyogS2nhu4NtIHRyYSBt4bqhbmggeeG6v3Ugc2luaCB0cuG6r2MgaOG7jWMgKi8KICBmdW5jdGlvbiBldmFsdWF0ZUJpbyhraW5kKSB7CiAgICB2YXIgbWFwID0gewogICAgICBmaW5nZXI6IHsgc2NvcmU6IDg1LCBsZXZlbDogIm1hbmgiLCB0aXBzOiBbIlbDom4gdGF5IG5oYW5oIHbDoCB0aeG7h24sIG5oxrBuZyDEkeG7q25nIGNoaWEgc+G6uyDhuqNuaCB2w6JuIHRheSBj4bunYSBlbS4iLCAiTHXDtG4gxJHhurd0IG3huq10IGto4bqpdSBk4buxIHBow7JuZyBraGkgdsOibiB0YXkga2jDtG5nIG5o4bqtbi4iXSB9LAogICAgICBmYWNlOiB7IHNjb3JlOiA3MCwgbGV2ZWw6ICJtYW5oIiwgdGlwczogWyJLaHXDtG4gbeG6t3QgY8OzIHRo4buDIGLhu4sgbeG7nyBi4bqxbmcg4bqjbmggbuG6v3UgbcOheSBraMO0bmcgY8OzIGPhuqNtIGJp4bq/biBjaGnhu4F1IHPDonUuIiwgIkLhuq10IHRow6ptIG3huq10IGto4bqpdSBk4buxIHBow7JuZyB2w6Aga2jDtG5nIMSRxrBhIG3DoXkgY2hvIG5nxrDhu51pIGzhuqEuIl0gfSwKICAgICAgaXJpczogeyBzY29yZTogOTUsIGxldmVsOiAibWFuaCIsIHRpcHM6IFsiTeG7kW5nIG3huq90IHLhuqV0IGtow7MgbMOgbSBnaeG6oyDigJQgxJHDonkgbMOgIGPDoWNoIGFuIHRvw6BuIG5o4bqldCB0cm9uZyBiYSBjw6FjaC4iLCAiVuG6q24gbsOqbiBjw7MgbeG6rXQga2jhuql1IGThu7EgcGjDsm5nIHBow7JuZyBraGkgY+G6o20gYmnhur9uIGzhu5dpLiJdIH0KICAgIH07CiAgICByZXR1cm4gbWFwW2tpbmRdIHx8IG1hcC5maW5nZXI7CiAgfQoKICBmdW5jdGlvbiBvcGVuTGVhcm4oa2V5KSB7CiAgICB2YXIgZCA9IExFQVJOW2tleV07CiAgICBpZiAoIWQpIHJldHVybjsKICAgIHZhciBncmlkID0gJCgiI2xlYXJuLWdyaWQiKTsKICAgIHZhciBkZXRhaWwgPSAkKCIjbGVhcm4tZGV0YWlsIik7CiAgICB2YXIgYm9keSA9ICQoIiNsZWFybi1ib2R5Iik7CiAgICBpZiAoIWdyaWQgfHwgIWRldGFpbCB8fCAhYm9keSkgcmV0dXJuOwogICAgZ3JpZC5oaWRkZW4gPSB0cnVlOwogICAgZGV0YWlsLmhpZGRlbiA9IGZhbHNlOwoKICAgIHZhciBodG1sID0gIiI7CiAgICBodG1sICs9ICc8ZGl2IGNsYXNzPSJwYW5lbC1oZWFkIj48aDIgY2xhc3M9InNjcmVlbi10aXRsZSI+JyArIGQuaWNvICsgJyAnICsgZC5uYW1lICsgJzwvaDI+PC9kaXY+JzsKICAgIGh0bWwgKz0gbGVhcm5TZWN0aW9uKCLEkOG7i25oIG5naMSpYSIsICI8cD4iICsgZC5kZWYgKyAiPC9wPiIpOwogICAgaHRtbCArPSBsZWFyblNlY3Rpb24oIlBo4bqhbSB2aSBz4butIGThu6VuZyIsICI8dWw+IiArIGQuc2NvcGUubWFwKGZ1bmN0aW9uICh4KSB7IHJldHVybiAiPGxpPiIgKyB4ICsgIjwvbGk+IjsgfSkuam9pbigiIikgKyAiPC91bD4iKTsKICAgIGh0bWwgKz0gbGVhcm5TZWN0aW9uKCJWw60gZOG7pSIsICc8ZGl2IGNsYXNzPSJsZWFybi1leCI+JyArIGQuZXhhbXBsZXMubWFwKGZ1bmN0aW9uICh4KSB7CiAgICAgIHJldHVybiAnPHNwYW4gY2xhc3M9ImxlYXJuLWNoaXAnICsgKGtleSA9PT0gInBhdHRlcm4iID8gIiB2aW9sZXQiIDoga2V5ID09PSAiYmlvIiA/ICIgbWludCIgOiAiIikgKyAnIj4nICsgeCArICc8L3NwYW4+JzsKICAgIH0pLmpvaW4oIiIpICsgJzwvZGl2PjxwIHN0eWxlPSJtYXJnaW4tdG9wOjEwcHgiPvCfkqEgJyArIGQudGlwICsgJzwvcD4nKTsKCiAgICBpZiAoa2V5ID09PSAidGV4dCIpIHsKICAgICAgaHRtbCArPSBsZWFyblNlY3Rpb24oIlThuqFvIHRo4butIOKAlCBraeG7g20gdHJhIG3huqFuaCB54bq/dSIsCiAgICAgICAgJzxkaXYgY2xhc3M9InRyeS1ib3giPicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ0cnktcm93Ij4nICsKICAgICAgICAnPGlucHV0IGlkPSJ0cnktcHciIGNsYXNzPSJ0cnktaW5wdXQiIHR5cGU9InRleHQiIG1heGxlbmd0aD0iNDAiIGF1dG9jb21wbGV0ZT0ib2ZmIiBhdXRvY2FwaXRhbGl6ZT0ib2ZmIiBhdXRvY29ycmVjdD0ib2ZmIiBzcGVsbGNoZWNrPSJmYWxzZSIgcGxhY2Vob2xkZXI9IkfDtSBt4bqtdCBraOG6qXUgdGjhu60sIHbDrSBk4bulOiBNZW9fWGFuaCEyMDI2Ij4nICsKICAgICAgICAnPGJ1dHRvbiBjbGFzcz0iYnRuIHByaW1hcnkiIHR5cGU9ImJ1dHRvbiIgaWQ9InRyeS1wdy1idG4iPktp4buDbSB0cmE8L2J1dHRvbj4nICsKICAgICAgICAnPC9kaXY+JyArCiAgICAgICAgJzxkaXYgY2xhc3M9InRyeS1yZXN1bHQiIGlkPSJ0cnktcHctcmVzIiBoaWRkZW4+PC9kaXY+JyArCiAgICAgICAgJzwvZGl2PicpOwogICAgfSBlbHNlIGlmIChrZXkgPT09ICJwYXR0ZXJuIikgewogICAgICB2YXIgZG90cyA9ICIiOwogICAgICBmb3IgKHZhciBpID0gMTsgaSA8PSA5OyBpKyspIGRvdHMgKz0gJzxi dXR0b24gY2xhc3M9InBhdC1kb3QiIHR5cGU9ImJ1dHRvbiIgZGF0YS1kb3Q9IicgKyBpICsgJyI+JyArIGkgKyAnPC9idXR0b24+JzsKICAgICAgaHRtbCArPSBsZWFyblNlY3Rpb24oIlThuqFvIHRo4butIOKAlCB24bq9IGjDrG5oIHbDoCBraeG7g20gdHJhIG3huqFuaCB54bq/dSIsCiAgICAgICAgJzxkaXYgY2xhc3M9InBhdC13cmFwIj4nICsKICAgICAgICAnPGRpdiBjbGFzcz0icGF0LWdyaWQiIGlkPSJwYXQtZ3JpZCI+JyArCiAgICAgICAgJzxzdmcgY2xhc3M9InBhdC1saW5lcyIgaWQ9InBhdC1saW5lcyIgYXJpYS1oaWRkZW49InRydWUiPicgKwogICAgICAgICc8cG9seWxpbmUgY2xhc3M9InBhdC1wYXRoIiBpZD0icGF0LXBhdGgiIHBvaW50cz0iIj48L3BvbHlsaW5lPicgKwogICAgICAgICc8bGluZSBjbGFzcz0icGF0LWxpdmUiIGlkPSJwYXQtbGl2ZSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjAiPjwvbGluZT4nICsKICAgICAgICAnPC9zdmc+JyArIGRvdHMgKyAnPC9kaXY+JyArCiAgICAgICAgJzxkaXYgY2xhc3M9InBhdC1zaWRlIj4nICsKICAgICAgICAnPGRpdiBjbGFzcz0icGF0LWNvZGUiIGlkPSJwYXQtY29kZSI+Q2jGsGEgY2jhu41uIGNo4bqlbSBuw6BvPC9kaXY+JyArCiAgICAgICAgJzxkaXYgY2xhc3M9InRyeS1yZXN1bHQiIGlkPSJwYXQtcmVzIiBoaWRkZW4+PC9kaXY+JyArCiAgICAgICAgJzxkaXYgY2xhc3M9ImJ0bnMiPjxidXR0b24gY2xhc3M9ImJ0biBnaG9zdCIgdHlwZT0iYnV0dG9uIiBpZD0icGF0LWNsZWFyIj5Yw7NhIHbDoCB24bq9IGzhuqFpPC9idXR0b24+PC9kaXY+JyArCiAgICAgICAgJzwvZGl2PjwvZGl2PicpOwogICAgfSBlbHNlIHsKICAgICAgaHRtbCArPSBsZWFyblNlY3Rpb24oIlThuqFvIHRo4butIOKAlCBjaOG7jW4gY8OhY2ggbeG7nyBraMOzYSB2w6Aga2nhu4NtIHRyYSBt4bqhbmggeeG6v3UiLAogICAgICAgICc8ZGl2IGNsYXNzPSJ0cnktYm94Ij4nICsKICAgICAgICAnPGRpdiBjbGFzcz0iYmlvLWdyaWQiPicgKwogICAgICAgICc8YnV0dG9uIGNsYXNzPSJiaW8tb3B0IiB0eXBlPSJidXR0b24iIGRhdGEtYmlvPSJmaW5nZXIiPicgKwogICAgICAgICc8aW1nIGNsYXNzPSJiaW8taW1nIiBzcmM9ImltYWdlcy92YW4tdGF5LnBuZyIgYWx0PSJNaW5oIGhv4bqhIG3hu58ga2jDs2EgYuG6sW5nIHbDom4gdGF5IiBsb2FkaW5nPSJsYXp5Ij4nICsKICAgICAgICAnPHNwYW4gY2xhc3M9ImJpby1uYW1lIj7wn6qGIFbDom4gdGF5PC9zcGFuPicgKwogICAgICAgICc8L2J1dHRvbj4nICsKICAgICAgICAnPGJ1dHRvbiBjbGFzcz0iYmlvLW9wdCIgdHlwZT0iYnV0dG9uIiBkYXRhLWJpbz0iZmFjZSI+JyArCiAgICAgICAgJzxpbWcgY2xhc3M9ImJpby1pbWciIHNyYz0iaW1hZ2VzL2todW9uLW1hdC5wbmciIGFsdD0iTWluaCBob+G6oSBt4bufIGtow7NhIGLhurFuZyBraHXDtG4gbeG6t3QiIGxvYWRpbmc9ImxhenkiPicgKwogICAgICAgICc8c3BhbiBjbGFzcz0iYmlvLW5hbWUiPvCfp5Hwn4+74oCN8J+msSBLaHXDtG4gbeG6t3Q8L3NwYW4+JyArCiAgICAgICAgJzwvYnV0dG9uPicgKwogICAgICAgICc8YnV0dG9uIGNsYXNzPSJiaW8tb3B0IiB0eXBlPSJidXR0b24iIGRhdGEtYmlvPSJpcmlzIj4nICsKICAgICAgICAnPGltZyBjbGFzcz0iYmlvLWltZyIgc3JjPSJpbWFnZXMvbW9uZy1tYXQucG5nIiBhbHQ9Ik1pbmggaG/huqEgbeG7nyBraMOzYSBi4bqxbmcgbeG7kW5nIG3huq90IiBsb2FkaW5nPSJsYXp5Ij4nICsKICAgICAgICAnPHNwYW4gY2xhc3M9ImJpby1uYW1lIj7wn5GB77iPIE3hu5FuZyBt4bqvdDwvc3Bhbj4nICsKICAgICAgICAnPC9idXR0b24+JyArCiAgICAgICAgJzwvZGl2PicgKwogICAgICAgICc8ZGl2IGNsYXNzPSJ0cnktcmVzdWx0IiBpZD0iYmlvLXJlcyIgaGlkZGVuPjwvZGl2PicgKwogICAgICAgICc8L2Rpdj4nKTsKICAgIH0KCiAgICBib2R5LmlubmVySFRNTCA9IGh0bWw7CiAgICB3aW5kb3cuc2Nyb2xsVG8oeyB0b3A6IDAsIGJlaGF2aW9yOiAic21vb3RoIiB9KTsKCiAgICBpZiAoa2V5ID09PSAidGV4dCIpIHsKICAgICAgdmFyIGJ0biA9ICQoIiN0cnktcHctYnRuIik7CiAgICAgIHZhciBpbnB1dCA9ICQoIiN0cnktcHciKTsKICAgICAgaWYgKGJ0bikgYnRuLmFkZEV2ZW50TGlzdGVuZXIoImNsaWNrIiwgZnVuY3Rpb24gKCkgewogICAgICAgIHZhciB2ID0gaW5wdXQudmFsdWU7CiAgICAgICAgdmFyIGJveCA9ICQoIiN0cnktcHctcmVzIik7CiAgICAgICAgaWYgKCF2KSB7IGJveC5oaWRkZW4gPSBmYWxzZTsgYm94LmlubmVySFRNTCA9ICc8cCBjbGFzcz0iZmVlZGJhY2sgYmFkIj5FbSBow6N5IGfDtSBt4buZdCBt4bqtdCBraOG6qXUgdGjhu60gdHLGsOG7m2MgbmjDqSE8L3A+JzsgcmV0dXJuOyB9CiAgICAgICAgdmFyIHIgPSBldmFsdWF0ZVBhc3N3b3JkKHYpOwogICAgICAgIGJveC5oaWRkZW4gPSBmYWxzZTsKICAgICAgICBib3guaW5uZXJIVE1MID0gdHJ5UmVzdWx0SFRNTChyLnNjb3JlLCByLmxldmVsLCByLnRpcHMpOwogICAgICB9KTsKICAgICAgaWYgKGlucHV0KSBpbnB1dC5hZGRFdmVudExpc3RlbmVyKCJrZXlkb3duIiwgZnVuY3Rpb24gKGUpIHsgaWYgKGUua2V5ID09PSAiRW50ZXIiICYmIGJ0bikgYnRuLmNsaWNrKCk7IH0pOwogICAgfQoKICAgIGlmIChrZXkgPT09ICJwYXR0ZXJuIikgewogICAgICB2YXIgc2VxID0gW107CiAgICAgIHZhciBncmlkRWwgPSAkKCIjcGF0LWdyaWQiKTsKICAgICAgdmFyIHBhdGhFbCA9ICQoIiNwYXQtcGF0aCIpOwogICAgICB2YXIgbGl2ZUVsID0gJCgiI3BhdC1saXZlIik7CiAgICAgIHZhciBkcmF3aW5nID0gZmFsc2U7CgogICAgICAvKiBUw6JtIGPhu6dhIG3hu5l0IGNo4bqlbSwgdMOtbmggdGhlbyB0b+G6oSDEkeG7mSBiw6puIHRyb25nIGzGsOG7m2kgKi8KICAgICAgdmFyIGNlbnRlck9mID0gZnVuY3Rpb24gKG4pIHsKICAgICAgICB2YXIgYiA9ICQoJy5wYXQtZG90W2RhdGEtZG90PSInICsgbiArICciXScsIGdyaWRFbCk7CiAgICAgICAgaWYgKCFiKSByZXR1cm4gbnVsbDsKICAgICAgICByZXR1cm4geyB4OiBiLm9mZnNldExlZnQgKyBiLm9mZnNldFdpZHRoIC8gMiwgeTogYi5vZmZzZXRUb3AgKyBiLm9mZnNldEhlaWdodCAvIDIgfTsKICAgICAgfTsKCiAgICAgIHZhciBkcmF3TGluZXMgPSBmdW5jdGlvbiAobGl2ZSkgewogICAgICAgIHZhciBwdHMgPSBbXTsKICAgICAgICBzZXEuZm9yRWFjaChmdW5jdGlvbiAobikgewogICAgICAgICAgdmFyIGMgPSBjZW50ZXJPZihuKTsKICAgICAgICAgIGlmIChjKSBwdHMucHVzaChjLnggKyAiLCIgKyBjLnkpOwogICAgICAgIH0pOwogICAgICAgIGlmIChwYXRoRWwpIHBhdGhFbC5zZXRBdHRyaWJ1dGUoInBvaW50cyIsIHB0cy5qb2luKCIgIikpOwogICAgICAgIGlmIChsaXZlRWwpIHsKICAgICAgICAgIGlmIChsaXZlICYmIHB0cy5sZW5ndGgpIHsKICAgICAgICAgICAgbGl2ZUVsLnNldEF0dHJpYnV0ZSgieDEiLCBwdHNbcHRzLmxlbmd0aCAtIDFdLnNwbGl0KCIsIilbMF0pOwogICAgICAgICAgICBsaXZlRWwuc2V0QXR0cmlidXRlKCJ5MSIsIHB0c1twdHMubGVuZ3RoIC0gMV0uc3BsaXQoIiwiKVsxXSk7CiAgICAgICAgICAgIGxpdmVFbC5zZXRBdHRyaWJ1dGUoIngyIiwgbGl2ZS54KTsKICAgICAgICAgICAgbGl2ZUVsLnNldEF0dHJpYnV0ZSgieTIiLCBsaXZlLnkpOwogICAgICAgICAgICBsaXZlRWwuc3R5bGUub3BhY2l0eSA9ICIxIjsKICAgICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIGxpdmVFbC5zdHlsZS5vcGFjaXR5ID0gIjAiOwogICAgICAgICAgfQogICAgICAgIH0KICAgICAgfTsKCiAgICAgIHZhciBwYWludCA9IGZ1bmN0aW9uIChsaXZlKSB7CiAgICAgICAgJCQoIi5wYXQtZG90IiwgZ3JpZEVsKS5mb3JFYWNoKGZ1bmN0aW9uIChiKSB7CiAgICAgICAgICB2YXIgbiA9IHBhcnNlSW50KGIuZ2V0QXR0cmlidXRlKCJkYXRhLWRvdCIpLCAxMCk7CiAgICAgICAgICB2YXIgaWR4ID0gc2VxLmluZGV4T2Yobik7CiAgICAgICAgICBiLmNsYXNzTGlzdC50b2dnbGUoIm9uIiwgaWR4ICE9PSAtMSk7CiAgICAgICAgICBpZiAoaWR4ICE9PSAtMSkgYi5zZXRBdHRyaWJ1dGUoImRhdGEtb3JkZXIiLCBpZHggKyAxKTsKICAgICAgICAgIGVsc2UgYi5yZW1vdmVBdHRyaWJ1dGUoImRhdGEtb3JkZXIiKTsKICAgICAgICB9KTsKICAgICAgICBkcmF3TGluZXMobGl2ZSk7CiAgICAgICAgJCgiI3BhdC1jb2RlIikudGV4dENvbnRlbnQgPSBzZXEubGVuZ3RoID8gIkjDrG5oIGPhu6dhIGVtOiAiICsgc2VxLmpvaW4oIiDihpIgIikgOiAiQ2jGsGEgY2jhu41uIGNo4bqlbSBuw6BvIjsKICAgICAgICB2YXIgYm94ID0gJCgiI3BhdC1yZXMiKTsKICAgICAgICBpZiAoc2VxLmxlbmd0aCA+PSAyKSB7CiAgICAgICAgICB2YXIgciA9IGV2YWx1YXRlUGF0dGVybihzZXEpOwogICAgICAgICAgYm94LmhpZGRlbiA9IGZhbHNlOwogICAgICAgICAgYm94LmlubmVySFRNTCA9IHRyeVJlc3VsdEhUTUwoci5zY29yZSwgci5sZXZlbCwgci50aXBzKTsKICAgICAgICB9IGVsc2UgewogICAgICAgICAgYm94LmhpZGRlbiA9IHRydWU7CiAgICAgICAgfQogICAgICB9OwoKICAgICAgdmFyIGFkZERvdCA9IGZ1bmN0aW9uIChiKSB7CiAgICAgICAgaWYgKCFiKSByZXR1cm47CiAgICAgICAgdmFyIG4gPSBwYXJzZUludChiLmdldEF0dHJpYnV0ZSgiZGF0YS1kb3QiKSwgMTApOwogICAgICAgIGlmIChzZXEuaW5kZXhPZihuKSA9PT0gLTEpIHNlcS5wdXNoKG4pOwogICAgICB9OwoKICAgICAgdmFyIGRvdEF0ID0gZnVuY3Rpb24gKHgsIHkpIHsKICAgICAgICB2YXIgZWwgPSBkb2N1bWVudC5lbGVtZW50RnJvbVBvaW50KHgsIHkpOwogICAgICAgIHJldHVybiBlbCA/IGVsLmNsb3Nlc3QoIi5wYXQtZG90IikgOiBudWxsOwogICAgICB9OwoKICAgICAgdmFyIGxvY2FsUG9pbnQgPSBmdW5jdGlvbiAoZSkgewogICAgICAgIHZhciByID0gZ3JpZEVsLmdldEJvdW5kaW5nQ2xpZW50UmVjdCgpOwogICAgICAgIHJldHVybiB7IHg6IGUuY2xpZW50WCAtIHIubGVmdCwgeTogZS5jbGllbnRZIC0gci50b3AgfTsKICAgICAgfTsKCiAgICAgIC8qIFbhur0gYuG6sW5nIGPDoWNoIHZ14buRdCAoY2h14buZdCAvIGPhuqNtIOG7qW5nKSAqLwogICAgICBncmlkRWwuYWRkRXZlbnRMaXN0ZW5lcigicG9pbnRlcmRvd24iLCBmdW5jdGlvbiAoZSkgewogICAgICAgIHZhciBiID0gZS50YXJnZXQuY2xvc2VzdCgiLnBhdC1kb3QiKTsKICAgICAgICBpZiAoIWIpIHJldHVybjsKICAgICAgICBlLnByZXZlbnREZWZhdWx0KCk7CiAgICAgICAgZHJhd2luZyA9IHRydWU7CiAgICAgICAgdHJ5IHsgZ3JpZEVsLnNldFBvaW50ZXJDYXB0dXJlKGUucG9pbnRlcklkKTsgfSBjYXRjaCAoZXJyKSB7fQogICAgICAgIGFkZERvdChiKTsKICAgICAgICBwYWludChsb2NhbFBvaW50KGUpKTsKICAgICAgfSk7CiAgICAgIGdyaWRFbC5hZGRFdmVudExpc3RlbmVyKCJwb2ludGVybW92ZSIsIGZ1bmN0aW9uIChlKSB7CiAgICAgICAgaWYgKCFkcmF3aW5nKSByZXR1cm47CiAgICAgICAgZS5wcmV2ZW50RGVmYXVsdCgpOwogICAgICAgIHZhciBwID0gbG9jYWxQb2ludChlKTsKICAgICAgICB2YXIgYiA9IGRvdEF0KGUuY2xpZW50WCwgZS5jbGllbnRZKTsKICAgICAgICBpZiAoYikgYWRkRG90KGIpOwogICAgICAgIHBhaW50KHApOwogICAgICB9KTsKICAgICAgdmFyIGVuZERyYXcgPSBmdW5jdGlvbiAoKSB7CiAgICAgICAgaWYgKCFkcmF3aW5nKSByZXR1cm47CiAgICAgICAgZHJhd2luZyA9IGZhbHNlOwogICAgICAgIHBhaW50KCk7CiAgICAgIH07CiAgICAgIGdyaWRFbC5hZGRFdmVudExpc3RlbmVyKCJwb2ludGVydXAiLCBlbmREcmF3KTsKICAgICAgZ3JpZEVsLmFkZEV2ZW50TGlzdGVuZXIoInBvaW50ZXJjYW5jZWwiLCBlbmREcmF3KTsKCiAgICAgIC8qIELhuqVtIHThu6tuZyBjaOG6pW0gKGLDoG4gcGjDrW0gLyB0csOsbmggZHV54buHdCBraMO0bmcgaOG7lyB0cuG7oyBwb2ludGVyKSAqLwogICAgICBncmlkRWwuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCBmdW5jdGlvbiAoZSkgewogICAgICAgIHZhciBiID0gZS50YXJnZXQuY2xvc2VzdCgiLnBhdC1kb3QiKTsKICAgICAgICBpZiAoIWIpIHJldHVybjsKICAgICAgICBhZGREb3QoYik7CiAgICAgICAgcGFpbnQoKTsKICAgICAgfSk7CgogICAgICAkKCIjcGF0LWNsZWFyIikuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCBmdW5jdGlvbiAoKSB7IHNlcSA9IFtdOyBwYWludCgpOyB9KTsKICAgICAgd2luZG93LmFkZEV2ZW50TGlzdGVuZXIoInJlc2l6ZSIsIGZ1bmN0aW9uICgpIHsgaWYgKGRvY3VtZW50LmJvZHkuY29udGFpbnMoZ3JpZEVsKSkgZHJhd0xpbmVzKCk7IH0pOwogICAgfQoKICAgIGlmIChrZXkgPT09ICJiaW8iKSB7CiAgICAgICQkKCJbZGF0YS1iaW9dIiwgYm9keSkuZm9yRWFjaChmdW5jdGlvbiAoYikgewogICAgICAgIGIuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCBmdW5jdGlvbiAoKSB7CiAgICAgICAgICAkJCgiW2RhdGEtYmlvXSIsIGJvZHkpLmZvckVhY2goZnVuY3Rpb24gKG8pIHsgby5jbGFzc0xpc3QudG9nZ2xlKCJpcy1vbiIsIG8gPT09IGIpOyB9KTsKICAgICAgICAgIHZhciByID0gZXZhbHVhdGVCaW8oYi5nZXRBdHRyaWJ1dGUoImRhdGEtYmlvIikpOwogICAgICAgICAgdmFyIGJveCA9ICQoIiNiaW8tcmVzIik7CiAgICAgICAgICBib3guaGlkZGVuID0gZmFsc2U7CiAgICAgICAgICBib3guaW5uZXJIVE1MID0gdHJ5UmVzdWx0SFRNTChyLnNjb3JlLCByLmxldmVsLCByLnRpcHMpOwogICAgICAgIH0pOwogICAgICB9KTsKICAgIH0KICB9CgogIC8qIE3hu58gdGjhursgLyBxdWF5IGzhuqFpICovCiAgZG9jdW1lbnQuYWRkRXZlbnRMaXN0ZW5lcigiY2xpY2siLCBmdW5jdGlvbiAoZSkgewogICAgdmFyIGNhcmQgPSBlLnRhcmdldC5jbG9zZXN0KCJbZGF0YS1sZWFybl0iKTsKICAgIGlmIChjYXJkKSB7IG9wZW5MZWFybihjYXJkLmdldEF0dHJpYnV0ZSgiZGF0YS1sZWFybiIpKTsgcmV0dXJuOyB9CiAgICBpZiAoZS50YXJnZXQuY2xvc2VzdCgiI2xlYXJuLWJhY2siKSkgeyBzaG93TGVhcm5Ib21lKCk7IH0KICB9KTsKCiAgLyogQ2hvIGFwcC5qcyBn4buNaSBraGkgYuG6pW0gdGFiICJUw6xtIGhp4buDdSBjaHVuZyIgKi8KICB3aW5kb3cuUGFzc3dvcmRMYWJMZWFybiA9IHsgc2hvd0hvbWU6IHNob3dMZWFybkhvbWUsIG9wZW46IG9wZW5MZWFybiwgc2hvd1RhYjogc2hvd0xlYXJuVGFiIH07Cn0pKCk7Cg==
+/* ============================================================
+   Tab "Tìm hiểu chung" — 3 thẻ kiến thức
+   Mật khẩu ký tự · Khóa hình vẽ · Sinh trắc học
+   Mỗi thẻ có: Định nghĩa · Phạm vi sử dụng · Ví dụ · Tạo thử (kiểm tra mạnh yếu)
+   ============================================================ */
+(function () {
+  "use strict";
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  var LEARN = {
+    text: {
+      name: "Mật khẩu ký tự",
+      ico: "🔑",
+      def: "Mật khẩu ký tự là một dãy chữ cái, chữ số và ký hiệu đặc biệt mà em tự nghĩ ra và ghi nhớ. Đây là cách bảo vệ tài khoản phổ biến nhất: em gõ đúng dãy đó thì mới vào được tài khoản.",
+      scope: [
+        "Hầu hết tài khoản: email, mạng xã hội, ngân hàng, tài khoản học tập.",
+        "Dùng được trên mọi thiết bị có bàn phím hoặc bàn phím ảo.",
+        "Nên dùng kèm xác thực hai lớp (mã gửi về điện thoại) để an toàn hơn."
+      ],
+      examples: ["Meo_Xanh!2026", "T7#mK2!pL9", "NangMai#HocTap8"],
+      tip: "Mật khẩu mạnh: dài từ 12 ký tự, có chữ hoa, chữ thường, số và ký hiệu, không dùng tên hay ngày sinh."
+    },
+    pattern: {
+      name: "Khóa hình vẽ",
+      ico: "✨",
+      def: "Khóa hình vẽ (pattern lock) là cách khóa bằng một hình vẽ nối các chấm trên lưới 3×3. Em vuốt theo đúng thứ tự các chấm đã chọn thì mở được khóa.",
+      scope: [
+        "Điện thoại và máy tính bảng — màn hình khóa.",
+        "Một số ứng dụng dùng hình vẽ thay cho mã PIN.",
+        "Tiện và nhanh, nhưng dễ bị người khác nhìn thấy khi em vuốt trước mặt họ."
+      ],
+      examples: ["Chữ Z: 1 → 2 → 3 → 5 → 7 → 8 → 9", "Chữ L: 1 → 4 → 7 → 8 → 9", "Hình gấp khúc: 1 → 3 → 8 → 4 → 9"],
+      tip: "Đừng chọn hình quá đơn giản như một đường thẳng hay chữ L. Che tay khi vuốt và bật thêm khóa vân tay."
+    },
+    bio: {
+      name: "Sinh trắc học",
+      ico: "🧬",
+      def: "Sinh trắc học là dùng đặc điểm riêng của cơ thể để mở khóa: vân tay, khuôn mặt, mống mắt (vòng màu trong mắt). Mỗi người có đặc điểm này khác nhau nên rất khó làm giả.",
+      scope: [
+        "Mở khóa điện thoại bằng vân tay hoặc nhận diện khuôn mặt.",
+        "Xác nhận thanh toán, mở ứng dụng ngân hàng.",
+        "Dùng kèm mật khẩu: sinh trắc học để mở nhanh, mật khẩu để dự phòng."
+      ],
+      examples: ["Vân tay: đặt ngón tay lên cảm biến", "Khuôn mặt: nhìn vào camera", "Mống mắt: soi mắt vào cảm biến"],
+      tip: "Sinh trắc học không thể đổi như mật khẩu — nếu bị lộ thì không thay được. Vì vậy đừng chia sẻ ảnh vân tay, và luôn đặt mật khẩu dự phòng."
+    }
+  };
+
+  /* ---------- Quản lý tab ----------
+     app.js chỉ biết 3 phần gốc (decode/create/challenge) và sẽ đẩy mọi tên
+     lại về "decode". Vì vậy learn.js tự bắt sự kiện ở pha capture (chạy trước
+     listener của app.js) để điều khiển hai thẻ lớn "Tìm hiểu chung" / "Bài tập",
+     và sửa lại trạng thái sau khi app.js chạy xong. */
+  var BASE_TABS = ["decode", "create", "challenge"];
+  var currentSub = "decode";
+  var bypass = false;
+
+  function setBigTab(which) {
+    $$(".tab").forEach(function (t) {
+      var on = t.getAttribute("data-tab") === which;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+
+  function showLearnTab() {
+    setBigTab("learn");
+    BASE_TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = true;
+    });
+    var pp = $("#panel-practice");
+    if (pp) pp.hidden = true;
+    var fin = $("#scr-final");
+    if (fin) fin.classList.remove("active");
+    var main = $("main");
+    if (main) main.classList.remove("is-final");
+    var lp = $("#panel-learn");
+    if (lp) lp.hidden = false;
+    showLearnHome();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function showPracticeTab(sub) {
+    if (sub) currentSub = sub;
+    var lp = $("#panel-learn");
+    if (lp) lp.hidden = true;
+    var pp = $("#panel-practice");
+    if (pp) pp.hidden = false;
+    BASE_TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = n !== currentSub;
+    });
+    $$(".subtab").forEach(function (t) {
+      var on = t.getAttribute("data-subtab") === currentSub;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    setBigTab("practice");
+    var fin = $("#scr-final");
+    if (fin) fin.classList.remove("active");
+    var main = $("main");
+    if (main) main.classList.remove("is-final");
+  }
+
+  /* Gọi lại hàm khởi động của app.js cho một phần bài tập.
+     app.js chỉ nghe click trên [data-tab] nên ta bắn một click giả. */
+  function runAppTab(name) {
+    var tmp = document.createElement("button");
+    tmp.setAttribute("data-tab", name);
+    tmp.style.display = "none";
+    document.body.appendChild(tmp);
+    tmp.click();
+    tmp.remove();
+  }
+
+  function hideAllPanels() {
+    var lp = $("#panel-learn");
+    if (lp) lp.hidden = true;
+    var pp = $("#panel-practice");
+    if (pp) pp.hidden = true;
+    BASE_TABS.forEach(function (n) {
+      var p = $("#panel-" + n);
+      if (p) p.hidden = true;
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    if (bypass) return;
+
+    if (e.target.closest('[data-tab="learn"]')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      showLearnTab();
+      return;
+    }
+
+    if (e.target.closest('[data-tab="practice"]')) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var sub = $('.subtab[data-subtab="' + currentSub + '"]');
+      if (sub) { bypass = true; sub.click(); bypass = false; }
+      runAppTab(currentSub);
+      showPracticeTab(currentSub);
+      return;
+    }
+
+    var subBtn = e.target.closest("[data-subtab]");
+    if (subBtn) {
+      currentSub = subBtn.getAttribute("data-subtab");
+      setTimeout(function () { runAppTab(currentSub); showPracticeTab(currentSub); }, 0);
+      return;
+    }
+
+    if (e.target.closest("#brand-home") || e.target.closest("#final-back") || e.target.closest("#final-back-2")) {
+      setTimeout(function () { runAppTab("decode"); showPracticeTab("decode"); }, 0);
+      return;
+    }
+
+    if (e.target.closest("#ch-final")) {
+      setTimeout(hideAllPanels, 0);
+      return;
+    }
+
+    if (e.target.closest("#btn-replay")) {
+      setTimeout(function () { runAppTab("decode"); showPracticeTab("decode"); }, 0);
+    }
+  }, true);
+
+  /* Mở sẵn thẻ "Tìm hiểu chung" khi vào app */
+  function bootLearn() {
+    setTimeout(function () {
+      if ($("#panel-learn")) showLearnTab();
+    }, 0);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootLearn);
+  else bootLearn();
+
+  function learnSection(title, html) {
+    return '<div class="card learn-sec"><h3>' + title + '</h3>' + html + '</div>';
+  }
+
+  function showLearnHome() {
+    var grid = $("#learn-grid");
+    var detail = $("#learn-detail");
+    if (!grid || !detail) return;
+    grid.hidden = false;
+    detail.hidden = true;
+    var body = $("#learn-body");
+    if (body) body.innerHTML = "";
+  }
+
+  function tryResultHTML(score, level, tips) {
+    var lvText = level === "manh" ? "MẠNH" : level === "tb" ? "TRUNG BÌNH" : "YẾU";
+    return '<div class="try-bar" data-lv="' + level + '"><i style="width:' + score + '%"></i></div>' +
+      '<div class="try-lv ' + level + '">' + lvText + ' — ' + score + '/100 điểm</div>' +
+      '<ul class="try-tips">' + tips.map(function (t) { return "<li>💡 " + t + "</li>"; }).join("") + '</ul>';
+  }
+
+  /* Kiểm tra mạnh yếu mật khẩu ký tự (giống tab "Tự tạo") */
+  function evaluatePassword(pw) {
+    var checks = [];
+    var score = 0;
+    var len = pw.length;
+    var hasLower = /[a-zà-ỹ]/.test(pw);
+    var hasUpper = /[A-ZÀ-Ỹ]/.test(pw);
+    var hasDigit = /[0-9]/.test(pw);
+    var hasSymbol = /[^A-Za-zÀ-ỹ0-9\s]/.test(pw);
+    var common = ["123456", "12345678", "matkhau", "password", "qwerty", "abc123", "iloveyou", "111111", "123123", "admin"];
+
+    checks.push({ ok: len >= 8, text: "Dài ít nhất 8 ký tự" });
+    if (len >= 8) score += 20;
+    if (len >= 12) score += 15;
+    if (len >= 16) score += 10;
+
+    checks.push({ ok: hasLower && hasUpper, text: "Có cả chữ hoa và chữ thường" });
+    if (hasLower && hasUpper) score += 20;
+
+    checks.push({ ok: hasDigit, text: "Có chữ số" });
+    if (hasDigit) score += 15;
+
+    checks.push({ ok: hasSymbol, text: "Có ký hiệu đặc biệt (! @ # $ ...)" });
+    if (hasSymbol) score += 20;
+
+    var isCommon = common.indexOf(pw.toLowerCase()) !== -1;
+    checks.push({ ok: !isCommon && len > 0, text: "Không phải mật khẩu quá phổ biến" });
+    if (isCommon) score = Math.min(score, 15);
+
+    var repeated = /(.)\1{2,}/.test(pw);
+    checks.push({ ok: !repeated && len > 0, text: "Không lặp một ký tự nhiều lần" });
+    if (repeated) score -= 10;
+
+    score = Math.max(0, Math.min(100, score));
+    var level = score >= 70 ? "manh" : score >= 40 ? "tb" : "yeu";
+
+    var tips = [];
+    if (len < 12) tips.push("Thử dài hơn 12 ký tự để khó đoán hơn.");
+    if (!(hasLower && hasUpper)) tips.push("Thêm cả chữ hoa và chữ thường.");
+    if (!hasDigit) tips.push("Thêm vài chữ số.");
+    if (!hasSymbol) tips.push("Thêm ký hiệu đặc biệt như ! @ # $.");
+    if (isCommon) tips.push("Đừng dùng mật khẩu phổ biến như 123456 hay qwerty.");
+    if (repeated) tips.push("Tránh lặp cùng một ký tự nhiều lần.");
+    if (!tips.length) tips.push("Tuyệt vời! Hãy ghi nhớ mật khẩu này và không chia sẻ cho ai.");
+
+    return { score: score, level: level, checks: checks, tips: tips };
+  }
+
+  /* Kiểm tra mạnh yếu khóa hình vẽ */
+  function evaluatePattern(seq) {
+    var score = 0;
+    var tips = [];
+    if (seq.length >= 4) score += 30; else tips.push("Nối ít nhất 4 chấm để khó đoán hơn.");
+    if (seq.length >= 6) score += 20;
+    if (seq.length >= 8) score += 10;
+
+    var straight = true;
+    for (var i = 2; i < seq.length; i++) {
+      var a = seq[i - 2], b = seq[i - 1], c = seq[i];
+      var ra = Math.floor((a - 1) / 3), ca = (a - 1) % 3;
+      var rb = Math.floor((b - 1) / 3), cb = (b - 1) % 3;
+      var rc = Math.floor((c - 1) / 3), cc = (c - 1) % 3;
+      if ((rb - ra) !== (rc - rb) || (cb - ca) !== (cc - cb)) { straight = false; break; }
+    }
+    if (straight && seq.length >= 3) {
+      score = Math.min(score, 20);
+      tips.push("Hình thẳng hàng rất dễ đoán — hãy vẽ hình gấp khúc.");
+    } else if (seq.length >= 3) {
+      score += 20;
+    }
+
+    var corners = 0;
+    for (var j = 1; j < seq.length - 1; j++) {
+      var p = seq[j - 1], q = seq[j], r2 = seq[j + 1];
+      var rp = Math.floor((p - 1) / 3), cp = (p - 1) % 3;
+      var rq = Math.floor((q - 1) / 3), cq = (q - 1) % 3;
+      var rr = Math.floor((r2 - 1) / 3), cr = (r2 - 1) % 3;
+      if ((rq - rp) !== (rr - rq) || (cq - cp) !== (cr - cq)) corners++;
+    }
+    if (corners >= 2) score += 20; else tips.push("Thêm vài chỗ gấp khúc để hình khó đoán hơn.");
+
+    score = Math.max(0, Math.min(100, score));
+    var level = score >= 70 ? "manh" : score >= 40 ? "tb" : "yeu";
+    if (!tips.length) tips.push("Hình vẽ tốt! Nhớ che tay khi vuốt và không cho người khác xem.");
+    return { score: score, level: level, tips: tips };
+  }
+
+  /* Kiểm tra mạnh yếu sinh trắc học */
+  function evaluateBio(kind) {
+    var map = {
+      finger: { score: 85, level: "manh", tips: ["Vân tay nhanh và tiện, nhưng đừng chia sẻ ảnh vân tay của em.", "Luôn đặt mật khẩu dự phòng khi vân tay không nhận."] },
+      face: { score: 70, level: "manh", tips: ["Khuôn mặt có thể bị mở bằng ảnh nếu máy không có cảm biến chiều sâu.", "Bật thêm mật khẩu dự phòng và không đưa máy cho người lạ."] },
+      iris: { score: 95, level: "manh", tips: ["Mống mắt rất khó làm giả — đây là cách an toàn nhất trong ba cách.", "Vẫn nên có mật khẩu dự phòng phòng khi cảm biến lỗi."] }
+    };
+    return map[kind] || map.finger;
+  }
+
+  function openLearn(key) {
+    var d = LEARN[key];
+    if (!d) return;
+    var grid = $("#learn-grid");
+    var detail = $("#learn-detail");
+    var body = $("#learn-body");
+    if (!grid || !detail || !body) return;
+    grid.hidden = true;
+    detail.hidden = false;
+
+    var html = "";
+    html += '<div class="panel-head"><h2 class="screen-title">' + d.ico + ' ' + d.name + '</h2></div>';
+    html += learnSection("Định nghĩa", "<p>" + d.def + "</p>");
+    html += learnSection("Phạm vi sử dụng", "<ul>" + d.scope.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>");
+    html += learnSection("Ví dụ", '<div class="learn-ex">' + d.examples.map(function (x) {
+      return '<span class="learn-chip' + (key === "pattern" ? " violet" : key === "bio" ? " mint" : "") + '">' + x + '</span>';
+    }).join("") + '</div><p style="margin-top:10px">💡 ' + d.tip + '</p>');
+
+    if (key === "text") {
+      html += learnSection("Tạo thử — kiểm tra mạnh yếu",
+        '<div class="try-box">' +
+        '<div class="try-row">' +
+        '<input id="try-pw" class="try-input" type="text" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Gõ mật khẩu thử, ví dụ: Meo_Xanh!2026">' +
+        '<button class="btn primary" type="button" id="try-pw-btn">Kiểm tra</button>' +
+        '</div>' +
+        '<div class="try-result" id="try-pw-res" hidden></div>' +
+        '</div>');
+    } else if (key === "pattern") {
+      var dots = "";
+      for (var i = 1; i <= 9; i++) dots += '<button class="pat-dot" type="button" data-dot="' + i + '">' + i + '</button>';
+      html += learnSection("Tạo thử — vẽ hình và kiểm tra mạnh yếu",
+        '<div class="pat-wrap">' +
+        '<div class="pat-grid" id="pat-grid">' +
+        '<svg class="pat-lines" id="pat-lines" aria-hidden="true">' +
+        '<polyline class="pat-path" id="pat-path" points=""></polyline>' +
+        '<line class="pat-live" id="pat-live" x1="0" y1="0" x2="0" y2="0"></line>' +
+        '</svg>' + dots + '</div>' +
+        '<div class="pat-side">' +
+        '<div class="pat-code" id="pat-code">Chưa chọn chấm nào</div>' +
+        '<div class="try-result" id="pat-res" hidden></div>' +
+        '<div class="btns"><button class="btn ghost" type="button" id="pat-clear">Xóa và vẽ lại</button></div>' +
+        '</div></div>');
+    } else {
+      html += learnSection("Tạo thử — chọn cách mở khóa và kiểm tra mạnh yếu",
+        '<div class="try-box">' +
+        '<div class="bio-grid">' +
+        '<button class="bio-opt" type="button" data-bio="finger">' +
+        '<img class="bio-img" src="images/van-tay.png" alt="Minh hoạ mở khóa bằng vân tay" loading="lazy">' +
+        '<span class="bio-name">🫆 Vân tay</span>' +
+        '</button>' +
+        '<button class="bio-opt" type="button" data-bio="face">' +
+        '<img class="bio-img" src="images/khuon-mat.png" alt="Minh hoạ mở khóa bằng khuôn mặt" loading="lazy">' +
+        '<span class="bio-name">🧑🏻‍🦱 Khuôn mặt</span>' +
+        '</button>' +
+        '<button class="bio-opt" type="button" data-bio="iris">' +
+        '<img class="bio-img" src="images/mong-mat.png" alt="Minh hoạ mở khóa bằng mống mắt" loading="lazy">' +
+        '<span class="bio-name">👁️ Mống mắt</span>' +
+        '</button>' +
+        '</div>' +
+        '<div class="try-result" id="bio-res" hidden></div>' +
+        '</div>');
+    }
+
+    body.innerHTML = html;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (key === "text") {
+      var btn = $("#try-pw-btn");
+      var input = $("#try-pw");
+      if (btn) btn.addEventListener("click", function () {
+        var v = input.value;
+        var box = $("#try-pw-res");
+        if (!v) { box.hidden = false; box.innerHTML = '<p class="feedback bad">Em hãy gõ một mật khẩu thử trước nhé!</p>'; return; }
+        var r = evaluatePassword(v);
+        box.hidden = false;
+        box.innerHTML = tryResultHTML(r.score, r.level, r.tips);
+      });
+      if (input) input.addEventListener("keydown", function (e) { if (e.key === "Enter" && btn) btn.click(); });
+    }
+
+    if (key === "pattern") {
+      var seq = [];
+      var gridEl = $("#pat-grid");
+      var pathEl = $("#pat-path");
+      var liveEl = $("#pat-live");
+      var drawing = false;
+
+      /* Tâm của một chấm, tính theo toạ độ bên trong lưới */
+      var centerOf = function (n) {
+        var b = $('.pat-dot[data-dot="' + n + '"]', gridEl);
+        if (!b) return null;
+        return { x: b.offsetLeft + b.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 };
+      };
+
+      var drawLines = function (live) {
+        var pts = [];
+        seq.forEach(function (n) {
+          var c = centerOf(n);
+          if (c) pts.push(c.x + "," + c.y);
+        });
+        if (pathEl) pathEl.setAttribute("points", pts.join(" "));
+        if (liveEl) {
+          if (live && pts.length) {
+            liveEl.setAttribute("x1", pts[pts.length - 1].split(",")[0]);
+            liveEl.setAttribute("y1", pts[pts.length - 1].split(",")[1]);
+            liveEl.setAttribute("x2", live.x);
+            liveEl.setAttribute("y2", live.y);
+            liveEl.style.opacity = "1";
+          } else {
+            liveEl.style.opacity = "0";
+          }
+        }
+      };
+
+      var paint = function (live) {
+        $$(".pat-dot", gridEl).forEach(function (b) {
+          var n = parseInt(b.getAttribute("data-dot"), 10);
+          var idx = seq.indexOf(n);
+          b.classList.toggle("on", idx !== -1);
+          if (idx !== -1) b.setAttribute("data-order", idx + 1);
+          else b.removeAttribute("data-order");
+        });
+        drawLines(live);
+        $("#pat-code").textContent = seq.length ? "Hình của em: " + seq.join(" → ") : "Chưa chọn chấm nào";
+        var box = $("#pat-res");
+        if (seq.length >= 2) {
+          var r = evaluatePattern(seq);
+          box.hidden = false;
+          box.innerHTML = tryResultHTML(r.score, r.level, r.tips);
+        } else {
+          box.hidden = true;
+        }
+      };
+
+      var addDot = function (b) {
+        if (!b) return;
+        var n = parseInt(b.getAttribute("data-dot"), 10);
+        if (seq.indexOf(n) === -1) seq.push(n);
+      };
+
+      var dotAt = function (x, y) {
+        var el = document.elementFromPoint(x, y);
+        return el ? el.closest(".pat-dot") : null;
+      };
+
+      var localPoint = function (e) {
+        var r = gridEl.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      };
+
+      /* Vẽ bằng cách vuốt (chuột / cảm ứng) */
+      gridEl.addEventListener("pointerdown", function (e) {
+        var b = e.target.closest(".pat-dot");
+        if (!b) return;
+        e.preventDefault();
+        drawing = true;
+        try { gridEl.setPointerCapture(e.pointerId); } catch (err) {}
+        addDot(b);
+        paint(localPoint(e));
+      });
+      gridEl.addEventListener("pointermove", function (e) {
+        if (!drawing) return;
+        e.preventDefault();
+        var p = localPoint(e);
+        var b = dotAt(e.clientX, e.clientY);
+        if (b) addDot(b);
+        paint(p);
+      });
+      var endDraw = function () {
+        if (!drawing) return;
+        drawing = false;
+        paint();
+      };
+      gridEl.addEventListener("pointerup", endDraw);
+      gridEl.addEventListener("pointercancel", endDraw);
+
+      /* Bấm từng chấm (bàn phím / trình duyệt không hỗ trợ pointer) */
+      gridEl.addEventListener("click", function (e) {
+        var b = e.target.closest(".pat-dot");
+        if (!b) return;
+        addDot(b);
+        paint();
+      });
+
+      $("#pat-clear").addEventListener("click", function () { seq = []; paint(); });
+      window.addEventListener("resize", function () { if (document.body.contains(gridEl)) drawLines(); });
+    }
+
+    if (key === "bio") {
+      $$("[data-bio]", body).forEach(function (b) {
+        b.addEventListener("click", function () {
+          $$("[data-bio]", body).forEach(function (o) { o.classList.toggle("is-on", o === b); });
+          var r = evaluateBio(b.getAttribute("data-bio"));
+          var box = $("#bio-res");
+          box.hidden = false;
+          box.innerHTML = tryResultHTML(r.score, r.level, r.tips);
+        });
+      });
+    }
+  }
+
+  /* Mở thẻ / quay lại */
+  document.addEventListener("click", function (e) {
+    var card = e.target.closest("[data-learn]");
+    if (card) { openLearn(card.getAttribute("data-learn")); return; }
+    if (e.target.closest("#learn-back")) { showLearnHome(); }
+  });
+
+  /* Cho app.js gọi khi bấm tab "Tìm hiểu chung" */
+  window.PasswordLabLearn = { showHome: showLearnHome, open: openLearn, showTab: showLearnTab };
+})();

@@ -58,9 +58,9 @@ window.BQ_DATA = {
       exp: "Trích dẫn ngắn để phân tích, có ghi tác giả và tác phẩm là hợp lý. Không cần xin phép, nhưng phải trích nguồn."
     },
     {
-      text: "Em dùng một bản nhạc có ghi \"Miễn phí sử dụng\" trên mạng, nhưng chỗ ghi nguồn chỉ ghi \"Nguồn: Google\".",
+      text: "Em dùng một bản nhạc có ghi “Miễn phí sử dụng” trên mạng, nhưng chỗ ghi nguồn chỉ ghi “Nguồn: Google”.",
       ask: false, cite: true, level: "careful",
-      exp: "Nhạc ghi miễn phí thì không cần xin phép, nhưng \"Nguồn: Google\" không phải là nguồn thật. Phải tìm đúng tên tác giả và trang gốc để ghi nguồn."
+      exp: "Nhạc ghi miễn phí thì không cần xin phép, nhưng “Nguồn: Google” không phải là nguồn thật. Phải tìm đúng tên tác giả và trang gốc để ghi nguồn."
     },
     {
       text: "Em tự chụp một bức ảnh có bạn mình đang cầm một bức tranh do bạn khác vẽ, rồi đăng ảnh lên mạng xã hội.",

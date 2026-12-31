@@ -447,7 +447,7 @@
     var currentTemplate = "co-ban";
 
     var TEMPLATES = D.posterTemplates || [];
-    var FIELDS = ["group", "title", "imageCredit", "imageCredit2", "body", "bodyCredit"];
+    var FIELDS = ["group", "title", "imageCredit", "imageCredit2", "body", "bodyCredit", "body2", "bodyCredit2"];
 
     function findTemplate(id) {
       for (var i = 0; i < TEMPLATES.length; i++) if (TEMPLATES[i].id === id) return TEMPLATES[i];
@@ -471,6 +471,7 @@
             (t.fields.image2 ? '<span class="tb-art tb-art-2"></span><span class="tb-credit">' + esc(t.fields.imageCredit2) + '</span>' : '') +
             '<span class="tb-body"></span>' +
             '<span class="tb-credit">' + esc(t.fields.bodyCredit) + '</span>' +
+            (t.fills === 2 ? '<span class="tb-body tb-body-2"></span><span class="tb-credit">' + esc(t.fields.bodyCredit2) + '</span>' : '') +
           '</span>' +
           '<span class="tpl-name">' + esc(t.name) + '</span>';
         tplGrid.appendChild(b);
@@ -497,7 +498,9 @@
         imageCredit: credits[0] || null,
         imageCredit2: credits[1] || null,
         body: preview.querySelector(".poster-body"),
-        bodyCredit: credits[credits.length - 1] || null
+        bodyCredit: credits[2] || null,
+        body2: preview.querySelector(".poster-body-2"),
+        bodyCredit2: credits[3] || null
       };
       FIELDS.forEach(function (key) {
         if (nodes[key]) nodes[key].setAttribute("data-placeholder", t.fields[key] || "");

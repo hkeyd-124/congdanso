@@ -1,6 +1,8 @@
-/* ---------- 4 mẫu poster (data-template) ---------- */
+/* ---------- 5 mẫu poster (data-template) ---------- */
 /* Mẫu gốc "Lớp học": chỉ 1 khung ảnh, ẩn khung thứ hai */
 .poster-preview[data-template="co-ban"] .poster-block-b { display:none; }
+/* Đoạn văn thứ hai chỉ dùng ở mẫu "Xen kẽ" */
+.poster-writing-2 { display:none; }
 
 /* ===== 1. Tạp chí: nền xanh đậm kẻ sọc chéo, 2 khung ảnh lệch bên ===== */
 .poster-preview[data-template="tap-chi"] {
@@ -121,6 +123,65 @@
 .poster-preview[data-template="trien-lam"] [contenteditable="true"]:empty { background:#ffffff10; outline-color:#ffffff33; }
 .poster-preview[data-template="trien-lam"] [contenteditable="true"]:empty::before { color:#9aa4c4; }
 .poster-preview[data-template="trien-lam"] [contenteditable="true"]:focus { background:#ffffff1c; outline-color:#f2c14e; }
+
+/* ===== 4. Xen kẽ: nền hồng san hô chấm lưới, 2 hàng; mỗi hàng là ảnh | chữ, hàng sau đảo ngược ===== */
+.poster-preview[data-template="xen-ke"] {
+  background:
+    radial-gradient(#ffffff5c 1.4px, #0000 1.5px) 0 0/18px 18px,
+    linear-gradient(165deg, #fff2e4 0%, #ffe1cf 52%, #ffd0c2 100%);
+  border:0;
+  color:#5a3a33;
+  padding-bottom:34px;
+}
+.poster-preview[data-template="xen-ke"] .poster-group { text-align:left; color:#c2452f; }
+.poster-preview[data-template="xen-ke"] h3.poster-edit-title {
+  text-align:left; max-width:76%; margin:8px 0 22px;
+  font:800 clamp(28px,4.8vw,46px)/1.05 var(--font-display);
+  color:#3d2a25; letter-spacing:-.01em;
+}
+.poster-preview[data-template="xen-ke"] h3.poster-edit-title::after {
+  content:""; display:block; width:72px; height:8px; margin-top:12px;
+  background:#e2624a; border-radius:4px; transform:skewX(-18deg);
+}
+.poster-preview[data-template="xen-ke"] {
+  display:flex; flex-wrap:wrap; align-content:flex-start; align-items:flex-start;
+  column-gap:4%; row-gap:22px;
+}
+.poster-preview[data-template="xen-ke"] > .poster-group,
+.poster-preview[data-template="xen-ke"] > h3.poster-edit-title { flex:0 0 100%; width:100%; }
+.poster-preview[data-template="xen-ke"] .poster-block {
+  box-sizing:border-box; max-width:none; margin:0; padding:0;
+}
+.poster-preview[data-template="xen-ke"] .poster-block-a { order:1; flex:0 0 48%; width:48%; }
+.poster-preview[data-template="xen-ke"] .poster-writing { order:2; flex:0 0 48%; width:48%; }
+.poster-preview[data-template="xen-ke"] .poster-writing-2 { order:3; flex:0 0 48%; width:48%; }
+.poster-preview[data-template="xen-ke"] .poster-block-b { order:4; flex:0 0 48%; width:48%; }
+.poster-preview[data-template="xen-ke"] .poster-block-a .poster-image-wrap,
+.poster-preview[data-template="xen-ke"] .poster-block-b .poster-image-wrap {
+  width:100%; aspect-ratio:4/3; border:6px solid #fff; border-radius:10px;
+  background:#fff6ec; box-shadow:0 12px 24px #b9543d33;
+}
+.poster-preview[data-template="xen-ke"] .poster-block-a .poster-credit-line { text-align:right!important; color:#8b5b4e; }
+.poster-preview[data-template="xen-ke"] .poster-block-b .poster-credit-line { text-align:left!important; color:#8b5b4e; }
+.poster-preview[data-template="xen-ke"] .poster-writing,
+.poster-preview[data-template="xen-ke"] .poster-writing-2 {
+  display:block; margin:0; padding:14px 16px 4px;
+  background:#fffdf8; border:2px solid #f2c4b2; border-radius:10px;
+  box-shadow:0 10px 20px #b9543d1f;
+}
+.poster-preview[data-template="xen-ke"] .poster-writing-2 { background:#fff7ef; }
+.poster-preview[data-template="xen-ke"] .poster-body { min-height:150px; color:#4a352f!important; }
+.poster-preview[data-template="xen-ke"] .poster-credit-line { color:#8b5b4e; }
+.poster-preview[data-template="xen-ke"] [contenteditable="true"]:empty { background:#ffffffad; outline-color:#e2624a55; }
+.poster-preview[data-template="xen-ke"] [contenteditable="true"]:empty::before { color:#b08b7f; }
+.poster-preview[data-template="xen-ke"] [contenteditable="true"]:focus { background:#fff; outline-color:#e2624a; }
+
+@media (max-width:520px) {
+  .poster-preview[data-template="xen-ke"] .poster-writing,
+  .poster-preview[data-template="xen-ke"] .poster-writing-2 { padding:10px 10px 2px; }
+  .poster-preview[data-template="xen-ke"] .poster-block-a .poster-image-wrap,
+  .poster-preview[data-template="xen-ke"] .poster-block-b .poster-image-wrap { border-width:4px; }
+}
 
 /* In / xuất ảnh: giữ nguyên nền mẫu, tắt đường viền nét đứt */
 @media print {

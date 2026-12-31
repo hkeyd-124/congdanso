@@ -306,7 +306,11 @@
       var el = document.createElement("div");
       el.className = "fill-item";
       el.setAttribute("data-i", String(i));
-      var html = '<p class="fill-quote">' + esc(ex.quote) + "</p>";
+      var html = "";
+      if (ex.image) {
+        html += '<figure class="fill-figure"><img src="' + esc(ex.image) + '" alt="' + esc(ex.imageAlt || "") + '" loading="lazy"></figure>';
+      }
+      html += '<p class="fill-quote">' + esc(ex.quote) + "</p>";
       html += '<p class="muted small">' + esc(ex.missing) + "</p>";
       html += '<div class="fill-fields">';
       ["work", "type", "author"].forEach(function (f) {
@@ -314,37 +318,57 @@
           '<input id="f-' + i + "-" + f + '" data-i="' + i + '" data-f="' + f + '" type="text" autocomplete="off" placeholder="Điền vào đây…"></div>';
       });
       html += "</div>";
+      html += '<div class="fill-actions"><button class="btn mint fill-check-one" type="button" data-i="' + i + '">Chấm điểm</button>' +
+        '<span class="fill-score" data-i="' + i + '" hidden></span></div>';
       html += '<div class="fill-answer" hidden></div>';
       el.innerHTML = html;
       box.appendChild(el);
     });
   }
 
+  function checkOne(i) {
+    var ex = (D.fillExercises || [])[i];
+    var el = $('.fill-item[data-i="' + i + '"]');
+    if (!ex || !el) return;
+    var ansBox = $(".fill-answer", el);
+    var lines = [];
+    var total = 0, right = 0;
+    ["work", "type", "author"].forEach(function (f) {
+      var inp = $('input[data-f="' + f + '"]', el);
+      var val = norm(inp.value);
+      var accepted = (ex.fields[f].answers || []).map(norm);
+      var ok = val !== "" && accepted.some(function (a) { return val === a || val.indexOf(a) !== -1 || a.indexOf(val) !== -1; });
+      total++;
+      if (ok) right++;
+      inp.classList.toggle("ok", ok);
+      inp.classList.toggle("bad", !ok);
+      lines.push((ok ? "✅ " : "❌ ") + esc(ex.fields[f].label) + ": " + esc(ex.fields[f].answers[0]));
+    });
+    ansBox.innerHTML = lines.join("<br>");
+    ansBox.hidden = false;
+    var score = $(".fill-score", el);
+    if (score) {
+      score.hidden = false;
+      score.textContent = "Đúng " + right + " / " + total + " ô" + (right === total ? " 🎉" : "");
+      score.classList.toggle("is-perfect", right === total);
+    }
+  }
+
   function checkFill() {
     var total = 0, right = 0;
     (D.fillExercises || []).forEach(function (ex, i) {
+      checkOne(i);
       var el = $('.fill-item[data-i="' + i + '"]');
       if (!el) return;
-      var ansBox = $(".fill-answer", el);
-      var lines = [];
       ["work", "type", "author"].forEach(function (f) {
-        var inp = $('input[data-f="' + f + '"]', el);
-        var val = norm(inp.value);
-        var accepted = (ex.fields[f].answers || []).map(norm);
-        var ok = val !== "" && accepted.some(function (a) { return val === a || val.indexOf(a) !== -1 || a.indexOf(val) !== -1; });
         total++;
-        if (ok) right++;
-        inp.classList.toggle("ok", ok);
-        inp.classList.toggle("bad", !ok);
-        lines.push((ok ? "✅ " : "❌ ") + ex.fields[f].label + ": " + esc(ex.fields[f].answers[0]));
+        if ($('input[data-f="' + f + '"]', el).classList.contains("ok")) right++;
       });
-      ansBox.innerHTML = lines.join("<br>");
-      ansBox.hidden = false;
     });
     var res = $("#fill-result");
     if (res) {
       res.hidden = false;
-      res.textContent = "Em điền đúng " + right + " / " + total + " ô. " + (right === total ? "🎉 Tuyệt vời!" : "Xem đáp án gợi ý bên dưới mỗi bài nhé.");
+      res.textContent = "Em đYền đúng " + right + " / " + total + " ô. " + (right === total ? "🎉 Tuyệt vời!" : "Xem đáp án gợi ý bên dưới mỗi bài nhé.");
     }
   }
 
@@ -354,8 +378,18 @@
       inp.classList.remove("ok", "bad");
     });
     $$("#fill-exercises .fill-answer").forEach(function (a) { a.hidden = true; a.innerHTML = ""; });
+    $$("#fill-exercises .fill-score").forEach(function (s) { s.hidden = true; s.textContent = ""; s.classList.remove("is-perfect"); });
     var res = $("#fill-result");
     if (res) res.hidden = true;
+  }
+
+  var fillBox = $("#fill-exercises");
+  if (fillBox) {
+    fillBox.addEventListener("click", function (e) {
+      var btn = e.target.closest ? e.target.closest(".fill-check-one") : null;
+      if (!btn) return;
+      checkOne(Number(btn.getAttribute("data-i")));
+    });
   }
 
   var checkBtn = $("#fill-check");

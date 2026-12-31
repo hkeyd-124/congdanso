@@ -26,7 +26,7 @@
   --radius-sm: 14px;
   --shadow: 0 2px 0 rgba(47, 58, 92, .08), 0 10px 26px rgba(47, 58, 92, .10);
   --shadow-lg: 0 18px 44px rgba(47, 58, 92, .18);
-  --font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --font-display: "Balloo 2", "Nunito", system-ui, sans-serif;
   --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
@@ -47,7 +47,7 @@ body {
   font-size: 16px;
   line-height: 1.55;
   color: var(--ink);
-  background: var(--bg);
+  background: var(---bg);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -56,7 +56,7 @@ body {
 img, svg { max-width: 100%; display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; border-radius: 10px; }
+:focus-visible { outline: 3px solid var(---sky); outline-offset: 2px; border-radius: 10px; }
 
 /* ---------- Nền trang trí ---------- */
 .blobs {
@@ -467,6 +467,12 @@ table.duo.three thead th:nth-child(3) { background: var(--violet-soft); }
 .fill-field input.ok { border-color: #8fd6bb; background: var(--mint-soft); }
 .fill-field input.bad { border-color: #f0b3a0; background: var(--red-soft); }
 .fill-answer { margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.fill-figure { margin: 0 0 10px; border: 2px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; background: #fff; }
+.fill-figure img { display: block; width: 100%; max-height: 300px; object-fit: contain; background: #f6f6ef; }
+.fill-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.fill-actions .btn { padding: 8px 16px; font-size: 14.5px; }
+.fill-score { font-size: 14px; font-weight: 800; color: var(--ink-2); }
+.fill-score.is-perfect { color: #1f7a55; }
 .fill-result { margin-top: 12px; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--sky-soft); border: 2px solid #bfe0f3; font-weight: 700; color: #235f86; }
 
 /* ---------- Responsive ---------- */

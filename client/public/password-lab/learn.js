@@ -13,9 +13,9 @@
     text: {
       name: "Mật khẩu ký tự",
       ico: "🔑",
-      def: "Mật khẩu ký tự là một dãy chữ cái, chữ số và ký hiệu đặc biệt mà em tự nghĩ ra và ghi nhớ. Đây là cách bảo vệ tài khoản phổ biến nhất: em gõ đúng dãy đó thì mới vào được tài khoản.",
+      def: "Mật khẩu ký tự là một dãy chữ cái, chữ số và ký hiệu đặc biệt mà em tự nghĩ ra và ghi nhớ. Đây là cách bảo vệ tài khoản phổ bắn nhất: em gõ đúng dãy đó thì mới vào được tài khoản.",
       scope: [
-        "Hầu hết tài khoản: email, mạng xã hội, ngân hàng, tài khoản học tập.",
+        "Hầu hết tài khoản: email, mảng xã hội, ngânh hàng, tài khoản học tập.",
         "Dùng được trên mọi thiết bị có bàn phím hoặc bàn phím ảo.",
         "Nên dùng kèm xác thực hai lớp (mã gửi về điện thoại) để an toàn hơn."
       ],
@@ -341,10 +341,19 @@
     } else {
       html += learnSection("Tạo thử — chọn cách mở khóa và kiểm tra mạnh yếu",
         '<div class="try-box">' +
-        '<div class="try-row">' +
-        '<button class="btn ghost" type="button" data-bio="finger">👆 Vân tay</button>' +
-        '<button class="btn ghost" type="button" data-bio="face">🙂 Khuôn mặt</button>' +
-        '<button class="btn ghost" type="button" data-bio="iris">👁️ Mống mắt</button>' +
+        '<div class="bio-grid">' +
+        '<button class="bio-opt" type="button" data-bio="finger">' +
+        '<img class="bio-img" src="images/van-tay.png" alt="Minh hoạ mở khóa bằng vân tay" loading="lazy">' +
+        '<span class="bio-name">👆 Vân tay</span>' +
+        '</button>' +
+        '<button class="bio-opt" type="button" data-bio="face">' +
+        '<img class="bio-img" src="images/khuon-mat.png" alt="Minh hoạ mở khóa bằng khuôn mặt" loading="lazy">' +
+        '<span class="bio-name">🙂 Khuôn mặt</span>' +
+        '</button>' +
+        '<button class="bio-opt" type="button" data-bio="iris">' +
+        '<img class="bio-img" src="images/mong-mat.png" alt="Minh hoạ mở khóa bằng mống mắt" loading="lazy">' +
+        '<span class="bio-name">👁️ Mống mắt</span>' +
+        '</button>' +
         '</div>' +
         '<div class="try-result" id="bio-res" hidden></div>' +
         '</div>');
@@ -478,6 +487,7 @@
     if (key === "bio") {
       $$("[data-bio]", body).forEach(function (b) {
         b.addEventListener("click", function () {
+          $$("[data-bio]", body).forEach(function (o) { o.classList.toggle("is-on", o === b); });
           var r = evaluateBio(b.getAttribute("data-bio"));
           var box = $("#bio-res");
           box.hidden = false;
